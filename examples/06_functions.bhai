@@ -1,0 +1,26 @@
+hi bhai
+    kaam bhai add(x, y) {
+        wapas bhai x + y;
+    }
+
+    kaam bhai fact(n) {
+        agar bhai (n <= 1) {
+            wapas bhai 1;
+        }
+        wapas bhai n * fact(n - 1);
+    }
+
+    kaam bhai greet(name, times) {
+        bhai ye hai i = 0;
+        jab tak bhai (i < times) {
+            bol bhai "Namaste", name;
+            i += 1;
+        }
+        wapas bhai;
+    }
+
+    bol bhai "add(10, 20):", add(10, 20);
+    bol bhai "fact(6):", fact(6);
+    bhai ye hai r = greet("Bhai", 2);
+    bol bhai "void ret:", r;
+bye bhai

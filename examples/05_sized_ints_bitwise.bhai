@@ -1,0 +1,27 @@
+hi bhai
+    // Sized integers with wraparound & sign-extension
+    bhai ye hai a: i8 = 127;
+    bol bhai "i8 max:", a;
+    a += 1;
+    bol bhai "i8 wrap:", a;
+
+    bhai ye hai b: i16 = 32767;
+    b += 1;
+    bol bhai "i16 wrap:", b;
+
+    bhai ye hai c: i32 = 2147483647;
+    c += 1;
+    bol bhai "i32 wrap:", c;
+
+    bhai ye hai d: i64 = 0x100000000;
+    bol bhai "i64 hex:", d;
+
+    // Inline casts
+    bol bhai "cast i8(255):", i8(255), "cast i16(65535):", i16(65535);
+
+    // Bitwise operators
+    bhai ye hai x = 0x55;
+    bhai ye hai y = 0x0f;
+    bol bhai "and:", x & y, "or:", x | y, "xor:", x ^ y;
+    bol bhai "shl:", 1 << 8, "shr:", 256 >> 4, "not0:", ~0;
+bye bhai

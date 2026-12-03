@@ -1,0 +1,418 @@
+.\" Man page for bhaic, the Serious Bhailang compiler.
+.TH BHAIC 1 "2026-12-03" "bhailang" "User Commands"
+.SH NAME
+bhaic \- compile Serious Bhailang source to a native Linux x86-64 executable
+.SH SYNOPSIS
+.B bhaic
+.I input.bhai
+.RB [ \-o
+.IR output ]
+.RB [ \-S ]
+.SH DESCRIPTION
+.B bhaic
+is a self-contained compiler for
+.IR "Serious Bhailang" ,
+a small statically typed language with Hinglish syntax.
+It tokenizes and parses the source, emits Intel-syntax x86-64 assembly,
+appends a runtime support layer, and then invokes the system assembler and
+linker to produce a standalone native executable.
+.PP
+The compiler itself is written in pure x86-64 assembly and has no C library
+dependency.  Generated programs are statically linked, talk to the Linux
+kernel through raw syscalls, and do not require a runtime interpreter.
+.PP
+The source language is delimited by
+.B hi bhai
+and
+.BR "bye bhai" .
+It supports dynamically tagged values, sized integers, strings, byte buffers,
+arenas, file I/O, CLI arguments, raw syscalls, and TCP or UNIX-domain sockets.
+.SH OPTIONS
+.TP
+.BI \-o " output"
+Write the compiled executable (or the assembly listing with
+.BR \-S )
+to
+.IR output .
+Without
+.BR \-o ,
+the default is
+.B a.out
+for an executable and
+.B out.s
+for assembly.
+.TP
+.B \-S
+Emit x86-64 assembly only.  The compiler writes the text to the output path
+and does not run the assembler or linker.
+.TP
+.B \-\-
+End option processing.  The next argument is treated as the input path.
+.SH LANGUAGE OVERVIEW
+.SS Program structure
+A program is a sequence of statements between
+.B hi bhai
+and
+.BR "bye bhai" .
+Statements end in a semicolon.  Single-line comments start with
+.B //
+and block comments are written
+.BR "/* ... */" .
+.SS Variables and types
+Variables are declared with
+.B bhai ye hai
+.RI name
+.RB [ ": " type ]
+.RB [ "= " expression ] ;
+and are lexically scoped to the enclosing block.
+An uninitialised variable has the value
+.BR nalla .
+.PP
+The available sized integer types are
+.BR i8 ,
+.BR i16 ,
+.BR i32 ,
+and
+.BR i64 ,
+with the Hinglish aliases
+.BR ank8 ,
+.BR ank16 ,
+.BR ank32 ,
+.BR ank64 ,
+and
+.B ank
+(an alias for
+.BR i64 ).
+Declarations and casts wrap around in two's complement, so
+.B "i8(255)"
+is
+.BR \-1 .
+An untyped integer is a 64-bit signed value.
+.PP
+Values are dynamically tagged.  The runtime distinguishes
+.BR nalla ,
+integers, booleans
+.RB ( sahi
+and
+.BR galat ),
+strings, byte buffers, and arenas.
+.SS Operators
+Arithmetic operators are
+.BR + ,
+.BR \- ,
+.BR * ,
+.BR / ,
+and
+.BR % .
+The
+.B +
+operator also concatenates strings; if either operand is a string, both
+operands are converted to text.
+.PP
+Compound assignments are
+.BR += ,
+.BR \-= ,
+.BR *= ,
+.BR /= ,
+and
+.BR %= .
+.PP
+Comparison operators are
+.BR == ,
+.BR != ,
+.BR < ,
+.BR <= ,
+.BR > ,
+and
+.BR >= .
+String equality compares contents, not addresses.  Only
+.B ==
+and
+.B !=
+are meaningful for strings.
+.PP
+Logical operators are
+.B &&
+and
+.BR || ,
+which short-circuit, and
+.BR ! .
+In a condition,
+.B nalla
+is false, the integer zero is false, an empty string is false, and
+.B galat
+is false; everything else is true.
+.PP
+Bitwise operators are
+.BR & ,
+.BR | ,
+.BR ^ ,
+.BR ~ ,
+.B << ,
+and
+.BR >> .
+Shifts are arithmetic (sign-preserving) and use the low six bits of the
+shift count.
+.PP
+The
+.B []
+operator reads or writes one byte of a string or buffer.
+Indexing is bounds checked at runtime.
+.SS Control flow
+.BI "agar bhai (" condition ") { " ... " }"
+runs a block when the condition is true.
+It may be followed by
+.BI "nahi to bhai (" condition ") { " ... " }"
+and a final
+.BI "warna bhai { " ... " }"
+block.
+.PP
+.BI "jab tak bhai (" condition ") { " ... " }"
+is a while loop.
+.B bas kar bhai;
+breaks out of the innermost loop and
+.B agla dekh bhai;
+continues with the next iteration.
+.PP
+A bare
+.B { ... }
+block introduces a new lexical scope.
+The special block
+.BI "jagah bhai { " ... " }"
+opens a scoped arena: values allocated inside are freed automatically when
+the block exits, and a value returned from the block is copied into the
+caller's arena first.
+.SS Functions
+Functions are declared with
+.BI "kaam bhai " name "(params) { " ... " }"
+and return with
+.BI "wapas bhai " expression ;
+or
+.BR "wapas bhai;" .
+Parameters are passed by value, there are at most 16 of them, and functions
+may recurse.  Nested function declarations are not allowed.  Functions do
+not capture variables from the caller.
+.SS Built-in functions
+The following built-ins are available.  Hinglish aliases are shown in
+parentheses.
+.TP
+.BI len( value )
+.RB ( lambai )
+Length of a string or buffer in bytes.
+.TP
+.B argc()
+.RB ( ginti_arg )
+Number of command-line arguments, including the program name.
+.TP
+.BI argv( index )
+.RB ( arg_dikhao )
+Argument at
+.IR index
+as a string, or
+.B nalla
+when out of range.
+.TP
+.BI buf_new( capacity )
+.RB ( dabba_banao )
+Create a byte buffer.  The capacity is rounded up to at least 16 bytes.
+.TP
+.BI buf_push( buffer ", " byte )
+.RB ( dabba_daalo )
+Append one byte and return the new length.
+.TP
+.BI buf_to_str( buffer )
+.RB ( dabba_se_shabd )
+Copy a buffer into a new string.
+.TP
+.BI file_open( path ", " flags ", " mode )
+.RB ( panna_kholo )
+Open a file and return a file descriptor.  Flags and mode are the raw Linux
+values, for example
+.B O_RDONLY=0
+and
+.BR O_CREAT|O_TRUNC=576 .
+.TP
+.BI file_read( fd ", " buffer ", " count )
+.RB ( panna_padho )
+Read at most
+.I count
+bytes into a buffer and return the byte count.
+.TP
+.BI file_write( fd ", " data ", " count )
+.RB ( panna_likho )
+Write
+.I count
+bytes from a string or buffer and return the byte count.
+.TP
+.BI file_close( fd )
+.RB ( panna_band )
+Close a file descriptor.
+.TP
+.BI file_read_all( path )
+.RB ( pura_padho )
+Read an entire file into a string.
+.TP
+.BI file_write_all( path ", " data )
+.RB ( pura_likho )
+Create or truncate a file, write a string or buffer, and return the byte
+count.
+.TP
+.BI net_socket( domain ", " type ", " protocol )
+.RB ( jaal_socket )
+Create a socket.
+.TP
+.BI net_bind( socket ", " host ", " port )
+.RB ( jaal_bandho )
+Bind an IPv4 socket to an address.
+.TP
+.BI net_listen( socket ", " backlog )
+.RB ( jaal_suno )
+Listen for connections.
+.TP
+.BI net_accept( socket )
+.RB ( jaal_pakdo )
+Accept a connection and return a new socket.
+.TP
+.BI net_connect( socket ", " host ", " port )
+.RB ( jaal_jodo )
+Connect an IPv4 socket to a remote address.
+.TP
+.BI net_send( socket ", " data ", " count )
+.RB ( jaal_bhejo )
+Send bytes from a string or buffer.
+.TP
+.BI net_recv( socket ", " buffer ", " count )
+.RB ( jaal_lo )
+Receive bytes into a buffer.
+.TP
+.BI arena_new( bytes )
+.RB ( jagah_banao )
+Create an arena.  The size is rounded up to at least 4096 bytes.
+.TP
+.BI arena_use( arena )
+.RB ( jagah_chun )
+Make an arena current and return the previous current arena.
+.TP
+.BI arena_alloc( arena ", " bytes )
+.RB ( jagah_me_banao )
+Allocate a zeroed buffer of
+.I bytes
+inside an arena, temporarily switching the current arena.
+.TP
+.BI arena_used( arena )
+.RB ( jagah_kitni )
+Number of bytes allocated in an arena, including chained chunks.
+.TP
+.BI arena_reset( arena )
+.RB ( jagah_saaf )
+Reset an arena to empty in constant time.
+.TP
+.BI arena_free( arena )
+.RB ( jagah_chhodo )
+Unmap an arena and all of its chained chunks.
+.TP
+.BI syscall( number ", " ... )
+.RB ( hukum )
+Invoke a raw Linux x86-64 syscall with up to four arguments.
+.TP
+.BI exit_bhai( status )
+.RB ( niklo_bhai )
+Terminate the program with an exit status.
+.SH EXAMPLES
+Compile and run the classic greeting:
+.PP
+.RS 4
+.nf
+$ bhaic examples/01_hello.bhai -o hello
+$ ./hello
+Hello, Bhailang!
+42 sahi galat nalla
+.fi
+.RE
+.PP
+Emit readable assembly:
+.PP
+.RS 4
+.nf
+$ bhaic examples/04_loops.bhai -S -o loops.s
+$ as loops.s -o loops.o && ld loops.o -o loops
+.fi
+.RE
+.PP
+A complete program:
+.PP
+.RS 4
+.nf
+hi bhai
+    bhai ye hai i = 1;
+    jab tak bhai (i <= 5) {
+        bol bhai "Namaste", i;
+        i += 1;
+    }
+bye bhai
+.fi
+.RE
+.SH EXIT STATUS
+.TP
+.B 0
+Compilation succeeded, or the program exited successfully.
+.TP
+.B 1
+Usage error, unreadable input, unwritable output, syntax error, compile-time
+memory-safety error, or failure of the assembler or linker.
+.PP
+A compiled program's exit status is controlled by
+.BR exit_bhai ;
+falling off the end of
+.B main
+exits with status 0.
+.SH FILES
+.TP
+.B /usr/bin/as
+System assembler used for the generated x86-64 source.
+.TP
+.B /usr/bin/ld
+System linker used to produce the final executable.
+.TP
+.B .__bhaic_tmp.s
+Temporary assembly file created in the current directory.
+.TP
+.B .__bhaic_tmp.o
+Temporary object file created in the current directory.
+.TP
+.B a.out
+Default executable output name.
+.TP
+.B out.s
+Default assembly output name when
+.B \-S
+is used.
+.SH NOTES
+The compiler targets Linux x86-64 only.  It expects the GNU binutils
+assembler and linker at the paths listed above.
+.PP
+Because the temporary file names are fixed, do not run multiple
+.B bhaic
+compilations in the same working directory at the same time.  Use a
+separate output directory or serialize the builds.
+.PP
+The source buffer is limited to 1 MiB, the token stream to 65536 tokens,
+the generated assembly to 4 MiB, and the read-only data to 512 KiB.
+Programs are limited to 1024 local variables, 256 functions, 16 parameters
+per function, 64 nested scopes, 64 nested
+.B jagah bhai
+regions, and 64 nested loops.
+.SH BUGS
+Strings are byte strings; UTF-8 text is stored and indexed byte by byte.
+There is no garbage collector: strings and buffers live in arenas and are
+reclaimed only when the arena is reset or freed.
+.PP
+Report bugs at
+.UR https://github.com/AnuragAmbuj/bhailang/issues
+.UE .
+.SH SEE ALSO
+.UR https://anuragambuj.github.io/bhailang/
+.UE
+.PP
+.UR https://github.com/AnuragAmbuj/bhailang
+.UE

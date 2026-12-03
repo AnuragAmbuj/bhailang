@@ -1,0 +1,34 @@
+hi bhai
+    // Hinglish sized integers: ank8, ank16, ank32, ank64, ank
+    bhai ye hai chhota: ank8 = 127;
+    chhota += 1;
+    bhai ye hai madhyam: ank16 = 32767;
+    madhyam += 1;
+    bhai ye hai bada: ank32 = 2147483647;
+    bada += 1;
+    bhai ye hai lamba: ank64 = 0x100000000;
+    bhai ye hai sidha: ank = ank8(255);
+    bol bhai "ank:", chhota, madhyam, bada, lamba, sidha;
+
+    // Hinglish arena + buffer + file I/O + syscall
+    bhai ye hai j = jagah_banao(4096);
+    bhai ye hai purani = jagah_chun(j);
+
+    bhai ye hai d = dabba_banao(0);
+    dabba_daalo(d, 66); // 'B'
+    dabba_daalo(d, 72); // 'H'
+    dabba_daalo(d, 65); // 'A'
+    dabba_daalo(d, 73); // 'I'
+    bhai ye hai sh = dabba_se_shabd(d);
+    bol bhai "dabba:", sh, "lambai:", lambai(sh), "used > 0:", jagah_kitni(j) > 0;
+
+    bhai ye hai path = "/tmp/bhai_hinglish_test.txt";
+    pura_likho(path, sh);
+    bol bhai "panna:", pura_padho(path);
+    hukum(87, path); // unlink
+
+    jagah_chun(purani);
+    jagah_saaf(j);
+    bol bhai "saaf:", jagah_kitni(j);
+    jagah_chhodo(j);
+bye bhai

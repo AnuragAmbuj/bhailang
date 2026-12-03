@@ -1,0 +1,24 @@
+# Build outputs
+bhaic
+bhaic.o
+*.o
+
+# Compiler temporaries and default outputs
+.__bhaic_tmp.*
+a.out
+out.s
+*.out
+
+# Test binaries
+/tmp/bhai_test_*
+/tmp/bhai_neg_*
+
+# Documentation build dependency
+scripts/node_modules/
+node_modules/
+
+# Editor / OS noise
+.DS_Store
+*.swp
+.vscode/
+.idea/

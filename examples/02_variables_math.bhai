@@ -1,0 +1,23 @@
+hi bhai
+    bhai ye hai a = 10;
+    bhai ye hai b = 3;
+    bhai ye hai c;
+
+    bol bhai "a + b =", a + b;
+    bol bhai "a - b =", a - b;
+    bol bhai "a * b =", a * b;
+    bol bhai "a / b =", a / b;
+    bol bhai "a % b =", a % b;
+    bol bhai "neg:", -a, "not_sahi:", !sahi, "not_nalla:", !nalla;
+    bol bhai "uninit:", c;
+
+    a += 5;
+    a *= 2;
+    a -= 4;
+    a /= 2;
+    a %= 7;
+    bol bhai "compound a =", a;
+
+    bhai ye hai msg = "Result is: " + 123 + " (" + sahi + ")";
+    bol bhai msg;
+bye bhai

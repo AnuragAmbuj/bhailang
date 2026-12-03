@@ -1,0 +1,26 @@
+hi bhai
+    // While loop with continue and break
+    bhai ye hai i = 0;
+    jab tak bhai (i < 10) {
+        i += 1;
+        agar bhai (i % 2 == 0) {
+            agla dekh bhai;
+        }
+        agar bhai (i > 7) {
+            bas kar bhai;
+        }
+        bol bhai i;
+    }
+
+    // First 8 Fibonacci numbers
+    bhai ye hai a = 0;
+    bhai ye hai b = 1;
+    bhai ye hai count = 0;
+    jab tak bhai (count < 8) {
+        bol bhai "fib:", a;
+        bhai ye hai next = a + b;
+        a = b;
+        b = next;
+        count += 1;
+    }
+bye bhai

@@ -1,0 +1,8 @@
+// Hello World in Bhailang
+hi bhai
+    /* Multi-line
+       comment test */
+    bol bhai "Hello, Bhailang!";
+    bol bhai 42, sahi, galat, nalla;
+    bol bhai "Line1\nLine2\tTabbed";
+bye bhai

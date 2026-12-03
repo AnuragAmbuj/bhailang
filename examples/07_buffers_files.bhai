@@ -1,0 +1,22 @@
+hi bhai
+    // Byte buffers and string indexing
+    bhai ye hai b = buf_new(0);
+    buf_push(b, 65);
+    buf_push(b, 66);
+    buf_push(b, 67);
+    b[1] = 90; // 'Z'
+    bhai ye hai s = buf_to_str(b);
+    bol bhai "buf str:", s, "len:", len(s), "s[1]:", s[1];
+
+    // File write & read
+    bhai ye hai path = "/tmp/bhailang_io_test.txt";
+    bhai ye hai written = file_write_all(path, "Hello from Bhailang I/O!");
+    bhai ye hai content = file_read_all(path);
+    bol bhai "written:", written, "content:", content;
+
+    // Unlink via raw syscall(87, path)
+    syscall(87, path);
+
+    // CLI args & raw getpid syscall(39)
+    bol bhai "argc >= 1:", argc() >= 1, "pid > 0:", syscall(39) > 0;
+bye bhai

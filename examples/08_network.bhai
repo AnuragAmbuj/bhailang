@@ -1,0 +1,29 @@
+hi bhai
+    // Socket I/O test using AF_UNIX socketpair (syscall 53) + net_send / net_recv
+    bhai ye hai sv = buf_new(8);
+    bhai ye hai res = syscall(53, 1, 1, 0, sv); // AF_UNIX=1, SOCK_STREAM=1
+    agar bhai (res < 0) {
+        bol bhai "socketpair failed:", res;
+        exit_bhai(1);
+    }
+
+    bhai ye hai fd0 = sv[0] | (sv[1] << 8) | (sv[2] << 16) | (sv[3] << 24);
+    bhai ye hai fd1 = sv[4] | (sv[5] << 8) | (sv[6] << 16) | (sv[7] << 24);
+
+    bhai ye hai msg = "Ping from Bhailang client!";
+    net_send(fd0, msg, len(msg));
+
+    bhai ye hai rbuf = buf_new(64);
+    bhai ye hai n = net_recv(fd1, rbuf, 64);
+
+    bhai ye hai out = buf_new(0);
+    bhai ye hai i = 0;
+    jab tak bhai (i < n) {
+        buf_push(out, rbuf[i]);
+        i += 1;
+    }
+    bol bhai "received:", buf_to_str(out);
+
+    file_close(fd0);
+    file_close(fd1);
+bye bhai

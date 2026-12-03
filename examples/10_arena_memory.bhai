@@ -1,0 +1,31 @@
+hi bhai
+    // Create a 4 KB region arena
+    bhai ye hai a = arena_new(4096);
+    bol bhai "initial used:", arena_used(a);
+
+    // Switch active arena so strings & buffers allocate inside 'a'
+    bhai ye hai prev = arena_use(a);
+    bhai ye hai s = "hello " + "arena!";
+    bhai ye hai b = buf_new(32);
+    b[0] = 79;
+    b[1] = 75;
+    bol bhai s, "used > 0:", arena_used(a) > 0;
+
+    // Restore previous arena and allocate directly in 'a'
+    arena_use(prev);
+    bhai ye hai b2 = arena_alloc(a, 5000); // forces chained mmap chunk
+    b2[0] = 65;
+    bol bhai "chained used >= 5000:", arena_used(a) >= 5000;
+
+    // Reset arena in O(1) and reuse
+    arena_reset(a);
+    bol bhai "after reset:", arena_used(a);
+
+    bhai ye hai b3 = arena_alloc(a, 64);
+    b3[0] = 88;
+    bol bhai "reused used > 0:", arena_used(a) > 0;
+
+    // Unmap arena back to OS
+    arena_free(a);
+    bol bhai "arena freed ok";
+bye bhai

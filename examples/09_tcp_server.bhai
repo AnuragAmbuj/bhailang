@@ -1,0 +1,39 @@
+hi bhai
+    // Loopback TCP server + forked client in pure Bhailang
+    bhai ye hai srv = net_socket(2, 1, 0); // AF_INET=2, SOCK_STREAM=1
+    bhai ye hai port = 19876;
+    bhai ye hai bres = net_bind(srv, "127.0.0.1", port);
+    bhai ye hai lres = net_listen(srv, 4);
+
+    agar bhai (bres < 0 || lres < 0) {
+        bol bhai "bind/listen failed";
+        exit_bhai(1);
+    }
+
+    bhai ye hai pid = syscall(57); // fork
+    agar bhai (pid == 0) {
+        file_close(srv);
+        bhai ye hai cli = net_socket(2, 1, 0);
+        net_connect(cli, "127.0.0.1", port);
+        bhai ye hai msg = "Ping from Bhailang TCP client!";
+        net_send(cli, msg, len(msg));
+        file_close(cli);
+        exit_bhai(0);
+    }
+
+    bhai ye hai client_fd = net_accept(srv);
+    bhai ye hai rbuf = buf_new(64);
+    bhai ye hai n = net_recv(client_fd, rbuf, 64);
+
+    bhai ye hai out = buf_new(0);
+    bhai ye hai i = 0;
+    jab tak bhai (i < n) {
+        buf_push(out, rbuf[i]);
+        i += 1;
+    }
+    bol bhai "received:", buf_to_str(out);
+
+    file_close(client_fd);
+    file_close(srv);
+    syscall(61, pid, 0, 0, 0);
+bye bhai

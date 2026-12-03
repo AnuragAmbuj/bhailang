@@ -1,0 +1,169 @@
+# Bhailang Compiler (`bhaic`)
+
+A self-contained compiler for **Serious Bhailang**, written in pure Intel-syntax
+x86-64 assembly with zero C or libc dependencies. It turns `.bhai` source into
+standalone, statically linked Linux x86-64 executables.
+
+```bhai
+hi bhai
+    bol bhai "Hello, Bhailang!";
+bye bhai
+```
+
+```console
+$ make
+$ ./bhaic examples/01_hello.bhai -o hello
+$ ./hello
+Hello, Bhailang!
+```
+
+## Highlights
+
+- **Pure assembly:** the compiler is a single static ELF built with `as` and `ld`.
+- **Native output:** generated programs are static x86-64 ELF binaries that use
+  Linux syscalls directly — no interpreter, VM, libc, or runtime install.
+- **Hinglish syntax:** `hi bhai` / `bye bhai`, `agar bhai`, `jab tak bhai`,
+  `kaam bhai`, `wapas bhai`, `jagah bhai`, and more.
+- **Rich value model:** `nalla`, booleans (`sahi` / `galat`), 64-bit integers,
+  sized integers (`i8`–`i64`, `ank8`–`ank64`), strings, byte buffers, and arenas.
+- **Real systems access:** file I/O, CLI arguments, raw syscalls, and TCP or
+  UNIX-domain sockets.
+- **Compile-time memory checks:** use-after-free and scoped-arena escape
+  mistakes are rejected before code generation.
+- **Runtime safety:** division-by-zero, invalid operand, and bounds errors are
+  reported with a message instead of corrupting memory.
+
+## Documentation
+
+- **Documentation site:** <https://anuragambuj.github.io/bhailang/>
+- **Man page:** [`man/bhaic.1`](man/bhaic.1) — install with `make install`
+  then run `man bhaic`.
+- **Language reference:** [docs/src/language-reference.md](docs/src/language-reference.md)
+- **Built-ins:** [docs/src/builtins.md](docs/src/builtins.md)
+- **Memory and arenas:** [docs/src/memory-and-arenas.md](docs/src/memory-and-arenas.md)
+- **Compiler internals:** [docs/src/compiler-internals.md](docs/src/compiler-internals.md)
+- **Examples walkthrough:** [docs/src/examples.md](docs/src/examples.md)
+
+The `docs/` directory contains both the Markdown sources and the generated
+static site. Regenerate it with `make docs` (requires Node.js).
+
+## Build
+
+Requirements:
+
+- Linux on x86-64
+- GNU binutils (`as` and `ld`) at `/usr/bin/as` and `/usr/bin/ld`
+- `make` (optional)
+
+```bash
+make
+```
+
+Manual build:
+
+```bash
+as src/main.s -o bhaic.o
+ld bhaic.o -o bhaic
+rm -f bhaic.o
+```
+
+## Install
+
+```bash
+sudo make install
+```
+
+This installs `bhaic` to `/usr/local/bin` and the man page to
+`/usr/local/share/man/man1`. Override `PREFIX` or `DESTDIR` as needed:
+
+```bash
+make install PREFIX="$HOME/.local"
+make install DESTDIR=/tmp/package-root
+```
+
+Uninstall with `make uninstall`.
+
+## Usage
+
+```bash
+# Compile to a native executable
+./bhaic examples/01_hello.bhai -o hello
+./hello
+
+# Emit x86-64 assembly instead
+./bhaic examples/04_loops.bhai -S -o loops.s
+
+# Default outputs: a.out (executable) or out.s (with -S)
+./bhaic examples/01_hello.bhai
+```
+
+See `man bhaic` or the documentation site for the full language reference.
+
+## Language at a glance
+
+```bhai
+hi bhai
+    // Variables and sized integers
+    bhai ye hai count: i32 = 0;
+    bhai ye hai name = "Bhai";
+
+    // Functions and recursion
+    kaam bhai fact(n) {
+        agar bhai (n <= 1) {
+            wapas bhai 1;
+        }
+        wapas bhai n * fact(n - 1);
+    }
+
+    // Control flow
+    jab tak bhai (count < 3) {
+        bol bhai name, "fact:", fact(count + 5);
+        count += 1;
+    }
+
+    // Byte buffers
+    bhai ye hai b = buf_new(8);
+    buf_push(b, 79);
+    buf_push(b, 75);
+    bol bhai buf_to_str(b);
+bye bhai
+```
+
+## Tests
+
+```bash
+make test
+# or
+./test.sh
+```
+
+The suite compiles and runs every example, checks exact stdout, verifies the
+`-S` assembly path, and exercises the two compile-time memory-safety failures.
+
+## Repository layout
+
+```
+.
+├── src/              # Compiler sources (x86-64 assembly, one .s entry point)
+├── examples/         # Sample Bhailang programs
+├── man/bhaic.1       # Manual page
+├── docs/             # Documentation site (generated) + Markdown sources
+├── scripts/          # Documentation build script
+├── test.sh           # End-to-end test suite
+└── Makefile
+```
+
+## Platform and limits
+
+`bhaic` targets **Linux x86-64** only. A source file may be at most 1 MiB, the
+token stream is capped at 65,536 tokens, and generated assembly at 4 MiB.
+Programs may declare up to 1,024 locals, 256 functions (16 parameters each),
+64 nested scopes, 64 nested `jagah bhai` regions, and 64 nested loops.
+
+Because the compiler uses fixed temporary file names (`.__bhaic_tmp.s` and
+`.__bhaic_tmp.o`), do not compile multiple programs in the same directory
+concurrently.
+
+## License
+
+No license file is currently included in this repository.

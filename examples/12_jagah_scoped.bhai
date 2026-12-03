@@ -1,0 +1,41 @@
+hi bhai
+    // Function with scoped jagah bhai + auto-promotion on wapas bhai
+    kaam bhai make_greeting(name) {
+        jagah bhai {
+            bhai ye hai tmp = "Namaste, " + name + "!";
+            wapas bhai tmp;
+        }
+    }
+
+    // Function returning a dabba from jagah bhai
+    kaam bhai make_buf() {
+        jagah bhai {
+            bhai ye hai b = dabba_banao(0);
+            dabba_daalo(b, 79);
+            dabba_daalo(b, 75);
+            wapas bhai b;
+        }
+    }
+
+    bhai ye hai g = make_greeting("Bhai");
+    bol bhai g;
+
+    bhai ye hai res = make_buf();
+    bol bhai "buf:", dabba_se_shabd(res);
+
+    // Loop with jagah bhai + continue/break
+    bhai ye hai i = 0;
+    jab tak bhai (i < 5) {
+        i += 1;
+        jagah bhai {
+            bhai ye hai s = "iter " + i;
+            agar bhai (i == 2) {
+                agla dekh bhai;
+            }
+            agar bhai (i == 4) {
+                bas kar bhai;
+            }
+            bol bhai s;
+        }
+    }
+bye bhai

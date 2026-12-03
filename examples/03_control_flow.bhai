@@ -1,0 +1,32 @@
+hi bhai
+    bhai ye hai x = 15;
+
+    agar bhai (x < 10) {
+        bol bhai "small";
+    } nahi to bhai (x == 15 && sahi) {
+        bol bhai "exact fifteen";
+    } warna bhai {
+        bol bhai "other";
+    }
+
+    agar bhai ("hello" == "hello" && "a" != "b") {
+        bol bhai "strings match";
+    }
+
+    // Lexical scoping test
+    {
+        bhai ye hai x = 99;
+        bol bhai "inner x =", x;
+    }
+    bol bhai "outer x =", x;
+
+    // Short-circuit test: 1/0 would crash if evaluated
+    agar bhai (sahi || (1 / 0 == 0)) {
+        bol bhai "short-circuit || ok";
+    }
+    agar bhai (galat && (1 / 0 == 0)) {
+        bol bhai "unreachable";
+    } warna bhai {
+        bol bhai "short-circuit && ok";
+    }
+bye bhai
