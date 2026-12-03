@@ -44,7 +44,34 @@ Tagged releases include a **statically linked x86-64 Linux binary**. The binary
 itself has no shared-library dependencies. GNU binutils (`as` and `ld`) is still
 required to compile `.bhai` programs.
 
-Download the latest bundle, verify it, and install it:
+### Debian and Ubuntu
+
+The `.deb` package installs `bhaic` and the man page, and declares a dependency
+on `binutils`:
+
+```bash
+curl -LO https://github.com/AnuragAmbuj/bhailang/releases/latest/download/bhaic_amd64.deb
+curl -LO https://github.com/AnuragAmbuj/bhailang/releases/latest/download/sha256sums.txt
+sha256sum -c sha256sums.txt --ignore-missing
+
+sudo apt install ./bhaic_amd64.deb
+man bhaic
+```
+
+### Fedora, RHEL, and openSUSE
+
+The `.rpm` package installs the same files and requires `binutils`:
+
+```bash
+curl -LO https://github.com/AnuragAmbuj/bhailang/releases/latest/download/bhaic-x86_64.rpm
+curl -LO https://github.com/AnuragAmbuj/bhailang/releases/latest/download/sha256sums.txt
+sha256sum -c sha256sums.txt --ignore-missing
+
+sudo dnf install ./bhaic-x86_64.rpm      # Fedora / RHEL
+sudo zypper install ./bhaic-x86_64.rpm   # openSUSE
+```
+
+### Tarball
 
 ```bash
 curl -LO https://github.com/AnuragAmbuj/bhailang/releases/latest/download/bhaic-x86_64-linux.tar.gz
@@ -56,17 +83,16 @@ sudo install -m 755 bhaic-x86_64-linux/bhaic /usr/local/bin/bhaic
 sudo install -m 644 bhaic-x86_64-linux/bhaic.1 /usr/local/share/man/man1/bhaic.1
 ```
 
-If you only want the executable, download `bhaic-x86_64-linux` instead of the
-tarball:
+The tarball contains the compiler, man page, README, examples, and the generated
+documentation.
+
+### Just the executable
 
 ```bash
 curl -LO https://github.com/AnuragAmbuj/bhailang/releases/latest/download/bhaic-x86_64-linux
 chmod +x bhaic-x86_64-linux
 ./bhaic-x86_64-linux --help
 ```
-
-The tarball contains the compiler, man page, README, examples, and the generated
-documentation.
 
 ## Build from source
 

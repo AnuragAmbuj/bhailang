@@ -49,9 +49,30 @@ static site. Regenerate it with `make docs` (requires Node.js).
 
 ## Download a release
 
-Tagged releases include a statically linked Linux x86-64 binary. The binary has
-no shared-library dependencies; GNU binutils (`as` and `ld`) is still needed to
-compile programs.
+Tagged releases include a statically linked Linux x86-64 binary, a tarball, a
+Debian package, and an RPM package. The binary has no shared-library
+dependencies; GNU binutils (`as` and `ld`) is still needed to compile programs.
+
+Debian / Ubuntu:
+
+```bash
+curl -LO https://github.com/AnuragAmbuj/bhailang/releases/latest/download/bhaic_amd64.deb
+curl -LO https://github.com/AnuragAmbuj/bhailang/releases/latest/download/sha256sums.txt
+sha256sum -c sha256sums.txt --ignore-missing
+sudo apt install ./bhaic_amd64.deb
+```
+
+Fedora / RHEL / openSUSE:
+
+```bash
+curl -LO https://github.com/AnuragAmbuj/bhailang/releases/latest/download/bhaic-x86_64.rpm
+curl -LO https://github.com/AnuragAmbuj/bhailang/releases/latest/download/sha256sums.txt
+sha256sum -c sha256sums.txt --ignore-missing
+sudo dnf install ./bhaic-x86_64.rpm      # Fedora / RHEL
+sudo zypper install ./bhaic-x86_64.rpm   # openSUSE
+```
+
+Tarball or raw binary:
 
 ```bash
 curl -LO https://github.com/AnuragAmbuj/bhailang/releases/latest/download/bhaic-x86_64-linux.tar.gz
@@ -61,8 +82,6 @@ tar -xzf bhaic-x86_64-linux.tar.gz
 sudo install -m 755 bhaic-x86_64-linux/bhaic /usr/local/bin/bhaic
 sudo install -m 644 bhaic-x86_64-linux/bhaic.1 /usr/local/share/man/man1/bhaic.1
 ```
-
-Only want the executable?
 
 ```bash
 curl -LO https://github.com/AnuragAmbuj/bhailang/releases/latest/download/bhaic-x86_64-linux
