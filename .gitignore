@@ -17,6 +17,10 @@ out.s
 scripts/node_modules/
 node_modules/
 
+# Release packaging
+dist/
+build/
+
 # Editor / OS noise
 .DS_Store
 *.swp

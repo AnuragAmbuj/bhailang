@@ -11,6 +11,7 @@
     <div class="hero-actions">
       <a class="btn btn-primary" href="getting-started.html">Get started</a>
       <a class="btn" href="language-reference.html">Language reference</a>
+      <a class="btn" href="https://github.com/AnuragAmbuj/bhailang/releases">Download binary</a>
       <a class="btn btn-ghost" href="https://github.com/AnuragAmbuj/bhailang">GitHub →</a>
     </div>
   </div>

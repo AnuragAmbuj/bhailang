@@ -38,6 +38,36 @@ On Arch:
 sudo pacman -S base-devel binutils
 ```
 
+## Download a prebuilt binary
+
+Tagged releases include a **statically linked x86-64 Linux binary**. The binary
+itself has no shared-library dependencies. GNU binutils (`as` and `ld`) is still
+required to compile `.bhai` programs.
+
+Download the latest bundle, verify it, and install it:
+
+```bash
+curl -LO https://github.com/AnuragAmbuj/bhailang/releases/latest/download/bhaic-x86_64-linux.tar.gz
+curl -LO https://github.com/AnuragAmbuj/bhailang/releases/latest/download/sha256sums.txt
+sha256sum -c sha256sums.txt --ignore-missing
+
+tar -xzf bhaic-x86_64-linux.tar.gz
+sudo install -m 755 bhaic-x86_64-linux/bhaic /usr/local/bin/bhaic
+sudo install -m 644 bhaic-x86_64-linux/bhaic.1 /usr/local/share/man/man1/bhaic.1
+```
+
+If you only want the executable, download `bhaic-x86_64-linux` instead of the
+tarball:
+
+```bash
+curl -LO https://github.com/AnuragAmbuj/bhailang/releases/latest/download/bhaic-x86_64-linux
+chmod +x bhaic-x86_64-linux
+./bhaic-x86_64-linux --help
+```
+
+The tarball contains the compiler, man page, README, examples, and the generated
+documentation.
+
 ## Build from source
 
 ```bash

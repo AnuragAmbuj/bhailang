@@ -3,6 +3,7 @@ LD      ?= ld
 PREFIX  ?= /usr/local
 BINDIR  ?= $(PREFIX)/bin
 MANDIR  ?= $(PREFIX)/share/man/man1
+VERSION ?= dev
 
 SRCS = src/main.s \
        src/constants.s \
@@ -27,6 +28,11 @@ $(TARGET): $(SRCS)
 test: $(TARGET)
 	./test.sh
 
+# Build the release artifacts under dist/. The same script is used by the
+# GitHub release workflow.
+dist: $(TARGET)
+	./scripts/package-release.sh "$(VERSION)"
+
 # Regenerate the static documentation site under docs/ from docs/src/*.md.
 # Requires Node.js and: npm install --prefix scripts
 docs:
@@ -48,5 +54,6 @@ uninstall:
 
 clean:
 	rm -f $(TARGET) bhaic.o .__bhaic_tmp.* a.out out.s
+	rm -rf dist build
 
-.PHONY: all test docs install install-man uninstall clean
+.PHONY: all test docs dist install install-man uninstall clean

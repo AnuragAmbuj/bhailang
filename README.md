@@ -47,6 +47,28 @@ Hello, Bhailang!
 The `docs/` directory contains both the Markdown sources and the generated
 static site. Regenerate it with `make docs` (requires Node.js).
 
+## Download a release
+
+Tagged releases include a statically linked Linux x86-64 binary. The binary has
+no shared-library dependencies; GNU binutils (`as` and `ld`) is still needed to
+compile programs.
+
+```bash
+curl -LO https://github.com/AnuragAmbuj/bhailang/releases/latest/download/bhaic-x86_64-linux.tar.gz
+curl -LO https://github.com/AnuragAmbuj/bhailang/releases/latest/download/sha256sums.txt
+sha256sum -c sha256sums.txt --ignore-missing
+tar -xzf bhaic-x86_64-linux.tar.gz
+sudo install -m 755 bhaic-x86_64-linux/bhaic /usr/local/bin/bhaic
+sudo install -m 644 bhaic-x86_64-linux/bhaic.1 /usr/local/share/man/man1/bhaic.1
+```
+
+Only want the executable?
+
+```bash
+curl -LO https://github.com/AnuragAmbuj/bhailang/releases/latest/download/bhaic-x86_64-linux
+chmod +x bhaic-x86_64-linux
+```
+
 ## Build
 
 Requirements:

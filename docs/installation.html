@@ -75,6 +75,7 @@
         <nav class="page-toc" aria-label="On this page">
   <p class="toc-title">On this page</p>
   <ul><li class="toc-level-2"><a href="#requirements">Requirements</a></li>
+<li class="toc-level-2"><a href="#download-a-prebuilt-binary">Download a prebuilt binary</a></li>
 <li class="toc-level-2"><a href="#build-from-source">Build from source</a></li>
 <li class="toc-level-2"><a href="#install">Install</a></li>
 <li class="toc-level-2"><a href="#uninstall">Uninstall</a></li>
@@ -133,6 +134,27 @@ sudo apt-get install build-essential binutils
 <p>On Arch:</p>
 <pre><code class="language-bash">sudo pacman -S base-devel binutils
 </code></pre>
+<h2 id="download-a-prebuilt-binary">Download a prebuilt binary</h2>
+<p>Tagged releases include a <strong>statically linked x86-64 Linux binary</strong>. The binary
+itself has no shared-library dependencies. GNU binutils (<code>as</code> and <code>ld</code>) is still
+required to compile <code>.bhai</code> programs.</p>
+<p>Download the latest bundle, verify it, and install it:</p>
+<pre><code class="language-bash">curl -LO https://github.com/AnuragAmbuj/bhailang/releases/latest/download/bhaic-x86_64-linux.tar.gz
+curl -LO https://github.com/AnuragAmbuj/bhailang/releases/latest/download/sha256sums.txt
+sha256sum -c sha256sums.txt --ignore-missing
+
+tar -xzf bhaic-x86_64-linux.tar.gz
+sudo install -m 755 bhaic-x86_64-linux/bhaic /usr/local/bin/bhaic
+sudo install -m 644 bhaic-x86_64-linux/bhaic.1 /usr/local/share/man/man1/bhaic.1
+</code></pre>
+<p>If you only want the executable, download <code>bhaic-x86_64-linux</code> instead of the
+tarball:</p>
+<pre><code class="language-bash">curl -LO https://github.com/AnuragAmbuj/bhailang/releases/latest/download/bhaic-x86_64-linux
+chmod +x bhaic-x86_64-linux
+./bhaic-x86_64-linux --help
+</code></pre>
+<p>The tarball contains the compiler, man page, README, examples, and the generated
+documentation.</p>
 <h2 id="build-from-source">Build from source</h2>
 <pre><code class="language-bash">git clone git@github.com:AnuragAmbuj/bhailang.git
 cd bhailang

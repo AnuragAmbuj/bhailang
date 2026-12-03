@@ -1,0 +1,150 @@
+name: Release
+
+on:
+    push:
+        tags:
+            - "v*"
+    workflow_dispatch:
+        inputs:
+            version:
+                description: "Version label for the dry-run artifacts (no release is published)"
+                required: true
+                default: "dev"
+                type: string
+
+permissions:
+    contents: write
+
+concurrency:
+    group: release-${{ github.ref }}
+    cancel-in-progress: false
+
+jobs:
+    build:
+        name: Build static x86-64 binary
+        runs-on: ubuntu-latest
+        timeout-minutes: 15
+
+        steps:
+            - name: Check out repository
+              uses: actions/checkout@v4
+
+            - name: Show toolchain
+              run: |
+                  uname -a
+                  as --version | head -1
+                  ld --version | head -1
+                  make --version | head -1
+                  node --version || true
+
+            - name: Build bhaic
+              run: make
+
+            - name: Run test suite
+              run: ./test.sh
+
+            - name: Verify the binary is standalone
+              run: |
+                  file bhaic
+                  if ! file bhaic | grep -q "statically linked"; then
+                      echo "::error::bhaic is not statically linked"
+                      exit 1
+                  fi
+                  if ldd bhaic 2>&1 | grep -qE '=>|libc\.so|libpthread|libdl'; then
+                      echo "::error::bhaic has shared-library dependencies"
+                      ldd bhaic
+                      exit 1
+                  fi
+                  echo "OK: bhaic is a static x86-64 ELF with no shared-library dependencies."
+
+            - name: Determine version
+              id: version
+              env:
+                  EVENT_NAME: ${{ github.event_name }}
+                  REF_NAME: ${{ github.ref_name }}
+                  INPUT_VERSION: ${{ inputs.version }}
+              run: |
+                  if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+                      version="${INPUT_VERSION:-dev}"
+                  else
+                      version="${REF_NAME#v}"
+                  fi
+                  version="${version//\//-}"
+                  if [ -z "$version" ]; then
+                      version="dev"
+                  fi
+                  echo "version=$version" >> "$GITHUB_OUTPUT"
+                  echo "Using version: $version"
+
+            - name: Package release files
+              run: ./scripts/package-release.sh "${{ steps.version.outputs.version }}"
+
+            - name: Upload build artifacts
+              uses: actions/upload-artifact@v4
+              with:
+                  name: bhaic-${{ steps.version.outputs.version }}-x86_64-linux
+                  path: dist/*
+                  if-no-files-found: error
+
+            - name: Publish GitHub release
+              if: startsWith(github.ref, 'refs/tags/')
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  VERSION: ${{ steps.version.outputs.version }}
+                  TAG: ${{ github.ref_name }}
+              run: |
+                  cat > RELEASE_NOTES.md <<'EOF'
+                  ## bhaic for Linux x86-64
+
+                  This release contains a statically linked `bhaic` compiler binary.
+                  The binary itself has **no shared-library dependencies** and runs on
+                  any Linux x86-64 system with a compatible kernel.
+
+                  **To compile `.bhai` programs, GNU binutils (`as` and `ld`) must be
+                  installed.** The compiler invokes `/usr/bin/as` and `/usr/bin/ld` at
+                  compile time.
+
+                  ### Download
+
+                  The files ending in `-x86_64-linux` are versioned. The files without
+                  a version are the latest aliases:
+
+                  - `bhaic-x86_64-linux.tar.gz` — compiler, man page, README, examples, docs
+                  - `bhaic-x86_64-linux` — just the static binary
+                  - `sha256sums.txt` — checksums for every asset
+
+                  ### Install
+
+                  ```bash
+                  curl -LO https://github.com/AnuragAmbuj/bhailang/releases/latest/download/bhaic-x86_64-linux.tar.gz
+                  curl -LO https://github.com/AnuragAmbuj/bhailang/releases/latest/download/sha256sums.txt
+                  sha256sum -c sha256sums.txt --ignore-missing
+                  tar -xzf bhaic-x86_64-linux.tar.gz
+                  sudo install -m 755 bhaic-x86_64-linux/bhaic /usr/local/bin/bhaic
+                  sudo install -m 644 bhaic-x86_64-linux/bhaic.1 /usr/local/share/man/man1/bhaic.1
+                  man bhaic
+                  ```
+
+                  ### Requirements
+
+                  - Linux x86-64
+                  - GNU binutils (`as`, `ld`) to compile programs
+                  - No libc, interpreter, or runtime needed by `bhaic` itself
+                  EOF
+
+                  ASSETS=(
+                      "dist/bhaic-${VERSION}-x86_64-linux"
+                      "dist/bhaic-${VERSION}-x86_64-linux.tar.gz"
+                      "dist/bhaic-x86_64-linux"
+                      "dist/bhaic-x86_64-linux.tar.gz"
+                      "dist/sha256sums.txt"
+                  )
+
+                  if gh release view "$TAG" >/dev/null 2>&1; then
+                      gh release upload "$TAG" "${ASSETS[@]}" --clobber
+                  else
+                      gh release create "$TAG" "${ASSETS[@]}" \
+                          --title "Bhailang $TAG" \
+                          --notes-file RELEASE_NOTES.md \
+                          --verify-tag
+                  fi
