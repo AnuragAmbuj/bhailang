@@ -1,0 +1,504 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Compiler internals · Bhailang docs</title>
+  <meta name="description" content="How bhaic tokenizes, parses, emits x86-64 assembly, and links static executables.">
+  <link rel="canonical" href="https://anuragambuj.github.io/bhailang/compiler-internals.html">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Compiler internals · Bhailang docs">
+  <meta property="og:description" content="How bhaic tokenizes, parses, emits x86-64 assembly, and links static executables.">
+  <meta property="og:url" content="https://anuragambuj.github.io/bhailang/compiler-internals.html">
+  <meta name="twitter:card" content="summary">
+  <link rel="stylesheet" href="assets/style.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23c2410c'/%3E%3Ctext x='32' y='43' font-family='monospace' font-size='30' font-weight='700' text-anchor='middle' fill='white'%3E%E0%A4%AD%3C/text%3E%3C/svg%3E">
+  <script>(function(){try{var t=localStorage.getItem("bhailang-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}})();</script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="topbar">
+    <button class="icon-button menu-toggle" id="menu-toggle" aria-label="Open navigation" aria-expanded="false" aria-controls="sidebar">
+      <span aria-hidden="true">☰</span>
+    </button>
+    <a class="brand" href="index.html">
+      <span class="brand-mark" aria-hidden="true">भ</span>
+      <span class="brand-text">Bhailang <span class="brand-sub">docs</span></span>
+    </a>
+    <div class="topbar-spacer"></div>
+    <a class="topbar-link" href="https://github.com/AnuragAmbuj/bhailang" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+    <button class="icon-button theme-toggle" id="theme-toggle" aria-label="Toggle color theme">
+      <span class="theme-icon-light" aria-hidden="true">☀</span>
+      <span class="theme-icon-dark" aria-hidden="true">☾</span>
+    </button>
+  </header>
+
+  <div class="shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-inner">
+        <label class="search">
+          <span class="sr-only">Filter pages</span>
+          <input id="nav-filter" type="search" placeholder="Filter pages…" autocomplete="off">
+        </label>
+        <nav class="site-nav" aria-label="Documentation">
+          <div class="nav-group" data-nav-group>
+  <p class="nav-label">Learn</p>
+  <a href="index.html" data-nav-link><span>Home</span></a>
+<a href="concepts.html" data-nav-link><span>Big ideas</span></a>
+<a href="installation.html" data-nav-link><span>Installation</span></a>
+<a href="getting-started.html" data-nav-link><span>Getting started</span></a>
+</div>
+<div class="nav-group" data-nav-group>
+  <p class="nav-label">Reference</p>
+  <a href="language-reference.html" data-nav-link><span>Language reference</span></a>
+<a href="builtins.html" data-nav-link><span>Built-ins</span></a>
+<a href="memory-and-arenas.html" data-nav-link><span>Memory and arenas</span></a>
+<a href="manpage.html" data-nav-link><span>Man page</span></a>
+</div>
+<div class="nav-group" data-nav-group>
+  <p class="nav-label">Explore</p>
+  <a href="examples.html" data-nav-link><span>Examples</span></a>
+<a href="compiler-internals.html" data-nav-link aria-current="page"><span>Compiler internals</span></a>
+<a href="testing-and-troubleshooting.html" data-nav-link><span>Testing &amp; troubleshooting</span></a>
+</div>
+        </nav>
+        <div class="sidebar-footer">
+          <p class="sidebar-meta">Linux x86-64 · pure assembly</p>
+          <p class="sidebar-meta"><a href="manpage.html">bhaic(1)</a> · <a href="https://github.com/AnuragAmbuj/bhailang/releases" target="_blank" rel="noopener noreferrer">Releases</a></p>
+        </div>
+      </div>
+    </aside>
+    <div class="nav-scrim" id="nav-scrim" hidden></div>
+
+    <main class="content" id="main">
+      <article class="prose">
+        <nav class="page-toc" aria-label="On this page">
+  <p class="toc-title">On this page</p>
+  <ul><li class="toc-level-2"><a href="#pipeline">Pipeline</a></li>
+<li class="toc-level-2"><a href="#source-layout">Source layout</a></li>
+<li class="toc-level-2"><a href="#tokens">Tokens</a></li>
+<li class="toc-level-2"><a href="#parser-and-code-generation">Parser and code generation</a></li>
+<li class="toc-level-3"><a href="#statements">Statements</a></li>
+<li class="toc-level-3"><a href="#functions">Functions</a></li>
+<li class="toc-level-3"><a href="#static-memory-checks">Static memory checks</a></li>
+<li class="toc-level-2"><a href="#runtime-values">Runtime values</a></li>
+<li class="toc-level-2"><a href="#string-constants">String constants</a></li>
+<li class="toc-level-2"><a href="#assembling-and-linking">Assembling and linking</a></li>
+<li class="toc-level-2"><a href="#diagnostics">Diagnostics</a></li>
+<li class="toc-level-2"><a href="#limits">Limits</a></li>
+<li class="toc-level-2"><a href="#extending-the-compiler">Extending the compiler</a></li>
+<li class="toc-level-3"><a href="#adding-a-built-in">Adding a built-in</a></li>
+<li class="toc-level-3"><a href="#adding-a-statement-or-expression-form">Adding a statement or expression form</a></li>
+<li class="toc-level-3"><a href="#adding-a-value-type">Adding a value type</a></li>
+<li class="toc-level-2"><a href="#design-constraints">Design constraints</a></li></ul>
+</nav>
+        <h1 id="compiler-internals">Compiler internals</h1>
+<blockquote>
+<p><strong>New here?</strong> Read <a href="concepts.html">Big ideas, explained simply</a> first for the
+lexer → parser → codegen pipeline in plain language. This page is the detailed
+version for people who want to change the compiler.</p>
+</blockquote>
+<p><code>bhaic</code> is a single-pass, assembly-emitting compiler written in Intel-syntax
+x86-64 assembly. It does not generate machine code directly: it produces
+GNU-assembler source, appends a runtime support blob, and invokes the system
+<code>as</code> and <code>ld</code>.</p>
+<p>This page describes the pipeline, data structures, calling convention, and the
+places to look when you want to extend the compiler.</p>
+<h2 id="pipeline">Pipeline</h2>
+<pre><code class="language-text"> .bhai source
+      │
+      ▼
+ read_entire_file          src_buffer (1 MiB)
+      │
+      ▼
+ tokenize                  tokens_buf (65,536 × 32-byte tokens)
+      │
+      ▼
+ parse_program             recursive descent
+      ├── fn_body_buf       statements for main
+      ├── all_fns_buf       emitted user functions
+      └── rodata_buffer     string constants
+      │
+      ▼
+ assemble final .s         header + rodata + runtime blob + functions + main
+      │
+      ├── -S ─────────────▶ output.s
+      │
+      ▼
+ /usr/bin/as               .__bhaic_tmp.o
+      │
+      ▼
+ /usr/bin/ld               output executable (static)
+      │
+      ▼
+ unlink temporary files
+</code></pre>
+<p>The compiler uses raw Linux syscalls for file I/O, process creation, and
+waiting. There is no C runtime, allocator, or libc.</p>
+<h2 id="source-layout">Source layout</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>File</th>
+<th>Responsibility</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>src/main.s</code></td>
+<td>Entry point, CLI parsing, pipeline orchestration, assembler/linker invocation, buffers</td>
+</tr>
+<tr>
+<td><code>src/constants.s</code></td>
+<td>Syscall numbers, token types, tag values, buffer capacities</td>
+</tr>
+<tr>
+<td><code>src/strings.s</code></td>
+<td>String, memory, and integer-formatting helpers</td>
+</tr>
+<tr>
+<td><code>src/io.s</code></td>
+<td>File read/write and process helpers</td>
+</tr>
+<tr>
+<td><code>src/codegen.s</code></td>
+<td>Assembly and rodata emission helpers</td>
+</tr>
+<tr>
+<td><code>src/symtab.s</code></td>
+<td>Scope stack, symbol table, function table</td>
+</tr>
+<tr>
+<td><code>src/lexer.s</code></td>
+<td>Tokenizer and keyword recognition</td>
+</tr>
+<tr>
+<td><code>src/parser.s</code></td>
+<td>Recursive-descent parser and code emission</td>
+</tr>
+<tr>
+<td><code>src/runtime_emit.s</code></td>
+<td>Runtime support blob embedded into every output</td>
+</tr>
+</tbody></table></div>
+<p><code>main.s</code> <code>.include</code>s the other files, so the build is a single <code>as</code> invocation:</p>
+<pre><code class="language-bash">as src/main.s -o bhaic.o
+ld bhaic.o -o bhaic
+</code></pre>
+<p>Because everything is included into one translation unit, labels share a
+single namespace. Runtime labels use the <code>__bhai_</code>/<code>__rt_</code> prefixes; user
+functions use <code>__bfn_</code>.</p>
+<h2 id="tokens">Tokens</h2>
+<p>The lexer stores fixed-size tokens:</p>
+<pre><code class="language-text">+--------+------------------+--------+--------+
+| type   | value or pointer | length | line   |
+| 8      | 8                | 8      | 8      |
++--------+------------------+--------+--------+
+</code></pre>
+<ul>
+<li><code>type</code> is a <code>TOK_*</code> constant.</li>
+<li><code>value</code> is the integer value for numeric literals, or a pointer into the
+source buffer for identifiers and strings.</li>
+<li><code>length</code> is the byte length of identifiers and strings.</li>
+<li><code>line</code> is the 1-based source line, used in diagnostics.</li>
+</ul>
+<p>Keyword recognition is done by comparing the current word and, for multi-word
+keywords, peeking ahead past whitespace and newlines. This is why <code>hi bhai</code>
+and <code>nahi to bhai</code> can be split across lines.</p>
+<p>Token types and capacities live in <code>src/constants.s</code>:</p>
+<pre><code class="language-text">TOK_EOF 0, TOK_INT 1, TOK_IDENT 2, TOK_STR 3
+TOK_HI_BHAI 10 ... TOK_JAGAH_BHAI 29
+TOK_I8 25 ... TOK_I64 28
+TOK_PLUS 30 ... TOK_SHR 64
+</code></pre>
+<h2 id="parser-and-code-generation">Parser and code generation</h2>
+<p>Parsing is recursive descent. Expression precedence is encoded as a chain of
+functions, from lowest to highest:</p>
+<pre><code class="language-text">parse_expr → parse_or → parse_and → parse_bitor → parse_bitxor
+           → parse_bitand → parse_eq → parse_rel → parse_shift
+           → parse_add → parse_mul → parse_unary → parse_postfix
+           → parse_primary
+</code></pre>
+<p>Each parse function emits assembly for the value it produced. The generated
+code follows a <strong>tag/payload pair</strong> convention:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Register</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>rax</code></td>
+<td>value tag</td>
+</tr>
+<tr>
+<td><code>rdx</code></td>
+<td>value payload</td>
+</tr>
+</tbody></table></div>
+<p>For a binary operation, the left operand is saved on the stack, the right
+operand is evaluated, and both are moved into the runtime call&#39;s argument
+registers:</p>
+<pre><code class="language-text">rdi = left tag      rsi = left payload
+rdx = right tag     rcx = right payload
+</code></pre>
+<p>Runtime functions return the result in <code>rax</code>/<code>rdx</code>.</p>
+<h3 id="statements">Statements</h3>
+<p>Statements are emitted directly into <code>fn_body_buf</code> (for <code>main</code>) or
+<code>single_fn_buf</code> (for a function being parsed, later appended to
+<code>all_fns_buf</code>). Labels are generated by <code>new_label</code> and are unique per
+compilation.</p>
+<p>Control flow uses ordinary conditional jumps to generated labels. <code>&amp;&amp;</code> and
+<code>||</code> emit short-circuit branches. Loops push break/continue labels onto stacks
+so nested <code>bas kar bhai</code> / <code>agla dekh bhai</code> bind correctly.</p>
+<h3 id="functions">Functions</h3>
+<p>A user function is emitted as:</p>
+<pre><code class="language-asm">__bfn_name:
+    push rbp
+    mov rbp, rsp
+    sub rsp, &lt;aligned frame size&gt;
+    ; body
+    xor rax, rax
+    xor rdx, rdx
+    mov rsp, rbp
+    pop rbp
+    ret
+</code></pre>
+<p>Arguments are passed on the stack as 16-byte tag/payload pairs. The callee
+maps parameters to positive <code>rbp</code> offsets; locals occupy 16-byte slots below
+<code>rbp</code>. A function&#39;s maximum stack offset is tracked while parsing and used to
+size the frame. Because parameters and locals are ordinary stack values,
+recursion works naturally.</p>
+<p><code>main</code> is emitted like a function with its own <code>rbp</code> frame. The runtime
+<code>_start</code> reads <code>argc</code>/<code>argv</code> from the initial stack, calls <code>main</code>, and exits
+with status 0 if <code>main</code> returns.</p>
+<h3 id="static-memory-checks">Static memory checks</h3>
+<p>The symbol table records each variable&#39;s <code>region_id</code> and an <code>is_dead</code> flag:</p>
+<pre><code class="language-text">name[64] | name_len | stack_offset | var_type | region_id | is_dead
+</code></pre>
+<ul>
+<li>Entering <code>jagah bhai</code> allocates a new region id.</li>
+<li><code>arena_free(identifier)</code> marks that identifier dead.</li>
+<li>Reads, writes, and indexed accesses check the dead flag.</li>
+<li>A direct <code>outer = inner;</code> assignment checks whether the right-hand region id
+is deeper than the left-hand one and rejects the escape.</li>
+</ul>
+<p>See <a href="memory-and-arenas.html#compile-time-safety-checks">Memory and arenas</a>.</p>
+<h2 id="runtime-values">Runtime values</h2>
+<p>The runtime is emitted into every program. It defines the tag constants:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th align="right">Tag</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="right">0</td>
+<td><code>nalla</code></td>
+</tr>
+<tr>
+<td align="right">1</td>
+<td>integer / <code>i64</code></td>
+</tr>
+<tr>
+<td align="right">2</td>
+<td>boolean</td>
+</tr>
+<tr>
+<td align="right">3</td>
+<td>string</td>
+</tr>
+<tr>
+<td align="right">4</td>
+<td><code>i8</code></td>
+</tr>
+<tr>
+<td align="right">5</td>
+<td><code>i16</code></td>
+</tr>
+<tr>
+<td align="right">6</td>
+<td><code>i32</code></td>
+</tr>
+<tr>
+<td align="right">7</td>
+<td>buffer</td>
+</tr>
+<tr>
+<td align="right">8</td>
+<td>arena</td>
+</tr>
+</tbody></table></div>
+<p>Runtime helpers include:</p>
+<ul>
+<li>value printing and conversion (<code>__bhai_print_val</code>, <code>__bhai_val_to_str</code>),</li>
+<li>truthiness, arithmetic, bitwise, and comparison (<code>__bhai_add</code>,
+<code>__bhai_div</code>, ...),</li>
+<li>casts (<code>__bhai_cast_i8</code> ...),</li>
+<li>allocation (<code>__bhai_alloc</code>, <code>__bhai_arena_*</code>, <code>__bhai_promote</code>),</li>
+<li>strings and buffers (<code>__bhai_len</code>, <code>__bhai_buf_*</code>, <code>__bhai_index_*</code>),</li>
+<li>file, network, and syscall wrappers,</li>
+<li><code>__bhai_die</code> for fatal runtime errors.</li>
+</ul>
+<p>Runtime objects are described in <a href="memory-and-arenas.html">Memory and arenas</a>.</p>
+<h2 id="string-constants">String constants</h2>
+<p>String literals are emitted into <code>.rodata</code> with a length prefix and a NUL
+terminator:</p>
+<pre><code class="language-asm">.Lstr_0:
+    .quad 5
+    .byte 72, 101, 108, 108, 111, 0
+</code></pre>
+<p>Escapes are unescaped at compile time. String labels are numbered per
+compilation, and the rodata buffer is capped at 512 KiB.</p>
+<h2 id="assembling-and-linking">Assembling and linking</h2>
+<p>Unless <code>-S</code> is given, the compiler:</p>
+<ol>
+<li>writes the generated assembly to <code>.__bhaic_tmp.s</code> in the current directory,</li>
+<li>forks and executes <code>/usr/bin/as .__bhaic_tmp.s -o .__bhaic_tmp.o</code>,</li>
+<li>forks and executes <code>/usr/bin/ld .__bhaic_tmp.o -o &lt;output&gt;</code>,</li>
+<li>waits for each child and checks its exit status,</li>
+<li>unlinks both temporary files.</li>
+</ol>
+<p>The compiler passes its own environment to the child processes. Errors from
+<code>as</code> or <code>ld</code> are printed by those tools; <code>bhaic</code> then prints a short summary
+and exits with status 1.</p>
+<p>Because the temporary names are fixed, concurrent compilations in the same
+working directory collide. This is a property of the current implementation,
+not of the language.</p>
+<h2 id="diagnostics">Diagnostics</h2>
+<p>Lexer and parser errors are printed to stderr and exit with status 1:</p>
+<pre><code class="language-text">Lexer error on line 3: unterminated string literal
+Syntax error on line 7: expected &#39;;&#39;
+Syntax error on line 7: undefined variable
+Syntax error on line 9: compile-time memory error: ...
+</code></pre>
+<p>The line number comes from the current token. The parser does not attempt
+error recovery; it stops at the first error.</p>
+<h2 id="limits">Limits</h2>
+<p>The capacities are compile-time constants in <code>src/constants.s</code>:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Constant</th>
+<th align="right">Value</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>SRC_BUF_SIZE</code></td>
+<td align="right">1,048,576</td>
+<td>source bytes</td>
+</tr>
+<tr>
+<td><code>MAX_TOKENS</code></td>
+<td align="right">65,536</td>
+<td>token count</td>
+</tr>
+<tr>
+<td><code>OUT_BUF_SIZE</code></td>
+<td align="right">4,194,304</td>
+<td>generated assembly bytes</td>
+</tr>
+<tr>
+<td><code>RODATA_BUF_SIZE</code></td>
+<td align="right">524,288</td>
+<td>string constant bytes</td>
+</tr>
+<tr>
+<td><code>MAX_SYMBOLS</code></td>
+<td align="right">1,024</td>
+<td>locals in a scope/function</td>
+</tr>
+<tr>
+<td><code>MAX_USER_FNS</code></td>
+<td align="right">256</td>
+<td>functions</td>
+</tr>
+<tr>
+<td><code>MAX_PARAMS</code></td>
+<td align="right">16</td>
+<td>parameters per function</td>
+</tr>
+<tr>
+<td><code>MAX_SCOPES</code></td>
+<td align="right">64</td>
+<td>nested lexical scopes</td>
+</tr>
+<tr>
+<td><code>MAX_REGIONS</code></td>
+<td align="right">64</td>
+<td>nested <code>jagah bhai</code> regions</td>
+</tr>
+<tr>
+<td><code>MAX_LOOP_DEPTH</code></td>
+<td align="right">64</td>
+<td>nested loops</td>
+</tr>
+</tbody></table></div>
+<p>If a limit is exceeded, the compiler prints a specific error (for example
+<code>loop nesting too deep</code> or <code>too many function parameters</code>) or exits during
+lexing with <code>too many tokens</code>.</p>
+<h2 id="extending-the-compiler">Extending the compiler</h2>
+<h3 id="adding-a-built-in">Adding a built-in</h3>
+<ol>
+<li>Add the name string(s) near the other <code>bi_*</code> / <code>hi_*</code> strings in
+<code>src/parser.s</code>.</li>
+<li>Add an entry to <code>hinglish_bi_table</code> (name, length, arity, instruction
+snippet label) for a Hinglish alias.</li>
+<li>Add the English dispatch branch and arity class (<code>.Lp_bi_emit0</code> through
+<code>.Lp_bi_emit3</code>, or a custom path for variadic calls) in the built-in
+dispatch section.</li>
+<li>Add an <code>ins_call_bi_*</code> snippet and implement the runtime helper in
+<code>src/runtime_emit.s</code>.</li>
+<li>Document it in <a href="builtins.html">Built-ins</a> and add a test.</li>
+</ol>
+<h3 id="adding-a-statement-or-expression-form">Adding a statement or expression form</h3>
+<ol>
+<li>Add a token type in <code>src/constants.s</code>.</li>
+<li>Teach the lexer to recognise it in <code>src/lexer.s</code>.</li>
+<li>Add a parse branch in <code>src/parser.s</code> and emit the required assembly.</li>
+<li>Add any runtime helper to <code>src/runtime_emit.s</code>.</li>
+<li>Extend the grammar section of the <a href="language-reference.html">language reference</a>
+and add positive and negative tests.</li>
+</ol>
+<h3 id="adding-a-value-type">Adding a value type</h3>
+<p>A new type needs:</p>
+<ul>
+<li>a tag constant,</li>
+<li>a runtime representation,</li>
+<li>printing and truthiness rules,</li>
+<li>equality and conversion behaviour,</li>
+<li>allocation and lifetime rules,</li>
+<li>parser/codegen support for literals and operations.</li>
+</ul>
+<h2 id="design-constraints">Design constraints</h2>
+<p>The implementation deliberately favours simplicity and a tiny dependency
+surface over optimisation:</p>
+<ul>
+<li>no register allocator: every expression result is in <code>rax</code>/<code>rdx</code>,</li>
+<li>no intermediate representation: parsing emits text directly,</li>
+<li>no optimiser: generated code mirrors the source,</li>
+<li>no standard library beyond the built-ins,</li>
+<li>no garbage collector: arenas only,</li>
+<li>no runtime type checking for raw syscalls.</li>
+</ul>
+<p>These choices keep the compiler auditable and make the generated assembly
+easy to inspect with <code>-S</code>.</p>
+
+        <footer class="page-footer">
+          <a class="edit-link" href="https://github.com/AnuragAmbuj/bhailang/edit/mainline/docs/src/compiler-internals.md" target="_blank" rel="noopener noreferrer">Edit this page on GitHub ↗</a>
+        </footer>
+      </article>
+      <nav class="page-nav" aria-label="Previous and next pages"><a class="page-nav-link prev" href="examples.html"><span>Previous</span><strong>← Examples</strong></a>
+<a class="page-nav-link next" href="testing-and-troubleshooting.html"><span>Next</span><strong>Testing &amp; troubleshooting →</strong></a></nav>
+      <footer class="site-footer">
+        <p>Bhailang is an experimental language and compiler. Documentation is generated from <code>docs/src</code>.</p>
+        <p><a href="https://github.com/AnuragAmbuj/bhailang" target="_blank" rel="noopener noreferrer">Source</a> · <a href="https://github.com/AnuragAmbuj/bhailang/issues" target="_blank" rel="noopener noreferrer">Issues</a> · <a href="manpage.html">Manual</a></p>
+      </footer>
+    </main>
+  </div>
+
+  <script src="assets/app.js"></script>
+</body>
+</html>

@@ -76,8 +76,13 @@ Hello, Bhailang!</code></pre>
 ## Documentation map
 
 <div class="doc-grid">
-  <a class="doc-link" href="installation.html">
+  <a class="doc-link" href="concepts.html">
     <span class="doc-kicker">Start here</span>
+    <strong>Big ideas, simply explained</strong>
+    <span>Compilers, tags, the stack and heap, and why memory needs managing.</span>
+  </a>
+  <a class="doc-link" href="installation.html">
+    <span class="doc-kicker">Setup</span>
     <strong>Installation</strong>
     <span>Build, install, and verify bhaic.</span>
   </a>
@@ -115,6 +120,11 @@ Hello, Bhailang!</code></pre>
     <span class="doc-kicker">Help</span>
     <strong>Testing &amp; troubleshooting</strong>
     <span>Run the suite, read errors, and debug generated programs.</span>
+  </a>
+  <a class="doc-link" href="manpage.html">
+    <span class="doc-kicker">Command</span>
+    <strong>bhaic(1) manual</strong>
+    <span>The complete command-line manual page, rendered for the web.</span>
   </a>
 </div>
 

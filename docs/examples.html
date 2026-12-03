@@ -1,0 +1,605 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Examples cookbook · Bhailang docs</title>
+  <meta name="description" content="Twelve complete Bhailang programs with source, output, and explanations.">
+  <link rel="canonical" href="https://anuragambuj.github.io/bhailang/examples.html">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Examples cookbook · Bhailang docs">
+  <meta property="og:description" content="Twelve complete Bhailang programs with source, output, and explanations.">
+  <meta property="og:url" content="https://anuragambuj.github.io/bhailang/examples.html">
+  <meta name="twitter:card" content="summary">
+  <link rel="stylesheet" href="assets/style.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23c2410c'/%3E%3Ctext x='32' y='43' font-family='monospace' font-size='30' font-weight='700' text-anchor='middle' fill='white'%3E%E0%A4%AD%3C/text%3E%3C/svg%3E">
+  <script>(function(){try{var t=localStorage.getItem("bhailang-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}})();</script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="topbar">
+    <button class="icon-button menu-toggle" id="menu-toggle" aria-label="Open navigation" aria-expanded="false" aria-controls="sidebar">
+      <span aria-hidden="true">☰</span>
+    </button>
+    <a class="brand" href="index.html">
+      <span class="brand-mark" aria-hidden="true">भ</span>
+      <span class="brand-text">Bhailang <span class="brand-sub">docs</span></span>
+    </a>
+    <div class="topbar-spacer"></div>
+    <a class="topbar-link" href="https://github.com/AnuragAmbuj/bhailang" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+    <button class="icon-button theme-toggle" id="theme-toggle" aria-label="Toggle color theme">
+      <span class="theme-icon-light" aria-hidden="true">☀</span>
+      <span class="theme-icon-dark" aria-hidden="true">☾</span>
+    </button>
+  </header>
+
+  <div class="shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-inner">
+        <label class="search">
+          <span class="sr-only">Filter pages</span>
+          <input id="nav-filter" type="search" placeholder="Filter pages…" autocomplete="off">
+        </label>
+        <nav class="site-nav" aria-label="Documentation">
+          <div class="nav-group" data-nav-group>
+  <p class="nav-label">Learn</p>
+  <a href="index.html" data-nav-link><span>Home</span></a>
+<a href="concepts.html" data-nav-link><span>Big ideas</span></a>
+<a href="installation.html" data-nav-link><span>Installation</span></a>
+<a href="getting-started.html" data-nav-link><span>Getting started</span></a>
+</div>
+<div class="nav-group" data-nav-group>
+  <p class="nav-label">Reference</p>
+  <a href="language-reference.html" data-nav-link><span>Language reference</span></a>
+<a href="builtins.html" data-nav-link><span>Built-ins</span></a>
+<a href="memory-and-arenas.html" data-nav-link><span>Memory and arenas</span></a>
+<a href="manpage.html" data-nav-link><span>Man page</span></a>
+</div>
+<div class="nav-group" data-nav-group>
+  <p class="nav-label">Explore</p>
+  <a href="examples.html" data-nav-link aria-current="page"><span>Examples</span></a>
+<a href="compiler-internals.html" data-nav-link><span>Compiler internals</span></a>
+<a href="testing-and-troubleshooting.html" data-nav-link><span>Testing &amp; troubleshooting</span></a>
+</div>
+        </nav>
+        <div class="sidebar-footer">
+          <p class="sidebar-meta">Linux x86-64 · pure assembly</p>
+          <p class="sidebar-meta"><a href="manpage.html">bhaic(1)</a> · <a href="https://github.com/AnuragAmbuj/bhailang/releases" target="_blank" rel="noopener noreferrer">Releases</a></p>
+        </div>
+      </div>
+    </aside>
+    <div class="nav-scrim" id="nav-scrim" hidden></div>
+
+    <main class="content" id="main">
+      <article class="prose">
+        <nav class="page-toc" aria-label="On this page">
+  <p class="toc-title">On this page</p>
+  <ul><li class="toc-level-2"><a href="#01--hello-bhailang">01 — Hello, Bhailang</a></li>
+<li class="toc-level-2"><a href="#02--variables-and-math">02 — Variables and math</a></li>
+<li class="toc-level-2"><a href="#03--control-flow">03 — Control flow</a></li>
+<li class="toc-level-2"><a href="#04--loops">04 — Loops</a></li>
+<li class="toc-level-2"><a href="#05--sized-integers-and-bitwise-operators">05 — Sized integers and bitwise operators</a></li>
+<li class="toc-level-2"><a href="#06--functions">06 — Functions</a></li>
+<li class="toc-level-2"><a href="#07--buffers-files-cli-and-syscalls">07 — Buffers, files, CLI, and syscalls</a></li>
+<li class="toc-level-2"><a href="#08--sockets">08 — Sockets</a></li>
+<li class="toc-level-2"><a href="#09--tcp-server-and-client">09 — TCP server and client</a></li>
+<li class="toc-level-2"><a href="#10--arenas">10 — Arenas</a></li>
+<li class="toc-level-2"><a href="#11--hinglish-syntax">11 — Hinglish syntax</a></li>
+<li class="toc-level-2"><a href="#12--scoped-regions">12 — Scoped regions</a></li>
+<li class="toc-level-2"><a href="#what-to-try-next">What to try next</a></li></ul>
+</nav>
+        <h1 id="examples-cookbook">Examples cookbook</h1>
+<p>Every program in this page is part of the <code>examples/</code> directory and is
+compiled by the test suite (except the TCP server, which is run manually). Use
+them as small, complete starting points.</p>
+<p>Run one example:</p>
+<pre><code class="language-bash">bhaic examples/01_hello.bhai -o hello
+./hello
+</code></pre>
+<p>Run all examples sequentially:</p>
+<pre><code class="language-bash">for f in examples/*.bhai; do
+    name=$(basename &quot;$f&quot; .bhai)
+    bhaic &quot;$f&quot; -o &quot;/tmp/$name&quot; &amp;&amp; &quot;/tmp/$name&quot;
+done
+</code></pre>
+<p>Do not compile examples in parallel in the same directory: <code>bhaic</code> uses fixed
+temporary file names. Sequential loops are fine.</p>
+<h2 id="01--hello-bhailang">01 — Hello, Bhailang</h2>
+<p><strong>Teaches:</strong> program structure, printing, comments, escape sequences.</p>
+<pre><code class="language-bhai">// Hello World in Bhailang
+hi bhai
+    /* Multi-line
+       comment test */
+    bol bhai &quot;Hello, Bhailang!&quot;;
+    bol bhai 42, sahi, galat, nalla;
+    bol bhai &quot;Line1\nLine2\tTabbed&quot;;
+bye bhai
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">Hello, Bhailang!
+42 sahi galat nalla
+Line1
+Line2	Tabbed
+</code></pre>
+<h2 id="02--variables-and-math">02 — Variables and math</h2>
+<p><strong>Teaches:</strong> declarations, arithmetic, booleans, uninitialised values, compound
+assignment, string concatenation.</p>
+<pre><code class="language-bhai">hi bhai
+    bhai ye hai a = 10;
+    bhai ye hai b = 3;
+    bhai ye hai c;
+
+    bol bhai &quot;a + b =&quot;, a + b;
+    bol bhai &quot;a - b =&quot;, a - b;
+    bol bhai &quot;a * b =&quot;, a * b;
+    bol bhai &quot;a / b =&quot;, a / b;
+    bol bhai &quot;a % b =&quot;, a % b;
+    bol bhai &quot;neg:&quot;, -a, &quot;not_sahi:&quot;, !sahi, &quot;not_nalla:&quot;, !nalla;
+    bol bhai &quot;uninit:&quot;, c;
+
+    a += 5;
+    a *= 2;
+    a -= 4;
+    a /= 2;
+    a %= 7;
+    bol bhai &quot;compound a =&quot;, a;
+
+    bhai ye hai msg = &quot;Result is: &quot; + 123 + &quot; (&quot; + sahi + &quot;)&quot;;
+    bol bhai msg;
+bye bhai
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">a + b = 13
+a - b = 7
+a * b = 30
+a / b = 3
+a % b = 1
+neg: -10 not_sahi: galat not_nalla: sahi
+uninit: nalla
+compound a = 6
+Result is: 123 (sahi)
+</code></pre>
+<h2 id="03--control-flow">03 — Control flow</h2>
+<p><strong>Teaches:</strong> <code>agar</code> / <code>nahi to</code> / <code>warna</code>, string comparison, block scope,
+short-circuit evaluation.</p>
+<pre><code class="language-bhai">hi bhai
+    bhai ye hai x = 15;
+
+    agar bhai (x &lt; 10) {
+        bol bhai &quot;small&quot;;
+    } nahi to bhai (x == 15 &amp;&amp; sahi) {
+        bol bhai &quot;exact fifteen&quot;;
+    } warna bhai {
+        bol bhai &quot;other&quot;;
+    }
+
+    agar bhai (&quot;hello&quot; == &quot;hello&quot; &amp;&amp; &quot;a&quot; != &quot;b&quot;) {
+        bol bhai &quot;strings match&quot;;
+    }
+
+    // Lexical scoping test
+    {
+        bhai ye hai x = 99;
+        bol bhai &quot;inner x =&quot;, x;
+    }
+    bol bhai &quot;outer x =&quot;, x;
+
+    // Short-circuit test: 1/0 would crash if evaluated
+    agar bhai (sahi || (1 / 0 == 0)) {
+        bol bhai &quot;short-circuit || ok&quot;;
+    }
+    agar bhai (galat &amp;&amp; (1 / 0 == 0)) {
+        bol bhai &quot;unreachable&quot;;
+    } warna bhai {
+        bol bhai &quot;short-circuit &amp;&amp; ok&quot;;
+    }
+bye bhai
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">exact fifteen
+strings match
+inner x = 99
+outer x = 15
+short-circuit || ok
+short-circuit &amp;&amp; ok
+</code></pre>
+<h2 id="04--loops">04 — Loops</h2>
+<p><strong>Teaches:</strong> <code>jab tak</code>, <code>agla dekh</code>, <code>bas kar</code>, Fibonacci-style state updates.</p>
+<pre><code class="language-bhai">hi bhai
+    // While loop with continue and break
+    bhai ye hai i = 0;
+    jab tak bhai (i &lt; 10) {
+        i += 1;
+        agar bhai (i % 2 == 0) {
+            agla dekh bhai;
+        }
+        agar bhai (i &gt; 7) {
+            bas kar bhai;
+        }
+        bol bhai i;
+    }
+
+    // First 8 Fibonacci numbers
+    bhai ye hai a = 0;
+    bhai ye hai b = 1;
+    bhai ye hai count = 0;
+    jab tak bhai (count &lt; 8) {
+        bol bhai &quot;fib:&quot;, a;
+        bhai ye hai next = a + b;
+        a = b;
+        b = next;
+        count += 1;
+    }
+bye bhai
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">1
+3
+5
+7
+fib: 0
+fib: 1
+fib: 1
+fib: 2
+fib: 3
+fib: 5
+fib: 8
+fib: 13
+</code></pre>
+<h2 id="05--sized-integers-and-bitwise-operators">05 — Sized integers and bitwise operators</h2>
+<p><strong>Teaches:</strong> wraparound, sign extension, hex literals, casts, bitwise math.</p>
+<pre><code class="language-bhai">hi bhai
+    // Sized integers with wraparound &amp; sign-extension
+    bhai ye hai a: i8 = 127;
+    bol bhai &quot;i8 max:&quot;, a;
+    a += 1;
+    bol bhai &quot;i8 wrap:&quot;, a;
+
+    bhai ye hai b: i16 = 32767;
+    b += 1;
+    bol bhai &quot;i16 wrap:&quot;, b;
+
+    bhai ye hai c: i32 = 2147483647;
+    c += 1;
+    bol bhai &quot;i32 wrap:&quot;, c;
+
+    bhai ye hai d: i64 = 0x100000000;
+    bol bhai &quot;i64 hex:&quot;, d;
+
+    // Inline casts
+    bol bhai &quot;cast i8(255):&quot;, i8(255), &quot;cast i16(65535):&quot;, i16(65535);
+
+    // Bitwise operators
+    bhai ye hai x = 0x55;
+    bhai ye hai y = 0x0f;
+    bol bhai &quot;and:&quot;, x &amp; y, &quot;or:&quot;, x | y, &quot;xor:&quot;, x ^ y;
+    bol bhai &quot;shl:&quot;, 1 &lt;&lt; 8, &quot;shr:&quot;, 256 &gt;&gt; 4, &quot;not0:&quot;, ~0;
+bye bhai
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">i8 max: 127
+i8 wrap: -128
+i16 wrap: -32768
+i32 wrap: -2147483648
+i64 hex: 4294967296
+cast i8(255): -1 cast i16(65535): -1
+and: 5 or: 95 xor: 90
+shl: 256 shr: 16 not0: -1
+</code></pre>
+<h2 id="06--functions">06 — Functions</h2>
+<p><strong>Teaches:</strong> <code>kaam bhai</code>, <code>wapas bhai</code>, recursion, void functions.</p>
+<pre><code class="language-bhai">hi bhai
+    kaam bhai add(x, y) {
+        wapas bhai x + y;
+    }
+
+    kaam bhai fact(n) {
+        agar bhai (n &lt;= 1) {
+            wapas bhai 1;
+        }
+        wapas bhai n * fact(n - 1);
+    }
+
+    kaam bhai greet(name, times) {
+        bhai ye hai i = 0;
+        jab tak bhai (i &lt; times) {
+            bol bhai &quot;Namaste&quot;, name;
+            i += 1;
+        }
+        wapas bhai;
+    }
+
+    bol bhai &quot;add(10, 20):&quot;, add(10, 20);
+    bol bhai &quot;fact(6):&quot;, fact(6);
+    bhai ye hai r = greet(&quot;Bhai&quot;, 2);
+    bol bhai &quot;void ret:&quot;, r;
+bye bhai
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">add(10, 20): 30
+fact(6): 720
+Namaste Bhai
+Namaste Bhai
+void ret: nalla
+</code></pre>
+<h2 id="07--buffers-files-cli-and-syscalls">07 — Buffers, files, CLI, and syscalls</h2>
+<p><strong>Teaches:</strong> byte buffers, indexing, file write/read, unlink, <code>argc</code>, raw
+<code>syscall</code>.</p>
+<pre><code class="language-bhai">hi bhai
+    // Byte buffers and string indexing
+    bhai ye hai b = buf_new(0);
+    buf_push(b, 65);
+    buf_push(b, 66);
+    buf_push(b, 67);
+    b[1] = 90; // &#39;Z&#39;
+    bhai ye hai s = buf_to_str(b);
+    bol bhai &quot;buf str:&quot;, s, &quot;len:&quot;, len(s), &quot;s[1]:&quot;, s[1];
+
+    // File write &amp; read
+    bhai ye hai path = &quot;/tmp/bhailang_io_test.txt&quot;;
+    bhai ye hai written = file_write_all(path, &quot;Hello from Bhailang I/O!&quot;);
+    bhai ye hai content = file_read_all(path);
+    bol bhai &quot;written:&quot;, written, &quot;content:&quot;, content;
+
+    // Unlink via raw syscall(87, path)
+    syscall(87, path);
+
+    // CLI args &amp; raw getpid syscall(39)
+    bol bhai &quot;argc &gt;= 1:&quot;, argc() &gt;= 1, &quot;pid &gt; 0:&quot;, syscall(39) &gt; 0;
+bye bhai
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">buf str: AZC len: 3 s[1]: 90
+written: 24 content: Hello from Bhailang I/O!
+argc &gt;= 1: sahi pid &gt; 0: sahi
+</code></pre>
+<h2 id="08--sockets">08 — Sockets</h2>
+<p><strong>Teaches:</strong> a socketpair, sending and receiving bytes, reading descriptors out
+of a buffer with raw syscalls.</p>
+<pre><code class="language-bhai">hi bhai
+    // Socket I/O test using AF_UNIX socketpair (syscall 53) + net_send / net_recv
+    bhai ye hai sv = buf_new(8);
+    bhai ye hai res = syscall(53, 1, 1, 0, sv); // AF_UNIX=1, SOCK_STREAM=1
+    agar bhai (res &lt; 0) {
+        bol bhai &quot;socketpair failed:&quot;, res;
+        exit_bhai(1);
+    }
+
+    bhai ye hai fd0 = sv[0] | (sv[1] &lt;&lt; 8) | (sv[2] &lt;&lt; 16) | (sv[3] &lt;&lt; 24);
+    bhai ye hai fd1 = sv[4] | (sv[5] &lt;&lt; 8) | (sv[6] &lt;&lt; 16) | (sv[7] &lt;&lt; 24);
+
+    bhai ye hai msg = &quot;Ping from Bhailang client!&quot;;
+    net_send(fd0, msg, len(msg));
+
+    bhai ye hai rbuf = buf_new(64);
+    bhai ye hai n = net_recv(fd1, rbuf, 64);
+
+    bhai ye hai out = buf_new(0);
+    bhai ye hai i = 0;
+    jab tak bhai (i &lt; n) {
+        buf_push(out, rbuf[i]);
+        i += 1;
+    }
+    bol bhai &quot;received:&quot;, buf_to_str(out);
+
+    file_close(fd0);
+    file_close(fd1);
+bye bhai
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">received: Ping from Bhailang client!
+</code></pre>
+<h2 id="09--tcp-server-and-client">09 — TCP server and client</h2>
+<p><strong>Teaches:</strong> <code>net_socket</code>, <code>net_bind</code>, <code>net_listen</code>, <code>fork</code>, <code>net_accept</code>,
+<code>net_connect</code>, and a full loopback round trip in one program.</p>
+<pre><code class="language-bhai">hi bhai
+    // Loopback TCP server + forked client in pure Bhailang
+    bhai ye hai srv = net_socket(2, 1, 0); // AF_INET=2, SOCK_STREAM=1
+    bhai ye hai port = 19876;
+    bhai ye hai bres = net_bind(srv, &quot;127.0.0.1&quot;, port);
+    bhai ye hai lres = net_listen(srv, 4);
+
+    agar bhai (bres &lt; 0 || lres &lt; 0) {
+        bol bhai &quot;bind/listen failed&quot;;
+        exit_bhai(1);
+    }
+
+    bhai ye hai pid = syscall(57); // fork
+    agar bhai (pid == 0) {
+        file_close(srv);
+        bhai ye hai cli = net_socket(2, 1, 0);
+        net_connect(cli, &quot;127.0.0.1&quot;, port);
+        bhai ye hai msg = &quot;Ping from Bhailang TCP client!&quot;;
+        net_send(cli, msg, len(msg));
+        file_close(cli);
+        exit_bhai(0);
+    }
+
+    bhai ye hai client_fd = net_accept(srv);
+    bhai ye hai rbuf = buf_new(64);
+    bhai ye hai n = net_recv(client_fd, rbuf, 64);
+
+    bhai ye hai out = buf_new(0);
+    bhai ye hai i = 0;
+    jab tak bhai (i &lt; n) {
+        buf_push(out, rbuf[i]);
+        i += 1;
+    }
+    bol bhai &quot;received:&quot;, buf_to_str(out);
+
+    file_close(client_fd);
+    file_close(srv);
+    syscall(61, pid, 0, 0, 0);
+bye bhai
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">received: Ping from Bhailang TCP client!
+</code></pre>
+<blockquote>
+<p>The example binds <code>127.0.0.1:19876</code>. If that port is already in use, change
+the <code>port</code> variable or stop the other process.</p>
+</blockquote>
+<h2 id="10--arenas">10 — Arenas</h2>
+<p><strong>Teaches:</strong> creating an arena, switching the current arena, direct allocation,
+resetting, reusing, and freeing.</p>
+<pre><code class="language-bhai">hi bhai
+    // Create a 4 KB region arena
+    bhai ye hai a = arena_new(4096);
+    bol bhai &quot;initial used:&quot;, arena_used(a);
+
+    // Switch active arena so strings &amp; buffers allocate inside &#39;a&#39;
+    bhai ye hai prev = arena_use(a);
+    bhai ye hai s = &quot;hello &quot; + &quot;arena!&quot;;
+    bhai ye hai b = buf_new(32);
+    b[0] = 79;
+    b[1] = 75;
+    bol bhai s, &quot;used &gt; 0:&quot;, arena_used(a) &gt; 0;
+
+    // Restore previous arena and allocate directly in &#39;a&#39;
+    arena_use(prev);
+    bhai ye hai b2 = arena_alloc(a, 5000); // forces chained mmap chunk
+    b2[0] = 65;
+    bol bhai &quot;chained used &gt;= 5000:&quot;, arena_used(a) &gt;= 5000;
+
+    // Reset arena in O(1) and reuse
+    arena_reset(a);
+    bol bhai &quot;after reset:&quot;, arena_used(a);
+
+    bhai ye hai b3 = arena_alloc(a, 64);
+    b3[0] = 88;
+    bol bhai &quot;reused used &gt; 0:&quot;, arena_used(a) &gt; 0;
+
+    // Unmap arena back to OS
+    arena_free(a);
+    bol bhai &quot;arena freed ok&quot;;
+bye bhai
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">initial used: 0
+hello arena! used &gt; 0: sahi
+chained used &gt;= 5000: sahi
+after reset: 0
+reused used &gt; 0: sahi
+arena freed ok
+</code></pre>
+<h2 id="11--hinglish-syntax">11 — Hinglish syntax</h2>
+<p><strong>Teaches:</strong> every Hinglish alias working together: sized integers, arenas,
+buffers, file I/O, and syscalls.</p>
+<pre><code class="language-bhai">hi bhai
+    // Hinglish sized integers: ank8, ank16, ank32, ank64, ank
+    bhai ye hai chhota: ank8 = 127;
+    chhota += 1;
+    bhai ye hai madhyam: ank16 = 32767;
+    madhyam += 1;
+    bhai ye hai bada: ank32 = 2147483647;
+    bada += 1;
+    bhai ye hai lamba: ank64 = 0x100000000;
+    bhai ye hai sidha: ank = ank8(255);
+    bol bhai &quot;ank:&quot;, chhota, madhyam, bada, lamba, sidha;
+
+    // Hinglish arena + buffer + file I/O + syscall
+    bhai ye hai j = jagah_banao(4096);
+    bhai ye hai purani = jagah_chun(j);
+
+    bhai ye hai d = dabba_banao(0);
+    dabba_daalo(d, 66); // &#39;B&#39;
+    dabba_daalo(d, 72); // &#39;H&#39;
+    dabba_daalo(d, 65); // &#39;A&#39;
+    dabba_daalo(d, 73); // &#39;I&#39;
+    bhai ye hai sh = dabba_se_shabd(d);
+    bol bhai &quot;dabba:&quot;, sh, &quot;lambai:&quot;, lambai(sh), &quot;used &gt; 0:&quot;, jagah_kitni(j) &gt; 0;
+
+    bhai ye hai path = &quot;/tmp/bhai_hinglish_test.txt&quot;;
+    pura_likho(path, sh);
+    bol bhai &quot;panna:&quot;, pura_padho(path);
+    hukum(87, path); // unlink
+
+    jagah_chun(purani);
+    jagah_saaf(j);
+    bol bhai &quot;saaf:&quot;, jagah_kitni(j);
+    jagah_chhodo(j);
+bye bhai
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">ank: -128 -32768 -2147483648 4294967296 -1
+dabba: BHAI lambai: 4 used &gt; 0: sahi
+panna: BHAI
+saaf: 0
+</code></pre>
+<h2 id="12--scoped-regions">12 — Scoped regions</h2>
+<p><strong>Teaches:</strong> <code>jagah bhai</code> in functions, promotion on return, and cleanup on
+<code>continue</code> / <code>break</code>.</p>
+<pre><code class="language-bhai">hi bhai
+    // Function with scoped jagah bhai + auto-promotion on wapas bhai
+    kaam bhai make_greeting(name) {
+        jagah bhai {
+            bhai ye hai tmp = &quot;Namaste, &quot; + name + &quot;!&quot;;
+            wapas bhai tmp;
+        }
+    }
+
+    // Function returning a dabba from jagah bhai
+    kaam bhai make_buf() {
+        jagah bhai {
+            bhai ye hai b = dabba_banao(0);
+            dabba_daalo(b, 79);
+            dabba_daalo(b, 75);
+            wapas bhai b;
+        }
+    }
+
+    bhai ye hai g = make_greeting(&quot;Bhai&quot;);
+    bol bhai g;
+
+    bhai ye hai res = make_buf();
+    bol bhai &quot;buf:&quot;, dabba_se_shabd(res);
+
+    // Loop with jagah bhai + continue/break
+    bhai ye hai i = 0;
+    jab tak bhai (i &lt; 5) {
+        i += 1;
+        jagah bhai {
+            bhai ye hai s = &quot;iter &quot; + i;
+            agar bhai (i == 2) {
+                agla dekh bhai;
+            }
+            agar bhai (i == 4) {
+                bas kar bhai;
+            }
+            bol bhai s;
+        }
+    }
+bye bhai
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">Namaste, Bhai!
+buf: OK
+iter 1
+iter 3
+</code></pre>
+<h2 id="what-to-try-next">What to try next</h2>
+<ul>
+<li>Change the FizzBuzz limit and add a <code>Buzz</code> branch.</li>
+<li>Write a function that returns a buffer built inside <code>jagah bhai</code>.</li>
+<li>Read a file with <code>file_read_all</code> and count its lines.</li>
+<li>Use <code>syscall</code> to call <code>getpid</code>, <code>write</code>, or <code>unlink</code>.</li>
+<li>Try the same program with Hinglish aliases.</li>
+</ul>
+<p>If a program fails, see <a href="testing-and-troubleshooting.html">Testing and troubleshooting</a>.</p>
+
+        <footer class="page-footer">
+          <a class="edit-link" href="https://github.com/AnuragAmbuj/bhailang/edit/mainline/docs/src/examples.md" target="_blank" rel="noopener noreferrer">Edit this page on GitHub ↗</a>
+        </footer>
+      </article>
+      <nav class="page-nav" aria-label="Previous and next pages"><a class="page-nav-link prev" href="memory-and-arenas.html"><span>Previous</span><strong>← Memory and arenas</strong></a>
+<a class="page-nav-link next" href="compiler-internals.html"><span>Next</span><strong>Compiler internals →</strong></a></nav>
+      <footer class="site-footer">
+        <p>Bhailang is an experimental language and compiler. Documentation is generated from <code>docs/src</code>.</p>
+        <p><a href="https://github.com/AnuragAmbuj/bhailang" target="_blank" rel="noopener noreferrer">Source</a> · <a href="https://github.com/AnuragAmbuj/bhailang/issues" target="_blank" rel="noopener noreferrer">Issues</a> · <a href="manpage.html">Manual</a></p>
+      </footer>
+    </main>
+  </div>
+
+  <script src="assets/app.js"></script>
+</body>
+</html>

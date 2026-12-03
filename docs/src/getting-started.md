@@ -285,7 +285,7 @@ FizzBuzz
 
 ```bhai
 hi bhai
-    bhai ye hai b = buf_new(8);
+    bhai ye hai b = buf_new(0);  // start empty
     buf_push(b, 66);           // B
     buf_push(b, 72);           // H
     buf_push(b, 65);           // A

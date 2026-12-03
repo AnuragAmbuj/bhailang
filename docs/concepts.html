@@ -1,0 +1,427 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Big ideas, explained simply · Bhailang docs</title>
+  <meta name="description" content="A beginner-friendly explanation of compilers, tags, the stack and heap, memory management, and why Bhailang uses arenas.">
+  <link rel="canonical" href="https://anuragambuj.github.io/bhailang/concepts.html">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Big ideas, explained simply · Bhailang docs">
+  <meta property="og:description" content="A beginner-friendly explanation of compilers, tags, the stack and heap, memory management, and why Bhailang uses arenas.">
+  <meta property="og:url" content="https://anuragambuj.github.io/bhailang/concepts.html">
+  <meta name="twitter:card" content="summary">
+  <link rel="stylesheet" href="assets/style.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23c2410c'/%3E%3Ctext x='32' y='43' font-family='monospace' font-size='30' font-weight='700' text-anchor='middle' fill='white'%3E%E0%A4%AD%3C/text%3E%3C/svg%3E">
+  <script>(function(){try{var t=localStorage.getItem("bhailang-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}})();</script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="topbar">
+    <button class="icon-button menu-toggle" id="menu-toggle" aria-label="Open navigation" aria-expanded="false" aria-controls="sidebar">
+      <span aria-hidden="true">☰</span>
+    </button>
+    <a class="brand" href="index.html">
+      <span class="brand-mark" aria-hidden="true">भ</span>
+      <span class="brand-text">Bhailang <span class="brand-sub">docs</span></span>
+    </a>
+    <div class="topbar-spacer"></div>
+    <a class="topbar-link" href="https://github.com/AnuragAmbuj/bhailang" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+    <button class="icon-button theme-toggle" id="theme-toggle" aria-label="Toggle color theme">
+      <span class="theme-icon-light" aria-hidden="true">☀</span>
+      <span class="theme-icon-dark" aria-hidden="true">☾</span>
+    </button>
+  </header>
+
+  <div class="shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-inner">
+        <label class="search">
+          <span class="sr-only">Filter pages</span>
+          <input id="nav-filter" type="search" placeholder="Filter pages…" autocomplete="off">
+        </label>
+        <nav class="site-nav" aria-label="Documentation">
+          <div class="nav-group" data-nav-group>
+  <p class="nav-label">Learn</p>
+  <a href="index.html" data-nav-link><span>Home</span></a>
+<a href="concepts.html" data-nav-link aria-current="page"><span>Big ideas</span></a>
+<a href="installation.html" data-nav-link><span>Installation</span></a>
+<a href="getting-started.html" data-nav-link><span>Getting started</span></a>
+</div>
+<div class="nav-group" data-nav-group>
+  <p class="nav-label">Reference</p>
+  <a href="language-reference.html" data-nav-link><span>Language reference</span></a>
+<a href="builtins.html" data-nav-link><span>Built-ins</span></a>
+<a href="memory-and-arenas.html" data-nav-link><span>Memory and arenas</span></a>
+<a href="manpage.html" data-nav-link><span>Man page</span></a>
+</div>
+<div class="nav-group" data-nav-group>
+  <p class="nav-label">Explore</p>
+  <a href="examples.html" data-nav-link><span>Examples</span></a>
+<a href="compiler-internals.html" data-nav-link><span>Compiler internals</span></a>
+<a href="testing-and-troubleshooting.html" data-nav-link><span>Testing &amp; troubleshooting</span></a>
+</div>
+        </nav>
+        <div class="sidebar-footer">
+          <p class="sidebar-meta">Linux x86-64 · pure assembly</p>
+          <p class="sidebar-meta"><a href="manpage.html">bhaic(1)</a> · <a href="https://github.com/AnuragAmbuj/bhailang/releases" target="_blank" rel="noopener noreferrer">Releases</a></p>
+        </div>
+      </div>
+    </aside>
+    <div class="nav-scrim" id="nav-scrim" hidden></div>
+
+    <main class="content" id="main">
+      <article class="prose">
+        <nav class="page-toc" aria-label="On this page">
+  <p class="toc-title">On this page</p>
+  <ul><li class="toc-level-2"><a href="#what-a-compiler-does">What a compiler does</a></li>
+<li class="toc-level-2"><a href="#the-journey-from-source-to-program">The journey from source to program</a></li>
+<li class="toc-level-2"><a href="#why-native-programs">Why native programs?</a></li>
+<li class="toc-level-2"><a href="#values-and-tags">Values and tags</a></li>
+<li class="toc-level-2"><a href="#the-stack-and-the-heap">The stack and the heap</a></li>
+<li class="toc-level-2"><a href="#why-memory-management-is-hard">Why memory management is hard</a></li>
+<li class="toc-level-3"><a href="#1-manual-allocation-and-freeing">1. Manual allocation and freeing</a></li>
+<li class="toc-level-3"><a href="#2-garbage-collection-gc">2. Garbage collection (GC)</a></li>
+<li class="toc-level-3"><a href="#3-reference-counting">3. Reference counting</a></li>
+<li class="toc-level-3"><a href="#4-arenas-region-based-memory">4. Arenas (region-based memory)</a></li>
+<li class="toc-level-2"><a href="#why-bhailang-uses-arenas">Why Bhailang uses arenas</a></li>
+<li class="toc-level-2"><a href="#how-jagah-bhai-helps">How jagah bhai helps</a></li>
+<li class="toc-level-2"><a href="#compile-time-and-runtime">Compile time and runtime</a></li>
+<li class="toc-level-2"><a href="#static-and-dynamic-typing">Static and dynamic typing</a></li>
+<li class="toc-level-2"><a href="#a-small-glossary">A small glossary</a></li>
+<li class="toc-level-2"><a href="#where-to-go-next">Where to go next</a></li></ul>
+</nav>
+        <h1 id="big-ideas-explained-simply">Big ideas, explained simply</h1>
+<p>This page explains the ideas you need before reading the reference. You do not
+need a compiler background. If you can write a few lines of any programming
+language, you can follow along.</p>
+<h2 id="what-a-compiler-does">What a compiler does</h2>
+<p>A compiler is a translator. It takes text written by a human and turns it into
+something the computer can run.</p>
+<p>Think of a recipe:</p>
+<ol>
+<li>You write the recipe in English.</li>
+<li>Someone translates it into the kitchen&#39;s exact language.</li>
+<li>The kitchen follows the translated steps.</li>
+</ol>
+<p><code>bhaic</code> does this for Bhailang:</p>
+<pre><code class="language-text">your .bhai file  →  bhaic  →  a native Linux program
+</code></pre>
+<p>The result is a real executable file, not a script that needs an interpreter.</p>
+<h2 id="the-journey-from-source-to-program">The journey from source to program</h2>
+<p><code>bhaic</code> works in stages:</p>
+<pre><code class="language-text">source text
+   │
+   ▼
+1. Lexer      splits text into words and symbols (&quot;tokens&quot;)
+   │
+   ▼
+2. Parser     checks the grammar and builds meaning
+   │
+   ▼
+3. Codegen    writes x86-64 assembly
+   │
+   ▼
+4. Assembler  turns assembly into machine code
+   │
+   ▼
+5. Linker     builds the final executable
+</code></pre>
+<p>A useful analogy is reading a sentence:</p>
+<ul>
+<li>The <strong>lexer</strong> identifies words and punctuation.</li>
+<li>The <strong>parser</strong> works out the sentence structure: subject, verb, object.</li>
+<li>The <strong>code generator</strong> writes instructions that mean the same thing.</li>
+<li>The <strong>assembler</strong> and <strong>linker</strong> package the instructions into a file the
+operating system can start.</li>
+</ul>
+<p><code>bhaic</code> performs steps 1–3 itself. It calls the system tools <code>as</code> (assembler)
+and <code>ld</code> (linker) for steps 4–5. With <code>-S</code>, it stops after step 3 so you can
+read the assembly.</p>
+<h2 id="why-native-programs">Why native programs?</h2>
+<p>A native program is built for the machine it runs on. It starts quickly and
+does not need a separate runtime installed.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Approach</th>
+<th>How it runs</th>
+<th>Trade-off</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Interpreter</td>
+<td>Reads source every time</td>
+<td>Easy to run, slower, needs the interpreter</td>
+</tr>
+<tr>
+<td>Virtual machine</td>
+<td>Runs bytecode</td>
+<td>Portable, needs the VM</td>
+</tr>
+<tr>
+<td>Native compiler</td>
+<td>Produces machine code</td>
+<td>Fast start, platform-specific</td>
+</tr>
+</tbody></table></div>
+<p>Bhailang chooses native compilation. The generated program is statically
+linked, which means it carries everything it needs and depends only on the
+Linux kernel.</p>
+<h2 id="values-and-tags">Values and tags</h2>
+<p>At runtime, every Bhailang value is a small pair:</p>
+<pre><code class="language-text">+--------+---------+
+|  tag   | payload |
++--------+---------+
+</code></pre>
+<p>The <strong>tag</strong> says what kind of value it is: a number, a string, a boolean, and so
+on. The <strong>payload</strong> holds the actual data or a pointer to it.</p>
+<p>Why do this? Because a variable can hold different kinds of values at
+different times:</p>
+<pre><code class="language-bhai">bhai ye hai x = 42;       // tag: integer
+x = &quot;hello&quot;;              // tag: string
+</code></pre>
+<p>The tag lets the runtime know how to add, compare, or print the value. This is
+called a <strong>dynamically tagged</strong> value model. It is simple and flexible. The
+cost is a little memory per value and a small check at runtime.</p>
+<p>Bhailang also has <strong>sized integers</strong> (<code>i8</code>, <code>i16</code>, <code>i32</code>, <code>i64</code>). These are
+useful when you care about the exact width of a number. Arithmetic itself uses
+64-bit integers; a sized variable or an explicit cast stores the value at the
+requested width.</p>
+<h2 id="the-stack-and-the-heap">The stack and the heap</h2>
+<p>When a program runs, it uses two broad areas of memory:</p>
+<ul>
+<li>The <strong>stack</strong> is like your desk. It is fast, small, and organised. Function
+calls and local variables live here.</li>
+<li>The <strong>heap</strong> is like a storeroom. It is larger and more flexible. Strings and
+buffers live here because their size is not known in advance.</li>
+</ul>
+<pre><code class="language-text">stack                         heap
++------------------+          +----------------------+
+| local variables  |          | strings              |
+| function frames  |          | buffers              |
+| return addresses |          | arena chunks         |
++------------------+          +----------------------+
+</code></pre>
+<p>In Bhailang, each local variable occupies a 16-byte slot on the stack: one tag
+and one payload. Strings, buffers, and arenas are allocated on the heap.</p>
+<h2 id="why-memory-management-is-hard">Why memory management is hard</h2>
+<p>When you create a string or buffer, someone must eventually reclaim its
+memory. Otherwise the program keeps using more and more. There are four common
+strategies.</p>
+<h3 id="1-manual-allocation-and-freeing">1. Manual allocation and freeing</h3>
+<p>The programmer calls something like <code>malloc</code> and later <code>free</code>.</p>
+<ul>
+<li><strong>Good:</strong> precise, no background work.</li>
+<li><strong>Bad:</strong> easy to forget a free (leak) or free twice (crash). Remembering
+which function owns each object is difficult.</li>
+</ul>
+<h3 id="2-garbage-collection-gc">2. Garbage collection (GC)</h3>
+<p>The runtime automatically finds objects that are no longer used and frees them.</p>
+<ul>
+<li><strong>Good:</strong> the programmer does not think about freeing.</li>
+<li><strong>Bad:</strong> the runtime is large and complex, uses extra memory, and may pause
+the program at unpredictable times.</li>
+</ul>
+<h3 id="3-reference-counting">3. Reference counting</h3>
+<p>Each object counts how many references point to it. When the count reaches
+zero, it is freed.</p>
+<ul>
+<li><strong>Good:</strong> deterministic cleanup.</li>
+<li><strong>Bad:</strong> every assignment must update counts, and cycles are hard to handle.</li>
+</ul>
+<h3 id="4-arenas-region-based-memory">4. Arenas (region-based memory)</h3>
+<p>Allocate many objects from one big region. Free them all at once by resetting
+or freeing the region.</p>
+<ul>
+<li><strong>Good:</strong> very fast allocation (just move a pointer), very fast bulk cleanup,
+no per-object bookkeeping.</li>
+<li><strong>Bad:</strong> you cannot free one object while keeping the others. You must plan
+lifetimes in groups.</li>
+</ul>
+<h2 id="why-bhailang-uses-arenas">Why Bhailang uses arenas</h2>
+<p>Bhailang is a small language with a small compiler. Arenas fit that design:</p>
+<ol>
+<li><strong>Simple runtime.</strong> A bump allocator is a pointer that moves forward. No
+free lists, no object headers beyond a length, no GC.</li>
+<li><strong>Fast allocation.</strong> Creating a string or buffer is usually a pointer bump.</li>
+<li><strong>Deterministic cleanup.</strong> <code>jagah bhai { ... }</code> frees everything created in
+the block when the block ends, even if the program returns early or breaks
+out of a loop.</li>
+<li><strong>Good fit for short-lived data.</strong> Compilers, parsers, and command-line tools
+often create many temporary strings and then discard them together.</li>
+<li><strong>Easy to reason about ownership.</strong> A value belongs to the region that was
+current when it was created.</li>
+</ol>
+<p>The trade-off is that you cannot free a single string while keeping its
+neighbours. You also need to be careful not to use a value after its arena has
+been freed.</p>
+<h2 id="how-jagah-bhai-helps">How <code>jagah bhai</code> helps</h2>
+<p><code>jagah bhai</code> is a block with its own temporary arena:</p>
+<pre><code class="language-bhai">hi bhai
+    jagah bhai {
+        bhai ye hai message = &quot;temporary &quot; + &quot;text&quot;;
+        bol bhai message;
+    }
+    // The temporary arena is freed here.
+bye bhai
+</code></pre>
+<p>When the block ends, the temporary arena is freed. If you return a value from
+the block, Bhailang copies it into the caller&#39;s arena first. That copy is called
+<strong>promotion</strong>.</p>
+<p>The compiler also rejects two common mistakes:</p>
+<ul>
+<li>using an arena after calling <code>arena_free</code> on it,</li>
+<li>assigning a value from an inner <code>jagah bhai</code> block directly to an outer
+variable (it would point into freed memory).</li>
+</ul>
+<p>These checks are not a full proof of safety, but they catch the most common
+accidents.</p>
+<h2 id="compile-time-and-runtime">Compile time and runtime</h2>
+<p>Some problems are found before the program runs; others are found while it runs.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>When</th>
+<th>Example</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Compile time</td>
+<td>missing <code>;</code>, undefined variable</td>
+<td><code>bhaic</code> prints an error; no binary is produced</td>
+</tr>
+<tr>
+<td>Runtime</td>
+<td>division by zero, bad index</td>
+<td>the program stops with an error message</td>
+</tr>
+<tr>
+<td>Never checked</td>
+<td>raw <code>syscall</code> arguments</td>
+<td>the kernel decides; you are responsible</td>
+</tr>
+</tbody></table></div>
+<p>Compile-time errors are cheaper because you find them early. Runtime checks are
+still useful for values that are only known while the program runs.</p>
+<h2 id="static-and-dynamic-typing">Static and dynamic typing</h2>
+<p>Bhailang is a mix:</p>
+<ul>
+<li>Values are <strong>dynamically tagged</strong>, so a variable can hold different kinds of
+values over time.</li>
+<li>Sized integers are <strong>statically declared</strong>, so the compiler knows to cast
+when storing into them.</li>
+</ul>
+<p>This gives beginners flexibility while still offering explicit control when
+width matters.</p>
+<h2 id="a-small-glossary">A small glossary</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Term</th>
+<th>Plain meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Compiler</strong></td>
+<td>A program that translates source code into another form</td>
+</tr>
+<tr>
+<td><strong>Lexer</strong></td>
+<td>Splits source text into tokens</td>
+</tr>
+<tr>
+<td><strong>Parser</strong></td>
+<td>Checks grammar and works out structure</td>
+</tr>
+<tr>
+<td><strong>Code generation</strong></td>
+<td>Writes instructions for the target machine</td>
+</tr>
+<tr>
+<td><strong>Assembly</strong></td>
+<td>A human-readable form of machine instructions</td>
+</tr>
+<tr>
+<td><strong>Assembler</strong></td>
+<td>Turns assembly into an object file</td>
+</tr>
+<tr>
+<td><strong>Linker</strong></td>
+<td>Combines object files into an executable</td>
+</tr>
+<tr>
+<td><strong>ELF</strong></td>
+<td>The executable file format used by Linux</td>
+</tr>
+<tr>
+<td><strong>Static linking</strong></td>
+<td>The executable contains its dependencies</td>
+</tr>
+<tr>
+<td><strong>Syscall</strong></td>
+<td>A request from a program to the operating system kernel</td>
+</tr>
+<tr>
+<td><strong>Tag</strong></td>
+<td>A number saying what kind of value something is</td>
+</tr>
+<tr>
+<td><strong>Payload</strong></td>
+<td>The actual data in a value</td>
+</tr>
+<tr>
+<td><strong>Stack</strong></td>
+<td>Fast memory for function calls and locals</td>
+</tr>
+<tr>
+<td><strong>Heap</strong></td>
+<td>Memory for data whose size changes at runtime</td>
+</tr>
+<tr>
+<td><strong>Arena</strong></td>
+<td>A region of memory freed as a group</td>
+</tr>
+<tr>
+<td><strong>Bump allocator</strong></td>
+<td>An allocator that hands out memory by moving a pointer forward</td>
+</tr>
+<tr>
+<td><strong>Promotion</strong></td>
+<td>Copying a value out of a temporary region</td>
+</tr>
+<tr>
+<td><strong>Bounds check</strong></td>
+<td>Verifying that an index is inside a string or buffer</td>
+</tr>
+<tr>
+<td><strong>Use after free</strong></td>
+<td>Using memory that has already been released</td>
+</tr>
+</tbody></table></div>
+<h2 id="where-to-go-next">Where to go next</h2>
+<ul>
+<li>New to the language: <a href="getting-started.html">Getting started</a></li>
+<li>Want every rule: <a href="language-reference.html">Language reference</a></li>
+<li>Want the memory details: <a href="memory-and-arenas.html">Memory and arenas</a></li>
+<li>Want to see complete programs: <a href="examples.html">Examples</a></li>
+<li>Curious how the compiler works: <a href="compiler-internals.html">Compiler internals</a></li>
+</ul>
+
+        <footer class="page-footer">
+          <a class="edit-link" href="https://github.com/AnuragAmbuj/bhailang/edit/mainline/docs/src/concepts.md" target="_blank" rel="noopener noreferrer">Edit this page on GitHub ↗</a>
+        </footer>
+      </article>
+      <nav class="page-nav" aria-label="Previous and next pages"><a class="page-nav-link prev" href="index.html"><span>Previous</span><strong>← Home</strong></a>
+<a class="page-nav-link next" href="installation.html"><span>Next</span><strong>Installation →</strong></a></nav>
+      <footer class="site-footer">
+        <p>Bhailang is an experimental language and compiler. Documentation is generated from <code>docs/src</code>.</p>
+        <p><a href="https://github.com/AnuragAmbuj/bhailang" target="_blank" rel="noopener noreferrer">Source</a> · <a href="https://github.com/AnuragAmbuj/bhailang/issues" target="_blank" rel="noopener noreferrer">Issues</a> · <a href="manpage.html">Manual</a></p>
+      </footer>
+    </main>
+  </div>
+
+  <script src="assets/app.js"></script>
+</body>
+</html>

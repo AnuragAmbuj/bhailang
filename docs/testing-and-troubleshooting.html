@@ -1,0 +1,521 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Testing and troubleshooting · Bhailang docs</title>
+  <meta name="description" content="Run the test suite, read compiler and runtime errors, and debug generated Bhailang programs.">
+  <link rel="canonical" href="https://anuragambuj.github.io/bhailang/testing-and-troubleshooting.html">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Testing and troubleshooting · Bhailang docs">
+  <meta property="og:description" content="Run the test suite, read compiler and runtime errors, and debug generated Bhailang programs.">
+  <meta property="og:url" content="https://anuragambuj.github.io/bhailang/testing-and-troubleshooting.html">
+  <meta name="twitter:card" content="summary">
+  <link rel="stylesheet" href="assets/style.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23c2410c'/%3E%3Ctext x='32' y='43' font-family='monospace' font-size='30' font-weight='700' text-anchor='middle' fill='white'%3E%E0%A4%AD%3C/text%3E%3C/svg%3E">
+  <script>(function(){try{var t=localStorage.getItem("bhailang-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}})();</script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="topbar">
+    <button class="icon-button menu-toggle" id="menu-toggle" aria-label="Open navigation" aria-expanded="false" aria-controls="sidebar">
+      <span aria-hidden="true">☰</span>
+    </button>
+    <a class="brand" href="index.html">
+      <span class="brand-mark" aria-hidden="true">भ</span>
+      <span class="brand-text">Bhailang <span class="brand-sub">docs</span></span>
+    </a>
+    <div class="topbar-spacer"></div>
+    <a class="topbar-link" href="https://github.com/AnuragAmbuj/bhailang" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+    <button class="icon-button theme-toggle" id="theme-toggle" aria-label="Toggle color theme">
+      <span class="theme-icon-light" aria-hidden="true">☀</span>
+      <span class="theme-icon-dark" aria-hidden="true">☾</span>
+    </button>
+  </header>
+
+  <div class="shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-inner">
+        <label class="search">
+          <span class="sr-only">Filter pages</span>
+          <input id="nav-filter" type="search" placeholder="Filter pages…" autocomplete="off">
+        </label>
+        <nav class="site-nav" aria-label="Documentation">
+          <div class="nav-group" data-nav-group>
+  <p class="nav-label">Learn</p>
+  <a href="index.html" data-nav-link><span>Home</span></a>
+<a href="concepts.html" data-nav-link><span>Big ideas</span></a>
+<a href="installation.html" data-nav-link><span>Installation</span></a>
+<a href="getting-started.html" data-nav-link><span>Getting started</span></a>
+</div>
+<div class="nav-group" data-nav-group>
+  <p class="nav-label">Reference</p>
+  <a href="language-reference.html" data-nav-link><span>Language reference</span></a>
+<a href="builtins.html" data-nav-link><span>Built-ins</span></a>
+<a href="memory-and-arenas.html" data-nav-link><span>Memory and arenas</span></a>
+<a href="manpage.html" data-nav-link><span>Man page</span></a>
+</div>
+<div class="nav-group" data-nav-group>
+  <p class="nav-label">Explore</p>
+  <a href="examples.html" data-nav-link><span>Examples</span></a>
+<a href="compiler-internals.html" data-nav-link><span>Compiler internals</span></a>
+<a href="testing-and-troubleshooting.html" data-nav-link aria-current="page"><span>Testing &amp; troubleshooting</span></a>
+</div>
+        </nav>
+        <div class="sidebar-footer">
+          <p class="sidebar-meta">Linux x86-64 · pure assembly</p>
+          <p class="sidebar-meta"><a href="manpage.html">bhaic(1)</a> · <a href="https://github.com/AnuragAmbuj/bhailang/releases" target="_blank" rel="noopener noreferrer">Releases</a></p>
+        </div>
+      </div>
+    </aside>
+    <div class="nav-scrim" id="nav-scrim" hidden></div>
+
+    <main class="content" id="main">
+      <article class="prose">
+        <nav class="page-toc" aria-label="On this page">
+  <p class="toc-title">On this page</p>
+  <ul><li class="toc-level-2"><a href="#first-check-does-the-compiler-build">First check: does the compiler build?</a></li>
+<li class="toc-level-2"><a href="#compiler-errors">Compiler errors</a></li>
+<li class="toc-level-3"><a href="#lexer-errors">Lexer errors</a></li>
+<li class="toc-level-3"><a href="#syntax-errors">Syntax errors</a></li>
+<li class="toc-level-3"><a href="#tool-errors">Tool errors</a></li>
+<li class="toc-level-2"><a href="#runtime-errors">Runtime errors</a></li>
+<li class="toc-level-2"><a href="#debugging-a-program">Debugging a program</a></li>
+<li class="toc-level-3"><a href="#1-read-the-generated-assembly">1. Read the generated assembly</a></li>
+<li class="toc-level-3"><a href="#2-assemble-and-link-manually">2. Assemble and link manually</a></li>
+<li class="toc-level-3"><a href="#3-inspect-the-binary">3. Inspect the binary</a></li>
+<li class="toc-level-3"><a href="#4-trace-system-calls">4. Trace system calls</a></li>
+<li class="toc-level-3"><a href="#5-isolate-the-smallest-failing-program">5. Isolate the smallest failing program</a></li>
+<li class="toc-level-2"><a href="#common-beginner-mistakes">Common beginner mistakes</a></li>
+<li class="toc-level-3"><a href="#missing-semicolon">Missing semicolon</a></li>
+<li class="toc-level-3"><a href="#using--instead-of-">Using = instead of ==</a></li>
+<li class="toc-level-3"><a href="#missing-parentheses-around-a-condition">Missing parentheses around a condition</a></li>
+<li class="toc-level-3"><a href="#using-nahi-to-bhai-without-a-condition">Using nahi to bhai without a condition</a></li>
+<li class="toc-level-3"><a href="#calling-a-function-before-defining-it">Calling a function before defining it</a></li>
+<li class="toc-level-3"><a href="#using-a-variable-outside-its-block">Using a variable outside its block</a></li>
+<li class="toc-level-3"><a href="#assigning-to-an-undeclared-variable">Assigning to an undeclared variable</a></li>
+<li class="toc-level-3"><a href="#forgetting-bye-bhai">Forgetting bye bhai</a></li>
+<li class="toc-level-3"><a href="#nesting-functions">Nesting functions</a></li>
+<li class="toc-level-3"><a href="#expecting-buf_newn-to-be-empty">Expecting buf_new(n) to be empty</a></li>
+<li class="toc-level-3"><a href="#expecting-file_read-to-resize-a-buffer">Expecting file_read to resize a buffer</a></li>
+<li class="toc-level-3"><a href="#typed-integer-surprises">Typed integer surprises</a></li>
+<li class="toc-level-3"><a href="#concurrency">Concurrency</a></li>
+<li class="toc-level-3"><a href="#networking-port-already-in-use">Networking port already in use</a></li>
+<li class="toc-level-2"><a href="#faq">FAQ</a></li>
+<li class="toc-level-2"><a href="#getting-help">Getting help</a></li></ul>
+</nav>
+        <h1 id="testing-and-troubleshooting">Testing and troubleshooting</h1>
+<p>This page shows how to verify your setup, read compiler errors, debug generated
+programs, and avoid common beginner mistakes.</p>
+<h2 id="first-check-does-the-compiler-build">First check: does the compiler build?</h2>
+<pre><code class="language-bash">as src/main.s -o bhaic.o
+ld bhaic.o -o bhaic
+rm -f bhaic.o
+</code></pre>
+<p>Or, if <code>make</code> is installed:</p>
+<pre><code class="language-bash">make
+</code></pre>
+<p>Then run the test suite:</p>
+<pre><code class="language-bash">./test.sh
+</code></pre>
+<p>A healthy run looks like this:</p>
+<pre><code class="language-text">[PASS] 01_hello
+[PASS] 02_variables_math
+[PASS] 03_control_flow
+[PASS] 04_loops
+[PASS] 05_sized_ints_bitwise
+[PASS] 06_functions
+[PASS] 07_buffers_files
+[PASS] 08_network
+[PASS] 10_arena_memory
+[PASS] 11_hinglish_syntax
+[PASS] 12_jagah_scoped
+[PASS] compile_uaf
+[PASS] compile_escape
+[PASS] emit_asm_flag
+Summary: 14 passed, 0 failed
+</code></pre>
+<p><code>test.sh</code> compiles each example, runs the resulting binary, and compares the
+full stdout. It also checks that the two compile-time memory errors are
+rejected, and that <code>-S</code> emits a non-empty assembly file.</p>
+<p>The TCP example (<code>09_tcp_server</code>) is not in the suite because it needs a free
+local port. Run it manually:</p>
+<pre><code class="language-bash">./bhaic examples/09_tcp_server.bhai -o /tmp/tcp_demo
+/tmp/tcp_demo
+</code></pre>
+<p>Expected:</p>
+<pre><code class="language-text">received: Ping from Bhailang TCP client!
+</code></pre>
+<h2 id="compiler-errors">Compiler errors</h2>
+<p>All compile errors go to stderr and exit with status 1. The binary is not
+produced.</p>
+<h3 id="lexer-errors">Lexer errors</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Message</th>
+<th>Meaning</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Lexer error on line N: unterminated string literal</code></td>
+<td>A quote was never closed</td>
+<td>Add the matching <code>&quot;</code> or <code>&#39;</code></td>
+</tr>
+<tr>
+<td><code>Lexer error on line N: unterminated block comment</code></td>
+<td><code>/*</code> has no <code>*/</code></td>
+<td>Close the comment</td>
+</tr>
+<tr>
+<td><code>Lexer error on line N: unexpected character</code></td>
+<td>A character is not part of the language</td>
+<td>Remove it or use a string</td>
+</tr>
+<tr>
+<td><code>Lexer error: too many tokens</code></td>
+<td>The file exceeds 65,536 tokens</td>
+<td>Split the program or reduce generated code</td>
+</tr>
+</tbody></table></div>
+<h3 id="syntax-errors">Syntax errors</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Message</th>
+<th>Meaning</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>expected &#39;hi bhai&#39; at start of program</code></td>
+<td>Missing opening delimiter</td>
+<td>Start with <code>hi bhai</code></td>
+</tr>
+<tr>
+<td><code>expected &#39;bye bhai&#39; at end of program</code></td>
+<td>Missing closing delimiter</td>
+<td>End with <code>bye bhai</code></td>
+</tr>
+<tr>
+<td><code>expected &#39;;&#39;</code></td>
+<td>Statement not terminated</td>
+<td>Add <code>;</code></td>
+</tr>
+<tr>
+<td><code>expected identifier</code></td>
+<td>A name was required</td>
+<td>Use a valid name</td>
+</tr>
+<tr>
+<td><code>expected &#39;(&#39;</code> / <code>expected &#39;)&#39;</code></td>
+<td>Condition or call parentheses</td>
+<td>Add the missing parenthesis</td>
+</tr>
+<tr>
+<td><code>expected &#39;{&#39;</code> / <code>expected &#39;}&#39;</code></td>
+<td>Block braces</td>
+<td>Balance the braces</td>
+</tr>
+<tr>
+<td><code>expected &#39;]&#39;</code></td>
+<td>Index brackets</td>
+<td>Add <code>]</code></td>
+</tr>
+<tr>
+<td><code>expected type (...)</code></td>
+<td>Unknown type after <code>:</code></td>
+<td>Use <code>i8</code>–<code>i64</code> or <code>ank8</code>–<code>ank64</code></td>
+</tr>
+<tr>
+<td><code>unexpected token in expression</code></td>
+<td>The expression grammar did not match</td>
+<td>Check operators and commas</td>
+</tr>
+<tr>
+<td><code>undefined variable</code></td>
+<td>Name used before declaration or outside scope</td>
+<td>Declare it first, in the same or an outer block</td>
+</tr>
+<tr>
+<td><code>undefined function</code></td>
+<td>Function called before its definition</td>
+<td>Move the <code>kaam bhai</code> definition earlier</td>
+</tr>
+<tr>
+<td><code>wrong number of arguments</code></td>
+<td>Built-in or function arity mismatch</td>
+<td>Check the signature</td>
+</tr>
+<tr>
+<td><code>&#39;bas kar bhai&#39; / &#39;agla dekh bhai&#39; used outside loop</code></td>
+<td><code>break</code>/<code>continue</code> outside a loop</td>
+<td>Move it into <code>jab tak</code></td>
+</tr>
+<tr>
+<td><code>loop nesting too deep</code></td>
+<td>More than 64 nested loops</td>
+<td>Flatten the loops</td>
+</tr>
+<tr>
+<td><code>nested &#39;kaam bhai&#39; not allowed</code></td>
+<td>Function declared inside a function</td>
+<td>Move it to the top level</td>
+</tr>
+<tr>
+<td><code>too many function parameters</code></td>
+<td>More than 16 parameters</td>
+<td>Pass a buffer or split the function</td>
+</tr>
+<tr>
+<td><code>compile-time memory error: use of variable after its jagah/arena was freed</code></td>
+<td>Used an arena after <code>arena_free</code></td>
+<td>Allocate a new arena or move the use earlier</td>
+</tr>
+<tr>
+<td><code>compile-time memory error: inner &#39;jagah bhai&#39; value cannot escape to outer variable</code></td>
+<td>Assigned an inner region value to an outer variable</td>
+<td>Return it with <code>wapas bhai</code> instead</td>
+</tr>
+<tr>
+<td><code>&#39;jagah bhai&#39; nesting too deep</code></td>
+<td>More than 64 nested regions</td>
+<td>Flatten the nesting</td>
+</tr>
+</tbody></table></div>
+<h3 id="tool-errors">Tool errors</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Message</th>
+<th>Meaning</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Error: failed to read input file</code></td>
+<td>Input path does not exist or is unreadable</td>
+<td>Check the path</td>
+</tr>
+<tr>
+<td><code>Error: failed to write output file</code></td>
+<td>Output path is not writable</td>
+<td>Check permissions and directories</td>
+</tr>
+<tr>
+<td><code>Error: assembler (/usr/bin/as) failed</code></td>
+<td>GNU <code>as</code> rejected generated assembly or is missing</td>
+<td>Install binutils, inspect with <code>-S</code></td>
+</tr>
+<tr>
+<td><code>Error: linker (/usr/bin/ld) failed</code></td>
+<td>GNU <code>ld</code> failed or is missing</td>
+<td>Install binutils, inspect generated assembly</td>
+</tr>
+<tr>
+<td><code>Usage: bhaic &lt;input.bhai&gt; [-o &lt;output&gt;] [-S]</code></td>
+<td>No input path</td>
+<td>Pass a <code>.bhai</code> file</td>
+</tr>
+</tbody></table></div>
+<h2 id="runtime-errors">Runtime errors</h2>
+<p>A compiled program exits with status 1 and prints a message on stderr:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Message</th>
+<th>Cause</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Runtime error: division by zero</code></td>
+<td><code>/</code> or <code>%</code> by zero</td>
+<td>Check the divisor; use a condition</td>
+</tr>
+<tr>
+<td><code>Runtime error: invalid operand types</code></td>
+<td>An operation got the wrong kind of value</td>
+<td>Check types and argument order</td>
+</tr>
+<tr>
+<td><code>Runtime error: index out of bounds</code></td>
+<td>Negative index, or index ≥ length</td>
+<td>Check <code>len</code> first</td>
+</tr>
+</tbody></table></div>
+<p>Example:</p>
+<pre><code class="language-bhai">hi bhai
+    bhai ye hai b = buf_new(2);
+    bol bhai b[5];
+bye bhai
+</code></pre>
+<pre><code class="language-text">Runtime error: index out of bounds
+</code></pre>
+<p>Short-circuit operators are a useful guard:</p>
+<pre><code class="language-bhai">agar bhai (len(b) &gt; 5 &amp;&amp; b[5] == 65) {
+    // safe: b[5] is evaluated only when len(b) &gt; 5
+}
+</code></pre>
+<h2 id="debugging-a-program">Debugging a program</h2>
+<h3 id="1-read-the-generated-assembly">1. Read the generated assembly</h3>
+<pre><code class="language-bash">bhaic hello.bhai -S -o hello.s
+</code></pre>
+<p>The output is Intel-syntax x86-64 assembly. String constants are in
+<code>.rodata</code>; your code is in <code>main</code> and <code>__bfn_*</code> functions; the runtime helpers
+are prefixed <code>__bhai_</code> and <code>__rt_</code>.</p>
+<h3 id="2-assemble-and-link-manually">2. Assemble and link manually</h3>
+<pre><code class="language-bash">as hello.s -o hello.o
+ld hello.o -o hello
+./hello
+</code></pre>
+<p>This separates compiler problems from assembler/linker problems.</p>
+<h3 id="3-inspect-the-binary">3. Inspect the binary</h3>
+<pre><code class="language-bash">file hello
+ldd hello        # &quot;not a dynamic executable&quot; is expected
+</code></pre>
+<p>Generated programs are static x86-64 ELF binaries.</p>
+<h3 id="4-trace-system-calls">4. Trace system calls</h3>
+<pre><code class="language-bash">strace -f -e trace=write,read,openat,close ./hello
+</code></pre>
+<p><code>strace</code> shows the raw syscalls behind <code>bol bhai</code>, file I/O, networking, and
+<code>syscall(...)</code>. It is the fastest way to see why a file or socket operation is
+failing.</p>
+<h3 id="5-isolate-the-smallest-failing-program">5. Isolate the smallest failing program</h3>
+<p>Remove statements until the failure disappears. Compile only that fragment.
+This is especially useful for parser errors, where the reported line is usually
+the first token the parser could not accept.</p>
+<h2 id="common-beginner-mistakes">Common beginner mistakes</h2>
+<h3 id="missing-semicolon">Missing semicolon</h3>
+<pre><code class="language-bhai">bol bhai &quot;hello&quot;    // error: expected &#39;;&#39;
+</code></pre>
+<p>Statements end with <code>;</code>. Blocks (<code>{ ... }</code>) and control structures do not.</p>
+<h3 id="using--instead-of-">Using <code>=</code> instead of <code>==</code></h3>
+<pre><code class="language-bhai">agar bhai (x = 10) { ... }   // error
+agar bhai (x == 10) { ... }  // correct
+</code></pre>
+<p><code>=</code> is assignment and is only allowed as a statement. Conditions use <code>==</code>.</p>
+<h3 id="missing-parentheses-around-a-condition">Missing parentheses around a condition</h3>
+<pre><code class="language-bhai">agar bhai x &gt; 0 { ... }       // error
+agar bhai (x &gt; 0) { ... }     // correct
+</code></pre>
+<p>The same applies to <code>jab tak bhai</code> and <code>nahi to bhai</code>.</p>
+<h3 id="using-nahi-to-bhai-without-a-condition">Using <code>nahi to bhai</code> without a condition</h3>
+<pre><code class="language-bhai">agar bhai (x &lt; 0) { ... }
+warna bhai { ... }             // correct final fallback
+</code></pre>
+<p><code>nahi to bhai</code> needs its own <code>(condition)</code>. Use <code>warna bhai</code> for the final
+else.</p>
+<h3 id="calling-a-function-before-defining-it">Calling a function before defining it</h3>
+<pre><code class="language-bhai">bol bhai double(4);
+kaam bhai double(x) { wapas bhai x * 2; }   // error: undefined function
+</code></pre>
+<p>Move the <code>kaam bhai</code> definition above the first call.</p>
+<h3 id="using-a-variable-outside-its-block">Using a variable outside its block</h3>
+<pre><code class="language-bhai">{
+    bhai ye hai tmp = 1;
+}
+bol bhai tmp;    // error: undefined variable
+</code></pre>
+<p>Declare it in an outer scope if you need it later.</p>
+<h3 id="assigning-to-an-undeclared-variable">Assigning to an undeclared variable</h3>
+<pre><code class="language-bhai">x = 10;                   // error: undefined variable
+bhai ye hai x = 10;       // correct
+</code></pre>
+<h3 id="forgetting-bye-bhai">Forgetting <code>bye bhai</code></h3>
+<p>Every program needs both delimiters.</p>
+<h3 id="nesting-functions">Nesting functions</h3>
+<pre><code class="language-bhai">kaam bhai outer() {
+    kaam bhai inner() { ... }   // error: nested &#39;kaam bhai&#39; not allowed
+}
+</code></pre>
+<p>Functions are top-level only.</p>
+<h3 id="expecting-buf_newn-to-be-empty">Expecting <code>buf_new(n)</code> to be empty</h3>
+<p><code>buf_new(n)</code> creates a buffer whose <strong>logical length is <code>n</code></strong>, filled with
+zero bytes. Use <code>buf_new(0)</code> when you want an empty buffer and then <code>buf_push</code>.</p>
+<pre><code class="language-bhai">bhai ye hai empty = buf_new(0);
+bol bhai len(empty);        // 0
+
+bhai ye hai sized = buf_new(8);
+bol bhai len(sized);        // 8
+</code></pre>
+<h3 id="expecting-file_read-to-resize-a-buffer">Expecting <code>file_read</code> to resize a buffer</h3>
+<p><code>file_read(fd, buffer, count)</code> writes into the buffer&#39;s existing storage but
+does not change its logical length. Create the buffer with the maximum size,
+or use <code>file_read_all(path)</code>.</p>
+<h3 id="typed-integer-surprises">Typed integer surprises</h3>
+<pre><code class="language-bhai">bhai ye hai a: i8 = 127;
+a += 1;
+bol bhai a;    // -128, because i8 wraps
+</code></pre>
+<p>Arithmetic uses 64-bit values; the width is applied when storing into a typed
+variable or when you cast explicitly.</p>
+<h3 id="concurrency">Concurrency</h3>
+<p><code>bhaic</code> writes fixed temporary files (<code>.__bhaic_tmp.s</code> and <code>.o</code>) in the current
+directory. Do not run two compilations there at the same time. This is why a
+parallel build can fail with:</p>
+<pre><code class="language-text">/usr/bin/ld: cannot find .__bhaic_tmp.o: No such file or directory
+Error: linker (/usr/bin/ld) failed
+</code></pre>
+<p>Compile sequentially, or run each compilation in its own directory.</p>
+<h3 id="networking-port-already-in-use">Networking port already in use</h3>
+<p>Example 09 binds <code>127.0.0.1:19876</code>. If another process owns that port, the
+program prints:</p>
+<pre><code class="language-text">bind/listen failed
+</code></pre>
+<p>Change the <code>port</code> variable or stop the other process. Check with:</p>
+<pre><code class="language-bash">ss -ltn | grep 19876
+</code></pre>
+<h2 id="faq">FAQ</h2>
+<p><strong>Does Bhailang support floating point?</strong>
+No. There are integers, booleans, strings, buffers, and arenas.</p>
+<p><strong>Are there arrays or structs?</strong>
+Not as built-in types. Use a byte buffer (<code>buf_new</code>) for byte data, or encode
+fields with separate variables. Strings are byte-indexed.</p>
+<p><strong>Is there a garbage collector?</strong>
+No. See <a href="memory-and-arenas.html">Memory and arenas</a>.</p>
+<p><strong>Can I call C functions?</strong>
+No. Generated programs do not link libc. You can call the Linux kernel with
+<code>syscall(...)</code>.</p>
+<p><strong>Does it work on macOS, Windows, or ARM?</strong>
+No. <code>bhaic</code> targets Linux x86-64 only.</p>
+<p><strong>Is there a REPL or debugger?</strong>
+No. Use <code>-S</code> to read the assembly and <code>strace</code> to watch runtime behaviour.</p>
+<p><strong>Can I use Unicode?</strong>
+Strings are byte strings. UTF-8 text can be stored and printed, but <code>len</code> and
+indexing count bytes, not characters.</p>
+<p><strong>Why is the language called Bhailang?</strong>
+It is a Hinglish-flavoured systems language. The keywords are the joke and the
+point: <code>hi bhai</code>, <code>agar bhai</code>, <code>jab tak bhai</code>, <code>kaam bhai</code>.</p>
+<p><strong>Why are there so many limits?</strong>
+The compiler uses fixed-size buffers to stay small and dependency-free. The
+limits are listed in <a href="compiler-internals.html#limits">Compiler internals</a>.</p>
+<h2 id="getting-help">Getting help</h2>
+<p>When reporting a problem, include:</p>
+<ol>
+<li>the smallest <code>.bhai</code> program that reproduces it,</li>
+<li>the exact command you ran,</li>
+<li>the full error output,</li>
+<li>the output of <code>./bhaic -S</code> if the problem is in code generation,</li>
+<li>your OS and architecture (<code>uname -a</code>).</li>
+</ol>
+<p>Open an issue at
+<a href="https://github.com/AnuragAmbuj/bhailang/issues" target="_blank" rel="noopener noreferrer">https://github.com/AnuragAmbuj/bhailang/issues</a>.</p>
+
+        <footer class="page-footer">
+          <a class="edit-link" href="https://github.com/AnuragAmbuj/bhailang/edit/mainline/docs/src/testing-and-troubleshooting.md" target="_blank" rel="noopener noreferrer">Edit this page on GitHub ↗</a>
+        </footer>
+      </article>
+      <nav class="page-nav" aria-label="Previous and next pages"><a class="page-nav-link prev" href="compiler-internals.html"><span>Previous</span><strong>← Compiler internals</strong></a>
+<a class="page-nav-link next" href="manpage.html"><span>Next</span><strong>Man page →</strong></a></nav>
+      <footer class="site-footer">
+        <p>Bhailang is an experimental language and compiler. Documentation is generated from <code>docs/src</code>.</p>
+        <p><a href="https://github.com/AnuragAmbuj/bhailang" target="_blank" rel="noopener noreferrer">Source</a> · <a href="https://github.com/AnuragAmbuj/bhailang/issues" target="_blank" rel="noopener noreferrer">Issues</a> · <a href="manpage.html">Manual</a></p>
+      </footer>
+    </main>
+  </div>
+
+  <script src="assets/app.js"></script>
+</body>
+</html>

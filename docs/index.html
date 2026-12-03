@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bhailang — a tiny language that compiles to real binaries</title>
+  <meta name="description" content="Bhailang is a small Hinglish-flavoured language with a pure x86-64 assembly compiler that produces static Linux executables.">
+  <link rel="canonical" href="https://anuragambuj.github.io/bhailang/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Bhailang — a tiny language that compiles to real binaries">
+  <meta property="og:description" content="Bhailang is a small Hinglish-flavoured language with a pure x86-64 assembly compiler that produces static Linux executables.">
+  <meta property="og:url" content="https://anuragambuj.github.io/bhailang/">
+  <meta name="twitter:card" content="summary">
+  <link rel="stylesheet" href="assets/style.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23c2410c'/%3E%3Ctext x='32' y='43' font-family='monospace' font-size='30' font-weight='700' text-anchor='middle' fill='white'%3E%E0%A4%AD%3C/text%3E%3C/svg%3E">
+  <script>(function(){try{var t=localStorage.getItem("bhailang-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}})();</script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="topbar">
+    <button class="icon-button menu-toggle" id="menu-toggle" aria-label="Open navigation" aria-expanded="false" aria-controls="sidebar">
+      <span aria-hidden="true">☰</span>
+    </button>
+    <a class="brand" href="index.html">
+      <span class="brand-mark" aria-hidden="true">भ</span>
+      <span class="brand-text">Bhailang <span class="brand-sub">docs</span></span>
+    </a>
+    <div class="topbar-spacer"></div>
+    <a class="topbar-link" href="https://github.com/AnuragAmbuj/bhailang" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+    <button class="icon-button theme-toggle" id="theme-toggle" aria-label="Toggle color theme">
+      <span class="theme-icon-light" aria-hidden="true">☀</span>
+      <span class="theme-icon-dark" aria-hidden="true">☾</span>
+    </button>
+  </header>
+
+  <div class="shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-inner">
+        <label class="search">
+          <span class="sr-only">Filter pages</span>
+          <input id="nav-filter" type="search" placeholder="Filter pages…" autocomplete="off">
+        </label>
+        <nav class="site-nav" aria-label="Documentation">
+          <div class="nav-group" data-nav-group>
+  <p class="nav-label">Learn</p>
+  <a href="index.html" data-nav-link aria-current="page"><span>Home</span></a>
+<a href="concepts.html" data-nav-link><span>Big ideas</span></a>
+<a href="installation.html" data-nav-link><span>Installation</span></a>
+<a href="getting-started.html" data-nav-link><span>Getting started</span></a>
+</div>
+<div class="nav-group" data-nav-group>
+  <p class="nav-label">Reference</p>
+  <a href="language-reference.html" data-nav-link><span>Language reference</span></a>
+<a href="builtins.html" data-nav-link><span>Built-ins</span></a>
+<a href="memory-and-arenas.html" data-nav-link><span>Memory and arenas</span></a>
+<a href="manpage.html" data-nav-link><span>Man page</span></a>
+</div>
+<div class="nav-group" data-nav-group>
+  <p class="nav-label">Explore</p>
+  <a href="examples.html" data-nav-link><span>Examples</span></a>
+<a href="compiler-internals.html" data-nav-link><span>Compiler internals</span></a>
+<a href="testing-and-troubleshooting.html" data-nav-link><span>Testing &amp; troubleshooting</span></a>
+</div>
+        </nav>
+        <div class="sidebar-footer">
+          <p class="sidebar-meta">Linux x86-64 · pure assembly</p>
+          <p class="sidebar-meta"><a href="manpage.html">bhaic(1)</a> · <a href="https://github.com/AnuragAmbuj/bhailang/releases" target="_blank" rel="noopener noreferrer">Releases</a></p>
+        </div>
+      </div>
+    </aside>
+    <div class="nav-scrim" id="nav-scrim" hidden></div>
+
+    <main class="content" id="main">
+      <article class="prose prose-home">
+        
+        <section class="hero">
+  <div class="hero-copy">
+    <p class="eyebrow">Serious Bhailang · x86-64 Linux</p>
+    <h1>A tiny language that compiles to real binaries.</h1>
+    <p class="lede">
+      <strong>bhaic</strong> turns Hinglish-flavoured <code>.bhai</code> source into
+      standalone native executables. The compiler itself is written in pure
+      x86-64 assembly and depends on nothing but the Linux kernel and GNU
+      binutils.
+    </p>
+    <div class="hero-actions">
+      <a class="btn btn-primary" href="getting-started.html">Get started</a>
+      <a class="btn" href="language-reference.html">Language reference</a>
+      <a class="btn btn-ghost" href="https://github.com/AnuragAmbuj/bhailang">GitHub →</a>
+    </div>
+  </div>
+  <div class="hero-code">
+    <div class="code-title">hello.bhai</div>
+<pre><code class="language-bhai">hi bhai
+    bol bhai "Hello, Bhailang!";
+bye bhai</code></pre>
+    <div class="code-title">terminal</div>
+<pre><code class="language-console">$ bhaic hello.bhai -o hello
+$ ./hello
+Hello, Bhailang!</code></pre>
+  </div>
+</section>
+
+<h2 id="why-bhaic">Why bhaic</h2>
+<div class="cards">
+  <div class="card">
+    <h3>Pure assembly compiler</h3>
+    <p>A single static ELF built with <code>as</code> and <code>ld</code>. No C,
+    no libc, no runtime to install.</p>
+  </div>
+  <div class="card">
+    <h3>Native output</h3>
+    <p>Generated programs are statically linked x86-64 ELF binaries that talk
+    to the kernel through raw syscalls.</p>
+  </div>
+  <div class="card">
+    <h3>Hinglish syntax</h3>
+    <p><code>hi bhai</code>, <code>agar bhai</code>, <code>jab tak bhai</code>,
+    <code>kaam bhai</code>, <code>wapas bhai</code>, <code>jagah bhai</code>.</p>
+  </div>
+  <div class="card">
+    <h3>Real systems access</h3>
+    <p>Files, CLI arguments, byte buffers, arenas, raw syscalls, and TCP or
+    UNIX-domain sockets.</p>
+  </div>
+  <div class="card">
+    <h3>Compile-time safety</h3>
+    <p>Use-after-free and scoped-arena escape mistakes are rejected before any
+    code is emitted.</p>
+  </div>
+  <div class="card">
+    <h3>Runtime checks</h3>
+    <p>Division by zero, invalid operand types, and out-of-bounds indexing stop
+    with a clear message.</p>
+  </div>
+</div>
+
+<h2 id="at-a-glance">At a glance</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Target</strong></td>
+<td>Linux x86-64</td>
+</tr>
+<tr>
+<td><strong>Output</strong></td>
+<td>static ELF executable, or Intel-syntax assembly with <code>-S</code></td>
+</tr>
+<tr>
+<td><strong>Compiler</strong></td>
+<td>pure x86-64 assembly, no libc</td>
+</tr>
+<tr>
+<td><strong>Dependencies</strong></td>
+<td>GNU <code>as</code> and <code>ld</code> at <code>/usr/bin</code></td>
+</tr>
+<tr>
+<td><strong>Value model</strong></td>
+<td>dynamically tagged: <code>nalla</code>, bool, int, sized int, string, buffer, arena</td>
+</tr>
+<tr>
+<td><strong>Memory</strong></td>
+<td>mmap-backed bump arenas; scoped <code>jagah bhai</code> regions</td>
+</tr>
+<tr>
+<td><strong>Concurrency</strong></td>
+<td>none in the language; raw <code>fork</code>/<code>syscall</code> are available</td>
+</tr>
+</tbody></table></div>
+<h2 id="documentation-map">Documentation map</h2>
+<div class="doc-grid">
+  <a class="doc-link" href="concepts.html">
+    <span class="doc-kicker">Start here</span>
+    <strong>Big ideas, simply explained</strong>
+    <span>Compilers, tags, the stack and heap, and why memory needs managing.</span>
+  </a>
+  <a class="doc-link" href="installation.html">
+    <span class="doc-kicker">Setup</span>
+    <strong>Installation</strong>
+    <span>Build, install, and verify bhaic.</span>
+  </a>
+  <a class="doc-link" href="getting-started.html">
+    <span class="doc-kicker">Tutorial</span>
+    <strong>Getting started</strong>
+    <span>Compile your first program and learn the edit-run loop.</span>
+  </a>
+  <a class="doc-link" href="language-reference.html">
+    <span class="doc-kicker">Reference</span>
+    <strong>Language reference</strong>
+    <span>Syntax, types, operators, control flow, functions, and scope.</span>
+  </a>
+  <a class="doc-link" href="builtins.html">
+    <span class="doc-kicker">Reference</span>
+    <strong>Built-ins</strong>
+    <span>Every built-in with its Hinglish alias and semantics.</span>
+  </a>
+  <a class="doc-link" href="memory-and-arenas.html">
+    <span class="doc-kicker">Deep dive</span>
+    <strong>Memory and arenas</strong>
+    <span>Bump allocation, scoped regions, promotion, and safety checks.</span>
+  </a>
+  <a class="doc-link" href="compiler-internals.html">
+    <span class="doc-kicker">Deep dive</span>
+    <strong>Compiler internals</strong>
+    <span>Lexer, parser, codegen, runtime blob, and the build pipeline.</span>
+  </a>
+  <a class="doc-link" href="examples.html">
+    <span class="doc-kicker">Cookbook</span>
+    <strong>Examples</strong>
+    <span>All twelve sample programs with output and commentary.</span>
+  </a>
+  <a class="doc-link" href="testing-and-troubleshooting.html">
+    <span class="doc-kicker">Help</span>
+    <strong>Testing &amp; troubleshooting</strong>
+    <span>Run the suite, read errors, and debug generated programs.</span>
+  </a>
+  <a class="doc-link" href="manpage.html">
+    <span class="doc-kicker">Command</span>
+    <strong>bhaic(1) manual</strong>
+    <span>The complete command-line manual page, rendered for the web.</span>
+  </a>
+</div>
+
+<h2 id="status">Status</h2>
+<p>Bhailang is an experimental systems language and compiler. The current
+implementation is single-pass, targets Linux x86-64, and deliberately keeps the
+surface small. See <a href="compiler-internals.html#limits">Compiler internals</a> for the
+hard limits and <a href="testing-and-troubleshooting.html">Testing &amp; troubleshooting</a>
+for known constraints.</p>
+<p class="muted">Source: <a href="https://github.com/AnuragAmbuj/bhailang" target="_blank" rel="noopener noreferrer">github.com/AnuragAmbuj/bhailang</a> · Manual: <a href="manpage.html">bhaic(1)</a></p>
+
+        <footer class="page-footer">
+          <a class="edit-link" href="https://github.com/AnuragAmbuj/bhailang/edit/mainline/docs/src/index.md" target="_blank" rel="noopener noreferrer">Edit this page on GitHub ↗</a>
+        </footer>
+      </article>
+      <nav class="page-nav" aria-label="Previous and next pages"><span></span>
+<a class="page-nav-link next" href="concepts.html"><span>Next</span><strong>Big ideas →</strong></a></nav>
+      <footer class="site-footer">
+        <p>Bhailang is an experimental language and compiler. Documentation is generated from <code>docs/src</code>.</p>
+        <p><a href="https://github.com/AnuragAmbuj/bhailang" target="_blank" rel="noopener noreferrer">Source</a> · <a href="https://github.com/AnuragAmbuj/bhailang/issues" target="_blank" rel="noopener noreferrer">Issues</a> · <a href="manpage.html">Manual</a></p>
+      </footer>
+    </main>
+  </div>
+
+  <script src="assets/app.js"></script>
+</body>
+</html>

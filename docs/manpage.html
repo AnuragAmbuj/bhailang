@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>bhaic(1) manual page · Bhailang docs</title>
+  <meta name="description" content="The bhaic(1) manual page: synopsis, options, language overview, built-ins, examples, and files.">
+  <link rel="canonical" href="https://anuragambuj.github.io/bhailang/manpage.html">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="bhaic(1) manual page · Bhailang docs">
+  <meta property="og:description" content="The bhaic(1) manual page: synopsis, options, language overview, built-ins, examples, and files.">
+  <meta property="og:url" content="https://anuragambuj.github.io/bhailang/manpage.html">
+  <meta name="twitter:card" content="summary">
+  <link rel="stylesheet" href="assets/style.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23c2410c'/%3E%3Ctext x='32' y='43' font-family='monospace' font-size='30' font-weight='700' text-anchor='middle' fill='white'%3E%E0%A4%AD%3C/text%3E%3C/svg%3E">
+  <script>(function(){try{var t=localStorage.getItem("bhailang-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}})();</script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="topbar">
+    <button class="icon-button menu-toggle" id="menu-toggle" aria-label="Open navigation" aria-expanded="false" aria-controls="sidebar">
+      <span aria-hidden="true">☰</span>
+    </button>
+    <a class="brand" href="index.html">
+      <span class="brand-mark" aria-hidden="true">भ</span>
+      <span class="brand-text">Bhailang <span class="brand-sub">docs</span></span>
+    </a>
+    <div class="topbar-spacer"></div>
+    <a class="topbar-link" href="https://github.com/AnuragAmbuj/bhailang" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+    <button class="icon-button theme-toggle" id="theme-toggle" aria-label="Toggle color theme">
+      <span class="theme-icon-light" aria-hidden="true">☀</span>
+      <span class="theme-icon-dark" aria-hidden="true">☾</span>
+    </button>
+  </header>
+
+  <div class="shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-inner">
+        <label class="search">
+          <span class="sr-only">Filter pages</span>
+          <input id="nav-filter" type="search" placeholder="Filter pages…" autocomplete="off">
+        </label>
+        <nav class="site-nav" aria-label="Documentation">
+          <div class="nav-group" data-nav-group>
+  <p class="nav-label">Learn</p>
+  <a href="index.html" data-nav-link><span>Home</span></a>
+<a href="concepts.html" data-nav-link><span>Big ideas</span></a>
+<a href="installation.html" data-nav-link><span>Installation</span></a>
+<a href="getting-started.html" data-nav-link><span>Getting started</span></a>
+</div>
+<div class="nav-group" data-nav-group>
+  <p class="nav-label">Reference</p>
+  <a href="language-reference.html" data-nav-link><span>Language reference</span></a>
+<a href="builtins.html" data-nav-link><span>Built-ins</span></a>
+<a href="memory-and-arenas.html" data-nav-link><span>Memory and arenas</span></a>
+<a href="manpage.html" data-nav-link aria-current="page"><span>Man page</span></a>
+</div>
+<div class="nav-group" data-nav-group>
+  <p class="nav-label">Explore</p>
+  <a href="examples.html" data-nav-link><span>Examples</span></a>
+<a href="compiler-internals.html" data-nav-link><span>Compiler internals</span></a>
+<a href="testing-and-troubleshooting.html" data-nav-link><span>Testing &amp; troubleshooting</span></a>
+</div>
+        </nav>
+        <div class="sidebar-footer">
+          <p class="sidebar-meta">Linux x86-64 · pure assembly</p>
+          <p class="sidebar-meta"><a href="manpage.html">bhaic(1)</a> · <a href="https://github.com/AnuragAmbuj/bhailang/releases" target="_blank" rel="noopener noreferrer">Releases</a></p>
+        </div>
+      </div>
+    </aside>
+    <div class="nav-scrim" id="nav-scrim" hidden></div>
+
+    <main class="content" id="main">
+      <article class="prose">
+        
+        <p class="muted">Rendered from <code>man/bhaic.1</code>. Install it with <code>sudo make install</code>, then run <code>man bhaic</code>. You can also <a href="https://github.com/AnuragAmbuj/bhailang/blob/mainline/man/bhaic.1">view the roff source</a>.</p>
+<pre class="manpage">BHAIC(1)                         User Commands                        BHAIC(1)
+
+
+
+NAME
+       bhaic  -  compile Serious Bhailang source to a native Linux x86-64 exe‐
+       cutable
+
+SYNOPSIS
+       bhaic input.bhai [-o output] [-S]
+
+DESCRIPTION
+       bhaic is a self-contained compiler for Serious Bhailang, a small stati‐
+       cally typed language with Hinglish syntax.  It tokenizes and parses the
+       source, emits Intel-syntax x86-64 assembly, appends a  runtime  support
+       layer,  and  then  invokes the system assembler and linker to produce a
+       standalone native executable.
+
+       The compiler itself is written in pure x86-64 assembly and has no C li‐
+       brary  dependency.   Generated  programs are statically linked, talk to
+       the Linux kernel through raw syscalls, and do not require a runtime in‐
+       terpreter.
+
+       The  source language is delimited by hi bhai and bye bhai.  It supports
+       dynamically tagged values, sized integers, strings, byte buffers,  are‐
+       nas,  file  I/O,  CLI  arguments,  raw syscalls, and TCP or UNIX-domain
+       sockets.
+
+OPTIONS
+       -o output
+              Write the compiled executable (or the assembly listing with  -S)
+              to  output.   Without -o, the default is a.out for an executable
+              and out.s for assembly.
+
+       -S     Emit x86-64 assembly only.  The compiler writes the text to  the
+              output path and does not run the assembler or linker.
+
+       --     End  option processing.  The next argument is treated as the in‐
+              put path.
+
+LANGUAGE OVERVIEW
+   Program structure
+       A program is a sequence of statements between hi  bhai  and  bye  bhai.
+       Statements  end in a semicolon.  Single-line comments start with // and
+       block comments are written /* ... */.
+
+   Variables and types
+       Variables are declared with bhai ye hai name [: type]  [=  expression];
+       and  are  lexically  scoped  to  the enclosing block.  An uninitialised
+       variable has the value nalla.
+
+       The available sized integer types are i8, i16, i32, and i64,  with  the
+       Hinglish aliases ank8, ank16, ank32, ank64, and ank (an alias for i64).
+       Declarations and casts wrap around in two's complement, so  i8(255)  is
+       -1.  An untyped integer is a 64-bit signed value.
+
+       Values  are dynamically tagged.  The runtime distinguishes nalla, inte‐
+       gers, booleans (sahi and galat), strings, byte buffers, and arenas.
+
+   Operators
+       Arithmetic operators are +, -, *, /, and %.  The + operator  also  con‐
+       catenates  strings;  if  either  operand is a string, both operands are
+       converted to text.
+
+       Compound assignments are +=, -=, *=, /=, and %=.
+
+       Comparison operators are ==, !=, &lt;, &lt;=, &gt;,  and  &gt;=.   String  equality
+       compares  contents,  not  addresses.  Only == and != are meaningful for
+       strings.
+
+       Logical operators are &amp;&amp; and ||, which short-circuit, and !.  In a con‐
+       dition,  nalla  is false, the integer zero is false, an empty string is
+       false, and galat is false; everything else is true.
+
+       Bitwise operators are &amp;, |, ^, ~, &lt;&lt; , and &gt;&gt;.  Shifts  are  arithmetic
+       (sign-preserving) and use the low six bits of the shift count.
+
+       The [] operator reads or writes one byte of a string or buffer.  Index‐
+       ing is bounds checked at runtime.
+
+   Control flow
+       agar bhai (condition) { ... } runs a block when the condition is  true.
+       It  may  be  followed  by  nahi to bhai (condition) { ... } and a final
+       warna bhai { ... } block.
+
+       jab tak bhai (condition) { ... } is a while loop.  bas kar bhai; breaks
+       out  of  the innermost loop and agla dekh bhai; continues with the next
+       iteration.
+
+       A bare { ... } block introduces a new lexical scope.  The special block
+       jagah  bhai  {  ... } opens a scoped arena: values allocated inside are
+       freed automatically when the block exits, and a value returned from the
+       block is copied into the caller's arena first.
+
+   Functions
+       Functions  are  declared with kaam bhai name(params) { ... } and return
+       with wapas bhai expression; or wapas bhai;.  Parameters are  passed  by
+       value, there are at most 16 of them, and functions may recurse.  Nested
+       function declarations are not allowed.  Functions do not capture  vari‐
+       ables from the caller.
+
+   Built-in functions
+       The  following  built-ins are available.  Hinglish aliases are shown in
+       parentheses.
+
+       len(value)
+              (lambai) Length of a string or buffer in bytes.
+
+       argc() (ginti_arg) Number of command-line arguments, including the pro‐
+              gram name.
+
+       argv(index)
+              (arg_dikhao) Argument at index as a string, or nalla when out of
+              range.
+
+       buf_new(capacity)
+              (dabba_banao) Create a byte buffer.  The capacity is rounded  up
+              to at least 16 bytes.
+
+       buf_push(buffer, byte)
+              (dabba_daalo) Append one byte and return the new length.
+
+       buf_to_str(buffer)
+              (dabba_se_shabd) Copy a buffer into a new string.
+
+       file_open(path, flags, mode)
+              (panna_kholo)  Open  a file and return a file descriptor.  Flags
+              and mode are the raw Linux values, for  example  O_RDONLY=0  and
+              O_CREAT|O_TRUNC=576.
+
+       file_read(fd, buffer, count)
+              (panna_padho)  Read at most count bytes into a buffer and return
+              the byte count.
+
+       file_write(fd, data, count)
+              (panna_likho) Write count bytes from a string or buffer and  re‐
+              turn the byte count.
+
+       file_close(fd)
+              (panna_band) Close a file descriptor.
+
+       file_read_all(path)
+              (pura_padho) Read an entire file into a string.
+
+       file_write_all(path, data)
+              (pura_likho)  Create  or truncate a file, write a string or buf‐
+              fer, and return the byte count.
+
+       net_socket(domain, type, protocol)
+              (jaal_socket) Create a socket.
+
+       net_bind(socket, host, port)
+              (jaal_bandho) Bind an IPv4 socket to an address.
+
+       net_listen(socket, backlog)
+              (jaal_suno) Listen for connections.
+
+       net_accept(socket)
+              (jaal_pakdo) Accept a connection and return a new socket.
+
+       net_connect(socket, host, port)
+              (jaal_jodo) Connect an IPv4 socket to a remote address.
+
+       net_send(socket, data, count)
+              (jaal_bhejo) Send bytes from a string or buffer.
+
+       net_recv(socket, buffer, count)
+              (jaal_lo) Receive bytes into a buffer.
+
+       arena_new(bytes)
+              (jagah_banao) Create an arena.  The size is  rounded  up  to  at
+              least 4096 bytes.
+
+       arena_use(arena)
+              (jagah_chun)  Make an arena current and return the previous cur‐
+              rent arena.
+
+       arena_alloc(arena, bytes)
+              (jagah_me_banao) Allocate a zeroed buffer  of  bytes  inside  an
+              arena, temporarily switching the current arena.
+
+       arena_used(arena)
+              (jagah_kitni)  Number  of bytes allocated in an arena, including
+              chained chunks.
+
+       arena_reset(arena)
+              (jagah_saaf) Reset an arena to empty in constant time.
+
+       arena_free(arena)
+              (jagah_chhodo) Unmap an arena and all of its chained chunks.
+
+       syscall(number, ...)
+              (hukum) Invoke a raw Linux x86-64 syscall with up to  six  argu‐
+              ments.
+
+       exit_bhai(status)
+              (niklo_bhai) Terminate the program with an exit status.
+
+EXAMPLES
+       Compile and run the classic greeting:
+
+           $ bhaic examples/01_hello.bhai -o hello
+           $ ./hello
+           Hello, Bhailang!
+           42 sahi galat nalla
+
+       Emit readable assembly:
+
+           $ bhaic examples/04_loops.bhai -S -o loops.s
+           $ as loops.s -o loops.o &amp;&amp; ld loops.o -o loops
+
+       A complete program:
+
+           hi bhai
+               bhai ye hai i = 1;
+               jab tak bhai (i &lt;= 5) {
+                   bol bhai &quot;Namaste&quot;, i;
+                   i += 1;
+               }
+           bye bhai
+
+EXIT STATUS
+       0      Compilation succeeded, or the program exited successfully.
+
+       1      Usage  error, unreadable input, unwritable output, syntax error,
+              compile-time memory-safety error, or failure of the assembler or
+              linker.
+
+       A  compiled  program's  exit status is controlled by exit_bhai; falling
+       off the end of main exits with status 0.
+
+FILES
+       /usr/bin/as
+              System assembler used for the generated x86-64 source.
+
+       /usr/bin/ld
+              System linker used to produce the final executable.
+
+       .__bhaic_tmp.s
+              Temporary assembly file created in the current directory.
+
+       .__bhaic_tmp.o
+              Temporary object file created in the current directory.
+
+       a.out  Default executable output name.
+
+       out.s  Default assembly output name when -S is used.
+
+NOTES
+       The compiler targets Linux x86-64 only.  It expects  the  GNU  binutils
+       assembler and linker at the paths listed above.
+
+       Because  the  temporary file names are fixed, do not run multiple bhaic
+       compilations in the same working directory at the  same  time.   Use  a
+       separate output directory or serialize the builds.
+
+       The  source  buffer  is limited to 1 MiB, the token stream to 65536 to‐
+       kens, the generated assembly to 4 MiB, and the read-only  data  to  512
+       KiB.   Programs  are limited to 1024 local variables, 256 functions, 16
+       parameters per function, 64 nested scopes, 64  nested  jagah  bhai  re‐
+       gions, and 64 nested loops.
+
+BUGS
+       Strings  are  byte  strings;  UTF-8  text is stored and indexed byte by
+       byte.  There is no garbage collector: strings and buffers live in  are‐
+       nas and are reclaimed only when the arena is reset or freed.
+
+       Report bugs at ⟨https://github.com/AnuragAmbuj/bhailang/issues⟩.
+
+SEE ALSO
+       ⟨https://anuragambuj.github.io/bhailang/⟩
+
+       ⟨https://github.com/AnuragAmbuj/bhailang⟩
+
+
+
+bhailang                          2026-12-03                          BHAIC(1)
+</pre>
+        <footer class="page-footer">
+          <a class="edit-link" href="https://github.com/AnuragAmbuj/bhailang/edit/mainline/man/bhaic.1" target="_blank" rel="noopener noreferrer">Edit this page on GitHub ↗</a>
+        </footer>
+      </article>
+      <nav class="page-nav" aria-label="Previous and next pages"><a class="page-nav-link prev" href="testing-and-troubleshooting.html"><span>Previous</span><strong>← Testing &amp; troubleshooting</strong></a></nav>
+      <footer class="site-footer">
+        <p>Bhailang is an experimental language and compiler. Documentation is generated from <code>docs/src</code>.</p>
+        <p><a href="https://github.com/AnuragAmbuj/bhailang" target="_blank" rel="noopener noreferrer">Source</a> · <a href="https://github.com/AnuragAmbuj/bhailang/issues" target="_blank" rel="noopener noreferrer">Issues</a> · <a href="manpage.html">Manual</a></p>
+      </footer>
+    </main>
+  </div>
+
+  <script src="assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+{
+  "name": "bhailang-docs",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Build script for the Bhailang documentation site",
+  "scripts": {
+    "build": "node build-docs.mjs"
+  },
+  "dependencies": {
+    "marked": "^16.0.0",
+    "marked-gfm-heading-id": "^4.1.0"
+  }
+}

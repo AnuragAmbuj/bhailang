@@ -5,6 +5,46 @@ Bhailang has no garbage collector. Strings and buffers are allocated from
 language exposes this model directly, and the compiler adds a few static checks
 to catch the most common lifetime mistakes.
 
+> **The short version:** think of an arena as a notebook. You write new things
+> on the next blank page. When you are done with the whole batch, you either
+> tear out all the pages at once (`arena_reset`) or throw the notebook away
+> (`arena_free`). You cannot tear out just one page in the middle.
+
+## Why this memory model?
+
+A program creates values all the time. A string for a message, a buffer for a
+file, a temporary name. Someone has to reclaim that memory, or the program will
+keep growing.
+
+There are four common ways to handle this:
+
+| Strategy | How it works | Main cost |
+|---|---|---|
+| **Manual** | You call allocate and free yourself | Easy to leak or double-free |
+| **Garbage collection** | A runtime finds unused objects | Large runtime, pauses, extra memory |
+| **Reference counting** | Each object counts its references | Bookkeeping on every assignment |
+| **Arenas** | Allocate from a region; free the region as a whole | Cannot free one object at a time |
+
+Bhailang chooses arenas because they are a good match for a small compiler and
+for programs that create lots of temporary data:
+
+- **Allocation is fast.** Most allocations just move a pointer forward.
+- **Cleanup is fast.** Resetting or freeing an arena does not walk every object.
+- **Cleanup is predictable.** A `jagah bhai` block cleans up when it ends, even
+  on `wapas bhai`, `bas kar bhai`, or `agla dekh bhai`.
+- **The runtime stays small.** No tracing collector, no object graph, no
+  background threads.
+- **Ownership is easy to see.** A value belongs to the arena that was current
+  when it was created.
+
+The cost is that lifetimes must be managed in groups. You cannot free one string
+while keeping its neighbours. You must also avoid using a value after its arena
+has been freed. The compiler catches two common forms of that mistake, and
+`jagah bhai` gives you a safe structured way to use temporary memory.
+
+See [Big ideas, explained simply](concepts.html#why-bhailang-uses-arenas) for the
+beginner-friendly version of this comparison.
+
 ## Value layout
 
 Every runtime value is a 16-byte pair:

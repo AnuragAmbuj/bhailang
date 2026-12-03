@@ -1,5 +1,9 @@
 # Language reference
 
+> **New here?** Start with [Big ideas, explained simply](concepts.html) or
+> [Getting started](getting-started.html). Come back to this page when you need
+> the exact rule.
+
 This page is the complete reference for Serious Bhailang as implemented by
 `bhaic`. It describes the syntax accepted by the compiler, the runtime value
 model, operator semantics, scoping, and the limits of the implementation.

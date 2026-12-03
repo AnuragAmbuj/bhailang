@@ -1,0 +1,703 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Language reference · Bhailang docs</title>
+  <meta name="description" content="Complete syntax and semantics of Serious Bhailang: types, operators, statements, functions, scope, and limits.">
+  <link rel="canonical" href="https://anuragambuj.github.io/bhailang/language-reference.html">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Language reference · Bhailang docs">
+  <meta property="og:description" content="Complete syntax and semantics of Serious Bhailang: types, operators, statements, functions, scope, and limits.">
+  <meta property="og:url" content="https://anuragambuj.github.io/bhailang/language-reference.html">
+  <meta name="twitter:card" content="summary">
+  <link rel="stylesheet" href="assets/style.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23c2410c'/%3E%3Ctext x='32' y='43' font-family='monospace' font-size='30' font-weight='700' text-anchor='middle' fill='white'%3E%E0%A4%AD%3C/text%3E%3C/svg%3E">
+  <script>(function(){try{var t=localStorage.getItem("bhailang-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}})();</script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="topbar">
+    <button class="icon-button menu-toggle" id="menu-toggle" aria-label="Open navigation" aria-expanded="false" aria-controls="sidebar">
+      <span aria-hidden="true">☰</span>
+    </button>
+    <a class="brand" href="index.html">
+      <span class="brand-mark" aria-hidden="true">भ</span>
+      <span class="brand-text">Bhailang <span class="brand-sub">docs</span></span>
+    </a>
+    <div class="topbar-spacer"></div>
+    <a class="topbar-link" href="https://github.com/AnuragAmbuj/bhailang" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+    <button class="icon-button theme-toggle" id="theme-toggle" aria-label="Toggle color theme">
+      <span class="theme-icon-light" aria-hidden="true">☀</span>
+      <span class="theme-icon-dark" aria-hidden="true">☾</span>
+    </button>
+  </header>
+
+  <div class="shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-inner">
+        <label class="search">
+          <span class="sr-only">Filter pages</span>
+          <input id="nav-filter" type="search" placeholder="Filter pages…" autocomplete="off">
+        </label>
+        <nav class="site-nav" aria-label="Documentation">
+          <div class="nav-group" data-nav-group>
+  <p class="nav-label">Learn</p>
+  <a href="index.html" data-nav-link><span>Home</span></a>
+<a href="concepts.html" data-nav-link><span>Big ideas</span></a>
+<a href="installation.html" data-nav-link><span>Installation</span></a>
+<a href="getting-started.html" data-nav-link><span>Getting started</span></a>
+</div>
+<div class="nav-group" data-nav-group>
+  <p class="nav-label">Reference</p>
+  <a href="language-reference.html" data-nav-link aria-current="page"><span>Language reference</span></a>
+<a href="builtins.html" data-nav-link><span>Built-ins</span></a>
+<a href="memory-and-arenas.html" data-nav-link><span>Memory and arenas</span></a>
+<a href="manpage.html" data-nav-link><span>Man page</span></a>
+</div>
+<div class="nav-group" data-nav-group>
+  <p class="nav-label">Explore</p>
+  <a href="examples.html" data-nav-link><span>Examples</span></a>
+<a href="compiler-internals.html" data-nav-link><span>Compiler internals</span></a>
+<a href="testing-and-troubleshooting.html" data-nav-link><span>Testing &amp; troubleshooting</span></a>
+</div>
+        </nav>
+        <div class="sidebar-footer">
+          <p class="sidebar-meta">Linux x86-64 · pure assembly</p>
+          <p class="sidebar-meta"><a href="manpage.html">bhaic(1)</a> · <a href="https://github.com/AnuragAmbuj/bhailang/releases" target="_blank" rel="noopener noreferrer">Releases</a></p>
+        </div>
+      </div>
+    </aside>
+    <div class="nav-scrim" id="nav-scrim" hidden></div>
+
+    <main class="content" id="main">
+      <article class="prose">
+        <nav class="page-toc" aria-label="On this page">
+  <p class="toc-title">On this page</p>
+  <ul><li class="toc-level-2"><a href="#source-files">Source files</a></li>
+<li class="toc-level-2"><a href="#lexical-structure">Lexical structure</a></li>
+<li class="toc-level-3"><a href="#whitespace-and-comments">Whitespace and comments</a></li>
+<li class="toc-level-3"><a href="#identifiers">Identifiers</a></li>
+<li class="toc-level-3"><a href="#integer-literals">Integer literals</a></li>
+<li class="toc-level-3"><a href="#string-literals">String literals</a></li>
+<li class="toc-level-3"><a href="#keywords-and-literals">Keywords and literals</a></li>
+<li class="toc-level-2"><a href="#program-structure">Program structure</a></li>
+<li class="toc-level-2"><a href="#values-and-types">Values and types</a></li>
+<li class="toc-level-3"><a href="#truthiness">Truthiness</a></li>
+<li class="toc-level-3"><a href="#equality-and-comparison">Equality and comparison</a></li>
+<li class="toc-level-2"><a href="#declarations-and-assignment">Declarations and assignment</a></li>
+<li class="toc-level-3"><a href="#variable-declarations">Variable declarations</a></li>
+<li class="toc-level-3"><a href="#assignment">Assignment</a></li>
+<li class="toc-level-3"><a href="#indexed-assignment">Indexed assignment</a></li>
+<li class="toc-level-2"><a href="#operators-and-precedence">Operators and precedence</a></li>
+<li class="toc-level-3"><a href="#arithmetic">Arithmetic</a></li>
+<li class="toc-level-3"><a href="#string-concatenation">String concatenation</a></li>
+<li class="toc-level-3"><a href="#bitwise-operators">Bitwise operators</a></li>
+<li class="toc-level-3"><a href="#logical-operators">Logical operators</a></li>
+<li class="toc-level-2"><a href="#statements">Statements</a></li>
+<li class="toc-level-3"><a href="#print">Print</a></li>
+<li class="toc-level-3"><a href="#if--else">If / else</a></li>
+<li class="toc-level-3"><a href="#while">While</a></li>
+<li class="toc-level-3"><a href="#blocks">Blocks</a></li>
+<li class="toc-level-3"><a href="#scoped-arenas">Scoped arenas</a></li>
+<li class="toc-level-3"><a href="#return">Return</a></li>
+<li class="toc-level-3"><a href="#expression-statements">Expression statements</a></li>
+<li class="toc-level-2"><a href="#functions">Functions</a></li>
+<li class="toc-level-2"><a href="#grammar">Grammar</a></li>
+<li class="toc-level-2"><a href="#runtime-errors">Runtime errors</a></li>
+<li class="toc-level-2"><a href="#implementation-limits">Implementation limits</a></li></ul>
+</nav>
+        <h1 id="language-reference">Language reference</h1>
+<blockquote>
+<p><strong>New here?</strong> Start with <a href="concepts.html">Big ideas, explained simply</a> or
+<a href="getting-started.html">Getting started</a>. Come back to this page when you need
+the exact rule.</p>
+</blockquote>
+<p>This page is the complete reference for Serious Bhailang as implemented by
+<code>bhaic</code>. It describes the syntax accepted by the compiler, the runtime value
+model, operator semantics, scoping, and the limits of the implementation.</p>
+<h2 id="source-files">Source files</h2>
+<ul>
+<li>Source files conventionally use the <code>.bhai</code> extension.</li>
+<li>The compiler reads bytes; source files are expected to be UTF-8, but
+identifiers are ASCII and strings are byte strings.</li>
+<li>A source file is limited to <strong>1 MiB</strong>.</li>
+<li>Line endings may be <code>\n</code> or <code>\r\n</code>.</li>
+</ul>
+<h2 id="lexical-structure">Lexical structure</h2>
+<h3 id="whitespace-and-comments">Whitespace and comments</h3>
+<p>Whitespace separates tokens. Comments are ignored:</p>
+<pre><code class="language-bhai">// single-line comment
+
+/*
+   multi-line
+   comment
+*/
+</code></pre>
+<p>Block comments do not nest. Unterminated strings and block comments are
+compile errors.</p>
+<h3 id="identifiers">Identifiers</h3>
+<p>An identifier starts with an ASCII letter or <code>_</code> and continues with ASCII
+letters, digits, or <code>_</code>:</p>
+<pre><code class="language-text">[a-zA-Z_][a-zA-Z0-9_]*
+</code></pre>
+<p>Identifiers are truncated to <strong>63 bytes</strong> internally. Keep names shorter than
+that.</p>
+<h3 id="integer-literals">Integer literals</h3>
+<p>Decimal and hexadecimal literals are supported:</p>
+<pre><code class="language-bhai">42
+0
+0x55
+0xFF
+</code></pre>
+<p>Integers are signed 64-bit values at runtime. Negative values are written with
+unary minus. There are no floating-point literals.</p>
+<h3 id="string-literals">String literals</h3>
+<p>Strings use double or single quotes:</p>
+<pre><code class="language-bhai">&quot;hello&quot;
+&#39;hello&#39;
+</code></pre>
+<p>Both forms produce the same string value. Strings are byte strings; a UTF-8
+character may occupy several bytes and indexing returns one byte.</p>
+<p>The following escapes are recognised:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Escape</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>\n</code></td>
+<td>newline (0x0A)</td>
+</tr>
+<tr>
+<td><code>\t</code></td>
+<td>tab (0x09)</td>
+</tr>
+<tr>
+<td><code>\r</code></td>
+<td>carriage return (0x0D)</td>
+</tr>
+<tr>
+<td><code>\0</code></td>
+<td>NUL</td>
+</tr>
+<tr>
+<td><code>\\</code></td>
+<td>backslash</td>
+</tr>
+<tr>
+<td><code>\&quot;</code></td>
+<td>double quote</td>
+</tr>
+<tr>
+<td><code>\&#39;</code></td>
+<td>single quote</td>
+</tr>
+</tbody></table></div>
+<p>Any other <code>\x</code> sequence produces the character <code>x</code> literally.</p>
+<h3 id="keywords-and-literals">Keywords and literals</h3>
+<pre><code class="language-text">hi bye bhai ye hai bol agar nahi to warna
+jab tak bas kar agla dekh
+sahi galat nalla
+kaam wapas jagah
+i8 i16 i32 i64 ank ank8 ank16 ank32 ank64
+</code></pre>
+<p>The multi-word forms are recognised as sequences of word tokens, so
+<code>hi bhai</code>, <code>bhai ye hai</code>, <code>agar bhai</code>, <code>nahi to bhai</code>, <code>warna bhai</code>,
+<code>jab tak bhai</code>, <code>bas kar bhai</code>, <code>agla dekh bhai</code>, <code>kaam bhai</code>,
+<code>wapas bhai</code>, and <code>jagah bhai</code> must be written with whitespace between the
+words. Line breaks between the words are allowed.</p>
+<h2 id="program-structure">Program structure</h2>
+<p>Every program has exactly one top-level body:</p>
+<pre><code class="language-bhai">hi bhai
+    // statements and function declarations
+bye bhai
+</code></pre>
+<p>Functions may be declared between statements at the top level. A function
+must be declared before its first call. Function bodies and top-level
+statements may contain blocks, but function declarations cannot be nested.</p>
+<p>A program with no <code>hi bhai</code> / <code>bye bhai</code> delimiters is rejected.</p>
+<h2 id="values-and-types">Values and types</h2>
+<p>Bhailang is dynamically tagged. The runtime value tags are:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Type</th>
+<th align="right">Tag</th>
+<th>Written as</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>nalla</code></td>
+<td align="right">0</td>
+<td><code>nalla</code></td>
+<td>absent / uninitialised value</td>
+</tr>
+<tr>
+<td>integer</td>
+<td align="right">1</td>
+<td><code>42</code>, <code>-7</code>, <code>0x2A</code></td>
+<td>signed 64-bit</td>
+</tr>
+<tr>
+<td>boolean</td>
+<td align="right">2</td>
+<td><code>sahi</code>, <code>galat</code></td>
+<td>true / false</td>
+</tr>
+<tr>
+<td>string</td>
+<td align="right">3</td>
+<td><code>&quot;text&quot;</code></td>
+<td>immutable byte string</td>
+</tr>
+<tr>
+<td><code>i8</code></td>
+<td align="right">4</td>
+<td><code>i8(255)</code>, <code>: i8</code></td>
+<td>signed 8-bit</td>
+</tr>
+<tr>
+<td><code>i16</code></td>
+<td align="right">5</td>
+<td><code>i16(65535)</code>, <code>: i16</code></td>
+<td>signed 16-bit</td>
+</tr>
+<tr>
+<td><code>i32</code></td>
+<td align="right">6</td>
+<td><code>i32(...)</code>, <code>: i32</code></td>
+<td>signed 32-bit</td>
+</tr>
+<tr>
+<td>buffer</td>
+<td align="right">7</td>
+<td><code>buf_new(n)</code></td>
+<td>growable byte buffer</td>
+</tr>
+<tr>
+<td>arena</td>
+<td align="right">8</td>
+<td><code>arena_new(n)</code></td>
+<td>bump-allocated memory region</td>
+</tr>
+</tbody></table></div>
+<p><code>i64</code>/<code>ank64</code>/<code>ank</code> use the ordinary integer tag (1). Arithmetic always
+produces an ordinary 64-bit integer; sized types are enforced when a value is
+stored into a typed variable or produced by an explicit cast.</p>
+<h3 id="truthiness">Truthiness</h3>
+<p>A condition is true unless the value is:</p>
+<ul>
+<li><code>nalla</code></li>
+<li><code>galat</code> (the boolean false)</li>
+<li>the integer <code>0</code> (or a sized integer with payload <code>0</code>)</li>
+<li>the empty string <code>&quot;&quot;</code></li>
+</ul>
+<p>Everything else, including non-empty strings and non-zero integers, is true.
+<code>!value</code> produces the boolean opposite.</p>
+<h3 id="equality-and-comparison">Equality and comparison</h3>
+<p><code>==</code> and <code>!=</code> compare:</p>
+<ul>
+<li><strong>strings</strong> by contents (length and bytes),</li>
+<li><strong><code>nalla</code></strong> only with <code>nalla</code>,</li>
+<li>all other values by their 64-bit payload.</li>
+</ul>
+<p>Because tags are not part of the numeric comparison, <code>sahi == 1</code> is true and
+<code>i8(5) == 5</code> is true. Prefer comparing values of the same type.</p>
+<p><code>&lt;</code>, <code>&lt;=</code>, <code>&gt;</code>, and <code>&gt;=</code> are signed numeric comparisons. They are not defined
+for strings (the runtime would compare string pointers), so use <code>==</code>/<code>!=</code> for
+text.</p>
+<h2 id="declarations-and-assignment">Declarations and assignment</h2>
+<h3 id="variable-declarations">Variable declarations</h3>
+<pre><code class="language-bhai">bhai ye hai name = expression;
+bhai ye hai name: type = expression;
+bhai ye hai name;
+bhai ye hai name: type;
+</code></pre>
+<p>Examples:</p>
+<pre><code class="language-bhai">bhai ye hai count = 10;          // untyped 64-bit integer
+bhai ye hai small: i8 = 127;     // signed 8-bit
+bhai ye hai label = &quot;hello&quot;;     // string
+bhai ye hai empty;               // nalla
+bhai ye hai total: ank64 = 0;    // Hinglish alias for i64
+</code></pre>
+<p>A declaration without an initialiser stores <code>nalla</code>. When a type is present,
+the initialiser is cast to that width immediately.</p>
+<p>Variables are scoped to the enclosing block and must be declared before use.
+Redeclaring a name in the same scope shadows the outer binding; the new
+binding ends at the closing brace.</p>
+<h3 id="assignment">Assignment</h3>
+<pre><code class="language-bhai">name = expression;
+name += expression;
+name -= expression;
+name *= expression;
+name /= expression;
+name %= expression;
+</code></pre>
+<p>The variable must already exist in an enclosing scope. Assignment to a typed
+variable casts the result back to its declared width. There is no chained
+assignment expression (<code>a = b = c</code> is not valid).</p>
+<h3 id="indexed-assignment">Indexed assignment</h3>
+<pre><code class="language-bhai">buffer[index] = value;
+</code></pre>
+<p>Indexed assignment is supported on byte buffers. The index must be in range;
+the value is truncated to its low byte. Indexed reads work on both strings and
+buffers:</p>
+<pre><code class="language-bhai">bhai ye hai s = &quot;ABC&quot;;
+bol bhai s[0];        // 65
+bhai ye hai b = buf_new(4);
+b[0] = 90;            // &#39;Z&#39;
+</code></pre>
+<h2 id="operators-and-precedence">Operators and precedence</h2>
+<p>From lowest to highest precedence:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th align="right">Precedence</th>
+<th>Operators</th>
+<th>Associativity</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="right">1</td>
+<td><code>||</code></td>
+<td>left</td>
+</tr>
+<tr>
+<td align="right">2</td>
+<td><code>&amp;&amp;</code></td>
+<td>left</td>
+</tr>
+<tr>
+<td align="right">3</td>
+<td><code>|</code></td>
+<td>left</td>
+</tr>
+<tr>
+<td align="right">4</td>
+<td><code>^</code></td>
+<td>left</td>
+</tr>
+<tr>
+<td align="right">5</td>
+<td><code>&amp;</code></td>
+<td>left</td>
+</tr>
+<tr>
+<td align="right">6</td>
+<td><code>==</code> <code>!=</code></td>
+<td>left</td>
+</tr>
+<tr>
+<td align="right">7</td>
+<td><code>&lt;</code> <code>&lt;=</code> <code>&gt;</code> <code>&gt;=</code></td>
+<td>left</td>
+</tr>
+<tr>
+<td align="right">8</td>
+<td><code>&lt;&lt;</code> <code>&gt;&gt;</code></td>
+<td>left</td>
+</tr>
+<tr>
+<td align="right">9</td>
+<td><code>+</code> <code>-</code></td>
+<td>left</td>
+</tr>
+<tr>
+<td align="right">10</td>
+<td><code>*</code> <code>/</code> <code>%</code></td>
+<td>left</td>
+</tr>
+<tr>
+<td align="right">11</td>
+<td>unary <code>-</code> <code>!</code> <code>~</code></td>
+<td>right</td>
+</tr>
+<tr>
+<td align="right">12</td>
+<td>call <code>()</code> and index <code>[]</code></td>
+<td>postfix</td>
+</tr>
+</tbody></table></div>
+<p>Use parentheses to make intent explicit; the parser accepts them anywhere an
+expression is expected.</p>
+<h3 id="arithmetic">Arithmetic</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Expression</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>a + b</code></td>
+<td>integer addition, or string concatenation if either side is a string</td>
+</tr>
+<tr>
+<td><code>a - b</code></td>
+<td>integer subtraction</td>
+</tr>
+<tr>
+<td><code>a * b</code></td>
+<td>integer multiplication</td>
+</tr>
+<tr>
+<td><code>a / b</code></td>
+<td>signed integer division (truncates toward zero)</td>
+</tr>
+<tr>
+<td><code>a % b</code></td>
+<td>signed remainder</td>
+</tr>
+</tbody></table></div>
+<p>Division or remainder by zero terminates the program with
+<code>Runtime error: division by zero</code>.</p>
+<h3 id="string-concatenation">String concatenation</h3>
+<p>If either operand of <code>+</code> is a string, both operands are converted to text and a
+new string is allocated:</p>
+<pre><code class="language-bhai">bol bhai &quot;Result is: &quot; + 123 + &quot; (&quot; + sahi + &quot;)&quot;;
+// Result is: 123 (sahi)
+</code></pre>
+<p>Booleans become <code>sahi</code>/<code>galat</code>, <code>nalla</code> becomes <code>nalla</code>, integers are printed in
+decimal, and sized integers are printed as their numeric value.</p>
+<h3 id="bitwise-operators">Bitwise operators</h3>
+<p><code>&amp;</code>, <code>|</code>, <code>^</code>, <code>~</code>, <code>&lt;&lt;</code>, and <code>&gt;&gt;</code> operate on 64-bit integers. <code>&gt;&gt;</code> is an
+arithmetic shift (the sign bit is preserved), and the shift count uses the low
+six bits. These operators return an ordinary integer.</p>
+<h3 id="logical-operators">Logical operators</h3>
+<p><code>&amp;&amp;</code> and <code>||</code> short-circuit and return a boolean. They evaluate the left
+operand first; the right operand is evaluated only when needed. <code>!</code> converts
+its operand to a boolean and negates it.</p>
+<h2 id="statements">Statements</h2>
+<h3 id="print">Print</h3>
+<pre><code class="language-bhai">bol bhai expression;
+bol bhai expression, expression, ...;
+</code></pre>
+<p>Each argument is converted to text and printed. Arguments are separated by a
+single space, and a newline follows the last one. An empty string prints
+nothing but still occupies its argument position.</p>
+<h3 id="if--else">If / else</h3>
+<pre><code class="language-bhai">agar bhai (condition) {
+    ...
+} nahi to bhai (condition) {
+    ...
+} warna bhai {
+    ...
+}
+</code></pre>
+<ul>
+<li><code>agar bhai</code> requires a parenthesised condition.</li>
+<li>Any number of <code>nahi to bhai (condition)</code> branches may follow.</li>
+<li>A single optional <code>warna bhai</code> block runs when no earlier branch matched.</li>
+<li>Conditions are evaluated with the truthiness rules above.</li>
+<li>Braces are required.</li>
+</ul>
+<h3 id="while">While</h3>
+<pre><code class="language-bhai">jab tak bhai (condition) {
+    ...
+}
+</code></pre>
+<p>The condition is checked before each iteration. <code>bas kar bhai;</code> exits the
+innermost loop; <code>agla dekh bhai;</code> jumps to the next iteration. Using either
+outside a loop is a compile error.</p>
+<h3 id="blocks">Blocks</h3>
+<pre><code class="language-bhai">{
+    bhai ye hai tmp = 1;
+}
+</code></pre>
+<p>A bare block introduces a new lexical scope. Variables declared inside are not
+visible afterwards.</p>
+<h3 id="scoped-arenas">Scoped arenas</h3>
+<pre><code class="language-bhai">jagah bhai {
+    bhai ye hai s = &quot;temporary&quot;;
+    bol bhai s;
+}
+</code></pre>
+<p><code>jagah bhai</code> opens a new 64 KiB arena, makes it current, executes the block,
+then restores the previous arena and frees the temporary one. A value returned
+from the block with <code>wapas bhai</code> is deep-copied into the caller&#39;s arena before
+the temporary arena is freed. <code>bas kar bhai</code> and <code>agla dekh bhai</code> also clean up
+regions opened inside the loop.</p>
+<p>See <a href="memory-and-arenas.html">Memory and arenas</a> for details and the compile-time
+escape checks.</p>
+<h3 id="return">Return</h3>
+<pre><code class="language-bhai">wapas bhai expression;
+wapas bhai;
+</code></pre>
+<p><code>wapas bhai;</code> returns <code>nalla</code>. In <code>main</code>, returning ends the program with status
+0.</p>
+<h3 id="expression-statements">Expression statements</h3>
+<p>A function call may be used as a statement:</p>
+<pre><code class="language-bhai">greet(&quot;Bhai&quot;);
+</code></pre>
+<p>Other expression statements are accepted but have no effect.</p>
+<h2 id="functions">Functions</h2>
+<pre><code class="language-bhai">kaam bhai name(parameter1, parameter2) {
+    // body
+    wapas bhai expression;
+}
+</code></pre>
+<p>Rules:</p>
+<ul>
+<li>Functions are declared at the top level only.</li>
+<li>A function must be declared before its first call.</li>
+<li>At most <strong>16</strong> parameters per function.</li>
+<li>Parameters are passed by value.</li>
+<li>Functions may call themselves recursively.</li>
+<li>Functions do not capture top-level or caller local variables; each function
+has its own local scope.</li>
+<li>A function with no <code>wapas bhai</code> returns <code>nalla</code> when control reaches the end
+of its body.</li>
+<li>Function names share the identifier namespace with variables at the call
+site, but are registered separately.</li>
+</ul>
+<p>Example:</p>
+<pre><code class="language-bhai">kaam bhai fact(n) {
+    agar bhai (n &lt;= 1) {
+        wapas bhai 1;
+    }
+    wapas bhai n * fact(n - 1);
+}
+
+bol bhai fact(6);   // 720
+</code></pre>
+<h2 id="grammar">Grammar</h2>
+<p>A compact EBNF description of the accepted syntax:</p>
+<pre><code class="language-ebnf">program     = &quot;hi bhai&quot; { top_level } &quot;bye bhai&quot; ;
+top_level   = function | statement ;
+function    = &quot;kaam bhai&quot; IDENT &quot;(&quot; [ IDENT { &quot;,&quot; IDENT } ] &quot;)&quot; block ;
+statement   = var_decl | print | if | while | break | continue
+            | return | block | jagah_block | assignment | expr &quot;;&quot; | &quot;;&quot; ;
+var_decl    = &quot;bhai ye hai&quot; IDENT [ &quot;:&quot; type ] [ &quot;=&quot; expr ] &quot;;&quot; ;
+print       = &quot;bol bhai&quot; expr { &quot;,&quot; expr } &quot;;&quot; ;
+if          = &quot;agar bhai&quot; &quot;(&quot; expr &quot;)&quot; block
+              { &quot;nahi to bhai&quot; &quot;(&quot; expr &quot;)&quot; block }
+              [ &quot;warna bhai&quot; block ] ;
+while       = &quot;jab tak bhai&quot; &quot;(&quot; expr &quot;)&quot; block ;
+break       = &quot;bas kar bhai&quot; &quot;;&quot; ;
+continue    = &quot;agla dekh bhai&quot; &quot;;&quot; ;
+return      = &quot;wapas bhai&quot; [ expr ] &quot;;&quot; ;
+block       = &quot;{&quot; { statement } &quot;}&quot; ;
+jagah_block = &quot;jagah bhai&quot; block ;
+assignment  = IDENT ( &quot;=&quot; | &quot;+=&quot; | &quot;-=&quot; | &quot;*=&quot; | &quot;/=&quot; | &quot;%=&quot; ) expr &quot;;&quot;
+            | IDENT &quot;[&quot; expr &quot;]&quot; &quot;=&quot; expr &quot;;&quot; ;
+type        = &quot;i8&quot; | &quot;i16&quot; | &quot;i32&quot; | &quot;i64&quot;
+            | &quot;ank8&quot; | &quot;ank16&quot; | &quot;ank32&quot; | &quot;ank64&quot; | &quot;ank&quot; ;
+expr        = logical_or ;
+logical_or  = logical_and { &quot;||&quot; logical_and } ;
+logical_and = bit_or { &quot;&amp;&amp;&quot; bit_or } ;
+bit_or      = bit_xor { &quot;|&quot; bit_xor } ;
+bit_xor     = bit_and { &quot;^&quot; bit_and } ;
+bit_and     = equality { &quot;&amp;&quot; equality } ;
+equality    = relational { ( &quot;==&quot; | &quot;!=&quot; ) relational } ;
+relational  = shift { ( &quot;&lt;&quot; | &quot;&lt;=&quot; | &quot;&gt;&quot; | &quot;&gt;=&quot; ) shift } ;
+shift       = additive { ( &quot;&lt;&lt;&quot; | &quot;&gt;&gt;&quot; ) additive } ;
+additive    = multiplicative { ( &quot;+&quot; | &quot;-&quot; ) multiplicative } ;
+multiplicative = unary { ( &quot;*&quot; | &quot;/&quot; | &quot;%&quot; ) unary } ;
+unary       = ( &quot;-&quot; | &quot;!&quot; | &quot;~&quot; ) unary | postfix ;
+postfix     = primary { &quot;[&quot; expr &quot;]&quot; } ;
+primary     = INT | STRING | &quot;sahi&quot; | &quot;galat&quot; | &quot;nalla&quot;
+            | IDENT | call | &quot;(&quot; expr &quot;)&quot; ;
+call        = IDENT &quot;(&quot; [ expr { &quot;,&quot; expr } ] &quot;)&quot; ;
+</code></pre>
+<p>The built-in names listed in <a href="builtins.html">Built-ins</a> are parsed as calls;
+the sized-type names (<code>i8</code>, <code>ank32</code>, ...) are casts and behave like unary
+operators.</p>
+<h2 id="runtime-errors">Runtime errors</h2>
+<p>The generated program terminates with exit status 1 and a message on stderr in
+these cases:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Message</th>
+<th>Cause</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Runtime error: division by zero</code></td>
+<td><code>/</code> or <code>%</code> with a zero right operand</td>
+</tr>
+<tr>
+<td><code>Runtime error: invalid operand types</code></td>
+<td>an operation received a value of the wrong kind</td>
+</tr>
+<tr>
+<td><code>Runtime error: index out of bounds</code></td>
+<td>negative index or index <code>&gt;= len</code></td>
+</tr>
+</tbody></table></div>
+<h2 id="implementation-limits">Implementation limits</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Limit</th>
+<th align="right">Value</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Source file</td>
+<td align="right">1 MiB</td>
+</tr>
+<tr>
+<td>Tokens</td>
+<td align="right">65,536</td>
+</tr>
+<tr>
+<td>Generated assembly</td>
+<td align="right">4 MiB</td>
+</tr>
+<tr>
+<td>Read-only string data</td>
+<td align="right">512 KiB</td>
+</tr>
+<tr>
+<td>Local variables per scope</td>
+<td align="right">1,024</td>
+</tr>
+<tr>
+<td>Functions</td>
+<td align="right">256</td>
+</tr>
+<tr>
+<td>Parameters per function</td>
+<td align="right">16</td>
+</tr>
+<tr>
+<td>Nested lexical scopes</td>
+<td align="right">64</td>
+</tr>
+<tr>
+<td>Nested <code>jagah bhai</code> regions</td>
+<td align="right">64</td>
+</tr>
+<tr>
+<td>Nested loops</td>
+<td align="right">64</td>
+</tr>
+<tr>
+<td>Identifier length</td>
+<td align="right">63 bytes</td>
+</tr>
+</tbody></table></div>
+<p>See <a href="compiler-internals.html">Compiler internals</a> for how these limits map to
+the implementation.</p>
+
+        <footer class="page-footer">
+          <a class="edit-link" href="https://github.com/AnuragAmbuj/bhailang/edit/mainline/docs/src/language-reference.md" target="_blank" rel="noopener noreferrer">Edit this page on GitHub ↗</a>
+        </footer>
+      </article>
+      <nav class="page-nav" aria-label="Previous and next pages"><a class="page-nav-link prev" href="getting-started.html"><span>Previous</span><strong>← Getting started</strong></a>
+<a class="page-nav-link next" href="builtins.html"><span>Next</span><strong>Built-ins →</strong></a></nav>
+      <footer class="site-footer">
+        <p>Bhailang is an experimental language and compiler. Documentation is generated from <code>docs/src</code>.</p>
+        <p><a href="https://github.com/AnuragAmbuj/bhailang" target="_blank" rel="noopener noreferrer">Source</a> · <a href="https://github.com/AnuragAmbuj/bhailang/issues" target="_blank" rel="noopener noreferrer">Issues</a> · <a href="manpage.html">Manual</a></p>
+      </footer>
+    </main>
+  </div>
+
+  <script src="assets/app.js"></script>
+</body>
+</html>

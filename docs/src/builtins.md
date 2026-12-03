@@ -1,5 +1,9 @@
 # Built-ins
 
+> **New here?** A built-in is a function that already exists in the language, so
+> you can call it without writing it yourself. Start with
+> [Getting started](getting-started.html) if the examples below look unfamiliar.
+
 Bhailang ships with a small set of built-in functions. Every one has an English
 name and a Hinglish alias; both spellings compile to the same runtime call.
 Built-ins are ordinary calls in expression position, for example

@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Getting started · Bhailang docs</title>
+  <meta name="description" content="Compile your first Bhailang program and learn variables, control flow, functions, buffers, files, and scoped arenas.">
+  <link rel="canonical" href="https://anuragambuj.github.io/bhailang/getting-started.html">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Getting started · Bhailang docs">
+  <meta property="og:description" content="Compile your first Bhailang program and learn variables, control flow, functions, buffers, files, and scoped arenas.">
+  <meta property="og:url" content="https://anuragambuj.github.io/bhailang/getting-started.html">
+  <meta name="twitter:card" content="summary">
+  <link rel="stylesheet" href="assets/style.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23c2410c'/%3E%3Ctext x='32' y='43' font-family='monospace' font-size='30' font-weight='700' text-anchor='middle' fill='white'%3E%E0%A4%AD%3C/text%3E%3C/svg%3E">
+  <script>(function(){try{var t=localStorage.getItem("bhailang-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}})();</script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="topbar">
+    <button class="icon-button menu-toggle" id="menu-toggle" aria-label="Open navigation" aria-expanded="false" aria-controls="sidebar">
+      <span aria-hidden="true">☰</span>
+    </button>
+    <a class="brand" href="index.html">
+      <span class="brand-mark" aria-hidden="true">भ</span>
+      <span class="brand-text">Bhailang <span class="brand-sub">docs</span></span>
+    </a>
+    <div class="topbar-spacer"></div>
+    <a class="topbar-link" href="https://github.com/AnuragAmbuj/bhailang" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+    <button class="icon-button theme-toggle" id="theme-toggle" aria-label="Toggle color theme">
+      <span class="theme-icon-light" aria-hidden="true">☀</span>
+      <span class="theme-icon-dark" aria-hidden="true">☾</span>
+    </button>
+  </header>
+
+  <div class="shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-inner">
+        <label class="search">
+          <span class="sr-only">Filter pages</span>
+          <input id="nav-filter" type="search" placeholder="Filter pages…" autocomplete="off">
+        </label>
+        <nav class="site-nav" aria-label="Documentation">
+          <div class="nav-group" data-nav-group>
+  <p class="nav-label">Learn</p>
+  <a href="index.html" data-nav-link><span>Home</span></a>
+<a href="concepts.html" data-nav-link><span>Big ideas</span></a>
+<a href="installation.html" data-nav-link><span>Installation</span></a>
+<a href="getting-started.html" data-nav-link aria-current="page"><span>Getting started</span></a>
+</div>
+<div class="nav-group" data-nav-group>
+  <p class="nav-label">Reference</p>
+  <a href="language-reference.html" data-nav-link><span>Language reference</span></a>
+<a href="builtins.html" data-nav-link><span>Built-ins</span></a>
+<a href="memory-and-arenas.html" data-nav-link><span>Memory and arenas</span></a>
+<a href="manpage.html" data-nav-link><span>Man page</span></a>
+</div>
+<div class="nav-group" data-nav-group>
+  <p class="nav-label">Explore</p>
+  <a href="examples.html" data-nav-link><span>Examples</span></a>
+<a href="compiler-internals.html" data-nav-link><span>Compiler internals</span></a>
+<a href="testing-and-troubleshooting.html" data-nav-link><span>Testing &amp; troubleshooting</span></a>
+</div>
+        </nav>
+        <div class="sidebar-footer">
+          <p class="sidebar-meta">Linux x86-64 · pure assembly</p>
+          <p class="sidebar-meta"><a href="manpage.html">bhaic(1)</a> · <a href="https://github.com/AnuragAmbuj/bhailang/releases" target="_blank" rel="noopener noreferrer">Releases</a></p>
+        </div>
+      </div>
+    </aside>
+    <div class="nav-scrim" id="nav-scrim" hidden></div>
+
+    <main class="content" id="main">
+      <article class="prose">
+        <nav class="page-toc" aria-label="On this page">
+  <p class="toc-title">On this page</p>
+  <ul><li class="toc-level-2"><a href="#1-hello-bhai">1. Hello, Bhai</a></li>
+<li class="toc-level-2"><a href="#2-compile-to-assembly">2. Compile to assembly</a></li>
+<li class="toc-level-2"><a href="#3-comments">3. Comments</a></li>
+<li class="toc-level-2"><a href="#4-variables">4. Variables</a></li>
+<li class="toc-level-3"><a href="#sized-integers">Sized integers</a></li>
+<li class="toc-level-2"><a href="#5-expressions-and-operators">5. Expressions and operators</a></li>
+<li class="toc-level-2"><a href="#6-control-flow">6. Control flow</a></li>
+<li class="toc-level-2"><a href="#7-functions">7. Functions</a></li>
+<li class="toc-level-2"><a href="#8-fizzbuzz">8. FizzBuzz</a></li>
+<li class="toc-level-2"><a href="#9-buffers-and-files">9. Buffers and files</a></li>
+<li class="toc-level-2"><a href="#10-command-line-arguments">10. Command-line arguments</a></li>
+<li class="toc-level-2"><a href="#11-scoped-arenas">11. Scoped arenas</a></li>
+<li class="toc-level-2"><a href="#next-steps">Next steps</a></li></ul>
+</nav>
+        <h1 id="getting-started">Getting started</h1>
+<p>This tutorial takes you from an empty file to a running native program. It
+assumes <code>bhaic</code> is built or installed; see <a href="installation.html">Installation</a>
+if it is not.</p>
+<h2 id="1-hello-bhai">1. Hello, Bhai</h2>
+<p>Create <code>hello.bhai</code>:</p>
+<pre><code class="language-bhai">hi bhai
+    bol bhai &quot;Hello, Bhailang!&quot;;
+bye bhai
+</code></pre>
+<p>Every program starts with <code>hi bhai</code> and ends with <code>bye bhai</code>. Statements end
+with a semicolon. <code>bol bhai</code> prints its comma-separated arguments, separated by
+spaces, followed by a newline.</p>
+<p>Compile and run:</p>
+<pre><code class="language-console">$ bhaic hello.bhai -o hello
+$ ./hello
+Hello, Bhailang!
+</code></pre>
+<p><code>bhaic</code> emits a static x86-64 ELF executable. Check it with <code>file</code>:</p>
+<pre><code class="language-console">$ file hello
+hello: ELF 64-bit LSB executable, x86-64, statically linked, not stripped
+</code></pre>
+<h2 id="2-compile-to-assembly">2. Compile to assembly</h2>
+<p>Use <code>-S</code> to stop after code generation:</p>
+<pre><code class="language-console">$ bhaic hello.bhai -S -o hello.s
+$ head -n 12 hello.s
+.intel_syntax noprefix
+
+.section .rodata
+...
+</code></pre>
+<p>This is useful for learning, auditing generated code, or building the output
+yourself:</p>
+<pre><code class="language-bash">as hello.s -o hello.o
+ld hello.o -o hello
+</code></pre>
+<p>For a single program, the default output is <code>a.out</code>, or <code>out.s</code> with <code>-S</code>:</p>
+<pre><code class="language-bash">bhaic hello.bhai        # writes a.out
+./a.out
+</code></pre>
+<h2 id="3-comments">3. Comments</h2>
+<pre><code class="language-bhai">hi bhai
+    // A single-line comment.
+
+    /*
+       A block comment.
+       It can span lines.
+    */
+    bol bhai &quot;comments are ignored&quot;;
+bye bhai
+</code></pre>
+<h2 id="4-variables">4. Variables</h2>
+<p>Declare variables with <code>bhai ye hai</code>:</p>
+<pre><code class="language-bhai">hi bhai
+    bhai ye hai name = &quot;Bhai&quot;;
+    bhai ye hai count = 3;
+    bhai ye hai unset;
+
+    bol bhai name, count, unset;   // unset prints &quot;nalla&quot;
+bye bhai
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">Bhai 3 nalla
+</code></pre>
+<p>Variables are block scoped. An inner block may shadow an outer name:</p>
+<pre><code class="language-bhai">hi bhai
+    bhai ye hai x = 15;
+    {
+        bhai ye hai x = 99;
+        bol bhai &quot;inner&quot;, x;   // inner 99
+    }
+    bol bhai &quot;outer&quot;, x;       // outer 15
+bye bhai
+</code></pre>
+<h3 id="sized-integers">Sized integers</h3>
+<p>Add a type after a colon. Values wrap in two&#39;s complement:</p>
+<pre><code class="language-bhai">hi bhai
+    bhai ye hai a: i8 = 127;
+    a += 1;
+    bol bhai a;                // -128
+
+    bhai ye hai b: ank32 = 2147483647;
+    b += 1;
+    bol bhai b;                // -2147483648
+
+    bol bhai i8(255);          // -1
+    bol bhai i16(65535);       // -1
+bye bhai
+</code></pre>
+<p><code>i8</code>/<code>i16</code>/<code>i32</code>/<code>i64</code> and <code>ank8</code>/<code>ank16</code>/<code>ank32</code>/<code>ank64</code>/<code>ank</code> are the same
+types. An untyped integer is a signed 64-bit value.</p>
+<h2 id="5-expressions-and-operators">5. Expressions and operators</h2>
+<pre><code class="language-bhai">hi bhai
+    bhai ye hai a = 10;
+    bhai ye hai b = 3;
+
+    bol bhai a + b;            // 13
+    bol bhai a - b;            // 7
+    bol bhai a * b;            // 30
+    bol bhai a / b;            // 3
+    bol bhai a % b;            // 1
+
+    bol bhai a &amp; b;            // 2
+    bol bhai a | b;            // 11
+    bol bhai a ^ b;            // 9
+    bol bhai ~a;               // -11
+    bol bhai 1 &lt;&lt; 8;           // 256
+    bol bhai 256 &gt;&gt; 4;         // 16
+
+    bol bhai a &gt; b, a == 10, a != b;  // sahi sahi sahi
+bye bhai
+</code></pre>
+<p><code>+</code> also concatenates when either side is a string, converting the other side
+to text:</p>
+<pre><code class="language-bhai">hi bhai
+    bol bhai &quot;Result is: &quot; + 123 + &quot; (&quot; + sahi + &quot;)&quot;;
+bye bhai
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">Result is: 123 (sahi)
+</code></pre>
+<p><code>&amp;&amp;</code> and <code>||</code> short-circuit. In a condition, <code>nalla</code>, <code>galat</code>, <code>0</code>, and the
+empty string are false; everything else is true.</p>
+<h2 id="6-control-flow">6. Control flow</h2>
+<pre><code class="language-bhai">hi bhai
+    bhai ye hai x = 15;
+
+    agar bhai (x &lt; 10) {
+        bol bhai &quot;small&quot;;
+    } nahi to bhai (x == 15) {
+        bol bhai &quot;exact fifteen&quot;;
+    } warna bhai {
+        bol bhai &quot;other&quot;;
+    }
+
+    bhai ye hai i = 0;
+    jab tak bhai (i &lt; 5) {
+        i += 1;
+        agar bhai (i == 2) {
+            agla dekh bhai;        // continue
+        }
+        agar bhai (i == 4) {
+            bas kar bhai;          // break
+        }
+        bol bhai i;
+    }
+bye bhai
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">exact fifteen
+1
+3
+</code></pre>
+<h2 id="7-functions">7. Functions</h2>
+<pre><code class="language-bhai">hi bhai
+    kaam bhai add(x, y) {
+        wapas bhai x + y;
+    }
+
+    kaam bhai fact(n) {
+        agar bhai (n &lt;= 1) {
+            wapas bhai 1;
+        }
+        wapas bhai n * fact(n - 1);
+    }
+
+    kaam bhai greet(name) {
+        bol bhai &quot;Namaste&quot;, name;
+        wapas bhai;
+    }
+
+    bol bhai add(10, 20);      // 30
+    bol bhai fact(6);          // 720
+    bhai ye hai r = greet(&quot;Bhai&quot;);
+    bol bhai r;                // nalla
+bye bhai
+</code></pre>
+<p>Functions may recurse, take at most 16 parameters, and must be declared at the
+top level — nested <code>kaam bhai</code> declarations are rejected. They do not capture
+the caller&#39;s local variables.</p>
+<h2 id="8-fizzbuzz">8. FizzBuzz</h2>
+<p>Save this as <code>fizzbuzz.bhai</code>:</p>
+<pre><code class="language-bhai">hi bhai
+    bhai ye hai i = 1;
+    jab tak bhai (i &lt;= 15) {
+        agar bhai (i % 15 == 0) {
+            bol bhai &quot;FizzBuzz&quot;;
+        } nahi to bhai (i % 3 == 0) {
+            bol bhai &quot;Fizz&quot;;
+        } nahi to bhai (i % 5 == 0) {
+            bol bhai &quot;Buzz&quot;;
+        } warna bhai {
+            bol bhai i;
+        }
+        i += 1;
+    }
+bye bhai
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">1
+2
+Fizz
+4
+Buzz
+Fizz
+7
+8
+Fizz
+Buzz
+11
+Fizz
+13
+14
+FizzBuzz
+</code></pre>
+<h2 id="9-buffers-and-files">9. Buffers and files</h2>
+<pre><code class="language-bhai">hi bhai
+    bhai ye hai b = buf_new(0);  // start empty
+    buf_push(b, 66);           // B
+    buf_push(b, 72);           // H
+    buf_push(b, 65);           // A
+    buf_push(b, 73);           // I
+
+    bol bhai buf_to_str(b);    // BHAI
+    bol bhai len(b);           // 4
+    bol bhai b[0];             // 66
+
+    bhai ye hai path = &quot;/tmp/hello.bhai.txt&quot;;
+    file_write_all(path, &quot;hello from Bhailang&quot;);
+    bol bhai file_read_all(path);
+    syscall(87, path);         // unlink
+bye bhai
+</code></pre>
+<p>Buffers are growable byte arrays. Indexing is bounds checked; assigning to an
+index stores the low byte of the value.</p>
+<h2 id="10-command-line-arguments">10. Command-line arguments</h2>
+<pre><code class="language-bhai">hi bhai
+    bol bhai &quot;argc:&quot;, argc();
+    bhai ye hai i = 1;
+    jab tak bhai (i &lt; argc()) {
+        bol bhai i, argv(i);
+        i += 1;
+    }
+bye bhai
+</code></pre>
+<pre><code class="language-console">$ bhaic args.bhai -o args
+$ ./args alpha beta
+argc: 3
+1 alpha
+2 beta
+</code></pre>
+<p><code>argv(0)</code> is the program name. Out-of-range indexes return <code>nalla</code>.</p>
+<h2 id="11-scoped-arenas">11. Scoped arenas</h2>
+<p><code>jagah bhai</code> gives you a temporary arena that is cleaned up automatically:</p>
+<pre><code class="language-bhai">hi bhai
+    kaam bhai greeting(name) {
+        jagah bhai {
+            bhai ye hai tmp = &quot;Namaste, &quot; + name + &quot;!&quot;;
+            wapas bhai tmp;    // copied out before the arena is freed
+        }
+    }
+
+    bol bhai greeting(&quot;Bhai&quot;);
+bye bhai
+</code></pre>
+<p>Values returned from a <code>jagah bhai</code> block are promoted (deep-copied) into the
+caller&#39;s arena. See <a href="memory-and-arenas.html">Memory and arenas</a> for the full
+model and the compile-time escape rules.</p>
+<h2 id="next-steps">Next steps</h2>
+<ul>
+<li><a href="language-reference.html">Language reference</a> — every statement, operator, and
+precedence rule.</li>
+<li><a href="builtins.html">Built-ins</a> — the complete standard library.</li>
+<li><a href="examples.html">Examples</a> — all sample programs with expected output.</li>
+<li><a href="manpage.html">Man page</a> — the same material for the terminal.</li>
+</ul>
+
+        <footer class="page-footer">
+          <a class="edit-link" href="https://github.com/AnuragAmbuj/bhailang/edit/mainline/docs/src/getting-started.md" target="_blank" rel="noopener noreferrer">Edit this page on GitHub ↗</a>
+        </footer>
+      </article>
+      <nav class="page-nav" aria-label="Previous and next pages"><a class="page-nav-link prev" href="installation.html"><span>Previous</span><strong>← Installation</strong></a>
+<a class="page-nav-link next" href="language-reference.html"><span>Next</span><strong>Language reference →</strong></a></nav>
+      <footer class="site-footer">
+        <p>Bhailang is an experimental language and compiler. Documentation is generated from <code>docs/src</code>.</p>
+        <p><a href="https://github.com/AnuragAmbuj/bhailang" target="_blank" rel="noopener noreferrer">Source</a> · <a href="https://github.com/AnuragAmbuj/bhailang/issues" target="_blank" rel="noopener noreferrer">Issues</a> · <a href="manpage.html">Manual</a></p>
+      </footer>
+    </main>
+  </div>
+
+  <script src="assets/app.js"></script>
+</body>
+</html>

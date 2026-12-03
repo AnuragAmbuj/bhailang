@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Memory and arenas · Bhailang docs</title>
+  <meta name="description" content="Why Bhailang uses arenas, how the bump allocator works, and how jagah bhai keeps temporary memory safe.">
+  <link rel="canonical" href="https://anuragambuj.github.io/bhailang/memory-and-arenas.html">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Memory and arenas · Bhailang docs">
+  <meta property="og:description" content="Why Bhailang uses arenas, how the bump allocator works, and how jagah bhai keeps temporary memory safe.">
+  <meta property="og:url" content="https://anuragambuj.github.io/bhailang/memory-and-arenas.html">
+  <meta name="twitter:card" content="summary">
+  <link rel="stylesheet" href="assets/style.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23c2410c'/%3E%3Ctext x='32' y='43' font-family='monospace' font-size='30' font-weight='700' text-anchor='middle' fill='white'%3E%E0%A4%AD%3C/text%3E%3C/svg%3E">
+  <script>(function(){try{var t=localStorage.getItem("bhailang-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}})();</script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="topbar">
+    <button class="icon-button menu-toggle" id="menu-toggle" aria-label="Open navigation" aria-expanded="false" aria-controls="sidebar">
+      <span aria-hidden="true">☰</span>
+    </button>
+    <a class="brand" href="index.html">
+      <span class="brand-mark" aria-hidden="true">भ</span>
+      <span class="brand-text">Bhailang <span class="brand-sub">docs</span></span>
+    </a>
+    <div class="topbar-spacer"></div>
+    <a class="topbar-link" href="https://github.com/AnuragAmbuj/bhailang" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+    <button class="icon-button theme-toggle" id="theme-toggle" aria-label="Toggle color theme">
+      <span class="theme-icon-light" aria-hidden="true">☀</span>
+      <span class="theme-icon-dark" aria-hidden="true">☾</span>
+    </button>
+  </header>
+
+  <div class="shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-inner">
+        <label class="search">
+          <span class="sr-only">Filter pages</span>
+          <input id="nav-filter" type="search" placeholder="Filter pages…" autocomplete="off">
+        </label>
+        <nav class="site-nav" aria-label="Documentation">
+          <div class="nav-group" data-nav-group>
+  <p class="nav-label">Learn</p>
+  <a href="index.html" data-nav-link><span>Home</span></a>
+<a href="concepts.html" data-nav-link><span>Big ideas</span></a>
+<a href="installation.html" data-nav-link><span>Installation</span></a>
+<a href="getting-started.html" data-nav-link><span>Getting started</span></a>
+</div>
+<div class="nav-group" data-nav-group>
+  <p class="nav-label">Reference</p>
+  <a href="language-reference.html" data-nav-link><span>Language reference</span></a>
+<a href="builtins.html" data-nav-link><span>Built-ins</span></a>
+<a href="memory-and-arenas.html" data-nav-link aria-current="page"><span>Memory and arenas</span></a>
+<a href="manpage.html" data-nav-link><span>Man page</span></a>
+</div>
+<div class="nav-group" data-nav-group>
+  <p class="nav-label">Explore</p>
+  <a href="examples.html" data-nav-link><span>Examples</span></a>
+<a href="compiler-internals.html" data-nav-link><span>Compiler internals</span></a>
+<a href="testing-and-troubleshooting.html" data-nav-link><span>Testing &amp; troubleshooting</span></a>
+</div>
+        </nav>
+        <div class="sidebar-footer">
+          <p class="sidebar-meta">Linux x86-64 · pure assembly</p>
+          <p class="sidebar-meta"><a href="manpage.html">bhaic(1)</a> · <a href="https://github.com/AnuragAmbuj/bhailang/releases" target="_blank" rel="noopener noreferrer">Releases</a></p>
+        </div>
+      </div>
+    </aside>
+    <div class="nav-scrim" id="nav-scrim" hidden></div>
+
+    <main class="content" id="main">
+      <article class="prose">
+        <nav class="page-toc" aria-label="On this page">
+  <p class="toc-title">On this page</p>
+  <ul><li class="toc-level-2"><a href="#why-this-memory-model">Why this memory model?</a></li>
+<li class="toc-level-2"><a href="#value-layout">Value layout</a></li>
+<li class="toc-level-3"><a href="#strings">Strings</a></li>
+<li class="toc-level-3"><a href="#buffers">Buffers</a></li>
+<li class="toc-level-3"><a href="#arenas">Arenas</a></li>
+<li class="toc-level-2"><a href="#the-default-arena">The default arena</a></li>
+<li class="toc-level-2"><a href="#allocating-directly-in-an-arena">Allocating directly in an arena</a></li>
+<li class="toc-level-2"><a href="#scoped-regions-jagah-bhai">Scoped regions: jagah bhai</a></li>
+<li class="toc-level-2"><a href="#compile-time-safety-checks">Compile-time safety checks</a></li>
+<li class="toc-level-3"><a href="#use-after-free">Use after free</a></li>
+<li class="toc-level-3"><a href="#region-escape">Region escape</a></li>
+<li class="toc-level-2"><a href="#runtime-bounds-checking">Runtime bounds checking</a></li>
+<li class="toc-level-2"><a href="#lifetime-rules-of-thumb">Lifetime rules of thumb</a></li>
+<li class="toc-level-2"><a href="#limits">Limits</a></li>
+<li class="toc-level-2"><a href="#related-reading">Related reading</a></li></ul>
+</nav>
+        <h1 id="memory-and-arenas">Memory and arenas</h1>
+<p>Bhailang has no garbage collector. Strings and buffers are allocated from
+<strong>arenas</strong>: mmap-backed bump regions that can be reset or freed as a unit. The
+language exposes this model directly, and the compiler adds a few static checks
+to catch the most common lifetime mistakes.</p>
+<blockquote>
+<p><strong>The short version:</strong> think of an arena as a notebook. You write new things
+on the next blank page. When you are done with the whole batch, you either
+tear out all the pages at once (<code>arena_reset</code>) or throw the notebook away
+(<code>arena_free</code>). You cannot tear out just one page in the middle.</p>
+</blockquote>
+<h2 id="why-this-memory-model">Why this memory model?</h2>
+<p>A program creates values all the time. A string for a message, a buffer for a
+file, a temporary name. Someone has to reclaim that memory, or the program will
+keep growing.</p>
+<p>There are four common ways to handle this:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Strategy</th>
+<th>How it works</th>
+<th>Main cost</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Manual</strong></td>
+<td>You call allocate and free yourself</td>
+<td>Easy to leak or double-free</td>
+</tr>
+<tr>
+<td><strong>Garbage collection</strong></td>
+<td>A runtime finds unused objects</td>
+<td>Large runtime, pauses, extra memory</td>
+</tr>
+<tr>
+<td><strong>Reference counting</strong></td>
+<td>Each object counts its references</td>
+<td>Bookkeeping on every assignment</td>
+</tr>
+<tr>
+<td><strong>Arenas</strong></td>
+<td>Allocate from a region; free the region as a whole</td>
+<td>Cannot free one object at a time</td>
+</tr>
+</tbody></table></div>
+<p>Bhailang chooses arenas because they are a good match for a small compiler and
+for programs that create lots of temporary data:</p>
+<ul>
+<li><strong>Allocation is fast.</strong> Most allocations just move a pointer forward.</li>
+<li><strong>Cleanup is fast.</strong> Resetting or freeing an arena does not walk every object.</li>
+<li><strong>Cleanup is predictable.</strong> A <code>jagah bhai</code> block cleans up when it ends, even
+on <code>wapas bhai</code>, <code>bas kar bhai</code>, or <code>agla dekh bhai</code>.</li>
+<li><strong>The runtime stays small.</strong> No tracing collector, no object graph, no
+background threads.</li>
+<li><strong>Ownership is easy to see.</strong> A value belongs to the arena that was current
+when it was created.</li>
+</ul>
+<p>The cost is that lifetimes must be managed in groups. You cannot free one string
+while keeping its neighbours. You must also avoid using a value after its arena
+has been freed. The compiler catches two common forms of that mistake, and
+<code>jagah bhai</code> gives you a safe structured way to use temporary memory.</p>
+<p>See <a href="concepts.html#why-bhailang-uses-arenas">Big ideas, explained simply</a> for the
+beginner-friendly version of this comparison.</p>
+<h2 id="value-layout">Value layout</h2>
+<p>Every runtime value is a 16-byte pair:</p>
+<pre><code class="language-text">+--------+------------------+
+|  tag   |     payload      |
+| 8 bytes|     8 bytes      |
++--------+------------------+
+</code></pre>
+<p>The tag identifies the kind (<code>nalla</code>, integer, boolean, string, buffer, arena,
+sized integer). The payload is either an immediate value or a pointer.</p>
+<h3 id="strings">Strings</h3>
+<p>A string object lives in an arena:</p>
+<pre><code class="language-text">+-----------+------------------+-----+
+| length    | bytes ...        | NUL |
+| 8 bytes   | length bytes     | 1   |
++-----------+------------------+-----+
+^
+payload points here
+</code></pre>
+<p>Strings are immutable in practice: concatenation and <code>buf_to_str</code> allocate a
+new object. Indexing reads a byte; it does not create a one-character string.</p>
+<h3 id="buffers">Buffers</h3>
+<p>A buffer has a fixed header and a separately allocated data block:</p>
+<pre><code class="language-text">header (24 bytes)            data (capacity bytes)
++--------+----------+-------+------------------------+
+| length | capacity | data  | byte 0 | byte 1 | ... |
++--------+----------+-------+------------------------+
+</code></pre>
+<p><code>length</code> is the logical length used by <code>len</code>, <code>buf_to_str</code>, and bounds checks.
+<code>capacity</code> is the allocated size and is at least <code>max(length, 16)</code>. <code>buf_push</code>
+grows the data block (doubling the capacity) when the logical length reaches
+the capacity.</p>
+<h3 id="arenas">Arenas</h3>
+<p>An arena is a linked list of mmap chunks. Each chunk starts with a 32-byte
+header:</p>
+<pre><code class="language-text">+--------+--------+----------+--------+-------------------+
+| base   | used   | capacity | next   | payload ...       |
+| 8      | 8      | 8        | 8      | capacity - 32     |
++--------+--------+----------+--------+-------------------+
+</code></pre>
+<ul>
+<li><code>base</code> is the mmap address (used for <code>munmap</code>).</li>
+<li><code>used</code> starts at 32 and grows as allocations are made.</li>
+<li><code>capacity</code> is the mmap length, rounded up to a page.</li>
+<li><code>next</code> points to the next chunk, or zero.</li>
+</ul>
+<p><code>arena_new(n)</code> creates a chunk of at least 4096 bytes. When an allocation does
+not fit, a new chunk is chained and the bump pointer moves there. Chunks are
+never individually freed; <code>arena_reset</code> rewinds each chunk to <code>used = 32</code>, and
+<code>arena_free</code> unmaps the whole chain.</p>
+<h2 id="the-default-arena">The default arena</h2>
+<p>The first allocation lazily creates a <strong>1 MiB default arena</strong>. All strings,
+buffers, and other heap values allocate from the current arena:</p>
+<pre><code class="language-text">__rt_cur_arena  ──▶ current arena (or 0, meaning &quot;ensure the default&quot;)
+__rt_default_arena ──▶ the fallback 1 MiB arena
+</code></pre>
+<p>If the current arena is <code>nalla</code> / zero, allocation uses the default arena. An
+explicit <code>arena_use</code> changes the current arena for subsequent allocations.</p>
+<h2 id="allocating-directly-in-an-arena">Allocating directly in an arena</h2>
+<pre><code class="language-bhai">hi bhai
+    bhai ye hai a = arena_new(4096);
+
+    bhai ye hai prev = arena_use(a);
+    bhai ye hai s = &quot;allocated in a&quot;;
+    bhai ye hai b = buf_new(32);
+
+    arena_use(prev);             // restore the previous arena
+
+    bhai ye hai raw = arena_alloc(a, 128);  // always in a
+    raw[0] = 65;
+    bol bhai &quot;used:&quot;, arena_used(a);
+
+    arena_reset(a);              // keep the memory, rewind the bump pointer
+    arena_free(a);               // unmap every chunk
+bye bhai
+</code></pre>
+<p>Key points:</p>
+<ul>
+<li><code>arena_use(a)</code> returns the <strong>previous</strong> current arena, so you can restore it.</li>
+<li><code>arena_alloc(a, n)</code> temporarily switches to <code>a</code>, allocates a zero-filled
+buffer of length <code>n</code>, then restores the previous arena.</li>
+<li><code>arena_reset(a)</code> keeps chunks for reuse; it does not unmap them.</li>
+<li><code>arena_free(a)</code> unmaps all chunks. If <code>a</code> was current, the default arena
+becomes current.</li>
+</ul>
+<p><code>arena_used(a)</code> counts payload bytes across all chunks. A brand-new arena
+reports <code>0</code> because its 32-byte header is excluded.</p>
+<h2 id="scoped-regions-jagah-bhai">Scoped regions: <code>jagah bhai</code></h2>
+<p>The <code>jagah bhai</code> statement is the safe, structured way to use an arena:</p>
+<pre><code class="language-bhai">hi bhai
+    kaam bhai greet(name) {
+        jagah bhai {
+            bhai ye hai tmp = &quot;Namaste, &quot; + name + &quot;!&quot;;
+            wapas bhai tmp;
+        }
+    }
+
+    bol bhai greet(&quot;Bhai&quot;);
+bye bhai
+</code></pre>
+<p>Semantics:</p>
+<ol>
+<li>A <strong>64 KiB</strong> arena is created.</li>
+<li>It is made current; allocations inside the block use it.</li>
+<li>On normal exit, the previous arena is restored and the temporary arena is
+freed.</li>
+<li>A value returned with <code>wapas bhai</code> is <strong>promoted</strong> — deep-copied — into the
+caller&#39;s arena before the temporary arena is freed.</li>
+<li><code>bas kar bhai</code> (break) and <code>agla dekh bhai</code> (continue) also restore and free
+any regions opened inside the loop.</li>
+</ol>
+<p>Promotion applies to strings and buffers:</p>
+<ul>
+<li>a string is copied byte-for-byte,</li>
+<li>a buffer&#39;s logical bytes are copied into a new buffer,</li>
+<li>other values (<code>nalla</code>, integers, booleans, sized integers) pass through.</li>
+</ul>
+<h2 id="compile-time-safety-checks">Compile-time safety checks</h2>
+<p>The parser tracks which region each variable belongs to.</p>
+<h3 id="use-after-free">Use after free</h3>
+<p>When <code>arena_free(x)</code> is called with a direct variable name, that variable is
+marked dead. Any later read, assignment, or indexed access is a compile error:</p>
+<pre><code class="language-bhai">hi bhai
+    bhai ye hai a = jagah_banao(4096);
+    jagah_chhodo(a);
+    bol bhai jagah_kitni(a);   // error: use after free
+bye bhai
+</code></pre>
+<pre><code class="language-text">Syntax error on line 4: compile-time memory error: use of variable after its jagah/arena was freed
+</code></pre>
+<p>This check is intentionally simple: it only follows the identifier passed
+directly to <code>arena_free</code>. Aliasing an arena through another variable defeats
+the check, and values allocated <em>inside</em> the arena are not individually
+tracked.</p>
+<h3 id="region-escape">Region escape</h3>
+<p>Assigning an inner region value to an outer variable is rejected when both
+sides are untyped and the assignment is the direct form <code>outer = inner;</code>:</p>
+<pre><code class="language-bhai">hi bhai
+    bhai ye hai outer = &quot;&quot;;
+    jagah bhai {
+        bhai ye hai inner = &quot;hi&quot; + &quot;!&quot;;
+        outer = inner;             // error: inner value cannot escape
+    }
+bye bhai
+</code></pre>
+<pre><code class="language-text">Syntax error on line 5: compile-time memory error: inner &#39;jagah bhai&#39; value cannot escape to outer variable
+</code></pre>
+<p>Use <code>wapas bhai</code> to promote a value out of a region instead of assigning it
+across the boundary.</p>
+<h2 id="runtime-bounds-checking">Runtime bounds checking</h2>
+<p>Indexing a string or buffer checks <code>0 &lt;= index &lt; length</code> and aborts with:</p>
+<pre><code class="language-text">Runtime error: index out of bounds
+</code></pre>
+<p>This applies to both reads and writes. It does not protect you from using a
+freed arena, accessing a stale buffer pointer, or passing a bad pointer to a
+raw syscall.</p>
+<h2 id="lifetime-rules-of-thumb">Lifetime rules of thumb</h2>
+<ol>
+<li>Prefer <code>jagah bhai</code> for temporary strings and buffers.</li>
+<li>Return values from a region with <code>wapas bhai</code>; do not stash them in outer
+variables.</li>
+<li>Restore <code>arena_use</code> promptly; the current arena is global state.</li>
+<li>After <code>arena_free(a)</code>, treat every value allocated in <code>a</code> as invalid, even
+if it is referenced by another name.</li>
+<li>Use <code>arena_reset(a)</code> when you want to reuse the memory for another phase of
+work; use <code>arena_free(a)</code> when you are done with it.</li>
+<li>Do not free the default arena unless you intend to reset all ambient
+allocations.</li>
+<li>Raw <code>syscall</code> calls can write anywhere; they are outside the safety model.</li>
+</ol>
+<h2 id="limits">Limits</h2>
+<ul>
+<li>At most 64 nested <code>jagah bhai</code> regions.</li>
+<li>At most 64 nested loops (which also bounds region cleanup nesting).</li>
+<li>Arena sizes are <code>size_t</code> values; the chunk size is rounded up to a page.</li>
+<li>The default arena starts at 1 MiB and grows by chaining chunks.</li>
+<li>There is no per-object free and no reference counting.</li>
+</ul>
+<h2 id="related-reading">Related reading</h2>
+<ul>
+<li><a href="builtins.html#arenas">Built-ins: arenas</a></li>
+<li><a href="language-reference.html#scoped-arenas">Language reference: scoped arenas</a></li>
+<li><a href="compiler-internals.html#runtime-values">Compiler internals: value representation</a></li>
+</ul>
+
+        <footer class="page-footer">
+          <a class="edit-link" href="https://github.com/AnuragAmbuj/bhailang/edit/mainline/docs/src/memory-and-arenas.md" target="_blank" rel="noopener noreferrer">Edit this page on GitHub ↗</a>
+        </footer>
+      </article>
+      <nav class="page-nav" aria-label="Previous and next pages"><a class="page-nav-link prev" href="builtins.html"><span>Previous</span><strong>← Built-ins</strong></a>
+<a class="page-nav-link next" href="examples.html"><span>Next</span><strong>Examples →</strong></a></nav>
+      <footer class="site-footer">
+        <p>Bhailang is an experimental language and compiler. Documentation is generated from <code>docs/src</code>.</p>
+        <p><a href="https://github.com/AnuragAmbuj/bhailang" target="_blank" rel="noopener noreferrer">Source</a> · <a href="https://github.com/AnuragAmbuj/bhailang/issues" target="_blank" rel="noopener noreferrer">Issues</a> · <a href="manpage.html">Manual</a></p>
+      </footer>
+    </main>
+  </div>
+
+  <script src="assets/app.js"></script>
+</body>
+</html>

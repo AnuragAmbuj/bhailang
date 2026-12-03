@@ -1,0 +1,667 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Built-ins · Bhailang docs</title>
+  <meta name="description" content="Every Bhailang built-in and Hinglish alias, including buffers, files, networking, arenas, and raw syscalls.">
+  <link rel="canonical" href="https://anuragambuj.github.io/bhailang/builtins.html">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Built-ins · Bhailang docs">
+  <meta property="og:description" content="Every Bhailang built-in and Hinglish alias, including buffers, files, networking, arenas, and raw syscalls.">
+  <meta property="og:url" content="https://anuragambuj.github.io/bhailang/builtins.html">
+  <meta name="twitter:card" content="summary">
+  <link rel="stylesheet" href="assets/style.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23c2410c'/%3E%3Ctext x='32' y='43' font-family='monospace' font-size='30' font-weight='700' text-anchor='middle' fill='white'%3E%E0%A4%AD%3C/text%3E%3C/svg%3E">
+  <script>(function(){try{var t=localStorage.getItem("bhailang-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}})();</script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="topbar">
+    <button class="icon-button menu-toggle" id="menu-toggle" aria-label="Open navigation" aria-expanded="false" aria-controls="sidebar">
+      <span aria-hidden="true">☰</span>
+    </button>
+    <a class="brand" href="index.html">
+      <span class="brand-mark" aria-hidden="true">भ</span>
+      <span class="brand-text">Bhailang <span class="brand-sub">docs</span></span>
+    </a>
+    <div class="topbar-spacer"></div>
+    <a class="topbar-link" href="https://github.com/AnuragAmbuj/bhailang" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+    <button class="icon-button theme-toggle" id="theme-toggle" aria-label="Toggle color theme">
+      <span class="theme-icon-light" aria-hidden="true">☀</span>
+      <span class="theme-icon-dark" aria-hidden="true">☾</span>
+    </button>
+  </header>
+
+  <div class="shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-inner">
+        <label class="search">
+          <span class="sr-only">Filter pages</span>
+          <input id="nav-filter" type="search" placeholder="Filter pages…" autocomplete="off">
+        </label>
+        <nav class="site-nav" aria-label="Documentation">
+          <div class="nav-group" data-nav-group>
+  <p class="nav-label">Learn</p>
+  <a href="index.html" data-nav-link><span>Home</span></a>
+<a href="concepts.html" data-nav-link><span>Big ideas</span></a>
+<a href="installation.html" data-nav-link><span>Installation</span></a>
+<a href="getting-started.html" data-nav-link><span>Getting started</span></a>
+</div>
+<div class="nav-group" data-nav-group>
+  <p class="nav-label">Reference</p>
+  <a href="language-reference.html" data-nav-link><span>Language reference</span></a>
+<a href="builtins.html" data-nav-link aria-current="page"><span>Built-ins</span></a>
+<a href="memory-and-arenas.html" data-nav-link><span>Memory and arenas</span></a>
+<a href="manpage.html" data-nav-link><span>Man page</span></a>
+</div>
+<div class="nav-group" data-nav-group>
+  <p class="nav-label">Explore</p>
+  <a href="examples.html" data-nav-link><span>Examples</span></a>
+<a href="compiler-internals.html" data-nav-link><span>Compiler internals</span></a>
+<a href="testing-and-troubleshooting.html" data-nav-link><span>Testing &amp; troubleshooting</span></a>
+</div>
+        </nav>
+        <div class="sidebar-footer">
+          <p class="sidebar-meta">Linux x86-64 · pure assembly</p>
+          <p class="sidebar-meta"><a href="manpage.html">bhaic(1)</a> · <a href="https://github.com/AnuragAmbuj/bhailang/releases" target="_blank" rel="noopener noreferrer">Releases</a></p>
+        </div>
+      </div>
+    </aside>
+    <div class="nav-scrim" id="nav-scrim" hidden></div>
+
+    <main class="content" id="main">
+      <article class="prose">
+        <nav class="page-toc" aria-label="On this page">
+  <p class="toc-title">On this page</p>
+  <ul><li class="toc-level-2"><a href="#core">Core</a></li>
+<li class="toc-level-3"><a href="#len--lambai">len / lambai</a></li>
+<li class="toc-level-3"><a href="#argc--ginti_arg">argc / ginti_arg</a></li>
+<li class="toc-level-3"><a href="#argv--arg_dikhao">argv / arg_dikhao</a></li>
+<li class="toc-level-3"><a href="#syscall--hukum">syscall / hukum</a></li>
+<li class="toc-level-3"><a href="#exit_bhai--niklo_bhai">exit_bhai / niklo_bhai</a></li>
+<li class="toc-level-2"><a href="#buffers">Buffers</a></li>
+<li class="toc-level-2"><a href="#files">Files</a></li>
+<li class="toc-level-2"><a href="#networking">Networking</a></li>
+<li class="toc-level-2"><a href="#arenas">Arenas</a></li>
+<li class="toc-level-2"><a href="#casts">Casts</a></li>
+<li class="toc-level-2"><a href="#aliases-at-a-glance">Aliases at a glance</a></li></ul>
+</nav>
+        <h1 id="built-ins">Built-ins</h1>
+<blockquote>
+<p><strong>New here?</strong> A built-in is a function that already exists in the language, so
+you can call it without writing it yourself. Start with
+<a href="getting-started.html">Getting started</a> if the examples below look unfamiliar.</p>
+</blockquote>
+<p>Bhailang ships with a small set of built-in functions. Every one has an English
+name and a Hinglish alias; both spellings compile to the same runtime call.
+Built-ins are ordinary calls in expression position, for example
+<code>len(name)</code> or <code>lambai(name)</code>.</p>
+<pre><code class="language-bhai">hi bhai
+    bhai ye hai b = dabba_banao(4);
+    dabba_daalo(b, 79);
+    dabba_daalo(b, 75);
+    bol bhai dabba_se_shabd(b);   // OK
+bye bhai
+</code></pre>
+<p>Arguments are evaluated left to right and passed by value. Wrong argument
+counts are compile-time errors. Type errors are detected at runtime and
+terminate the program with <code>Runtime error: invalid operand types</code>.</p>
+<h2 id="core">Core</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>English</th>
+<th>Hinglish</th>
+<th>Arguments</th>
+<th>Returns</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>len(x)</code></td>
+<td><code>lambai(x)</code></td>
+<td>string or buffer</td>
+<td>integer length in bytes</td>
+</tr>
+<tr>
+<td><code>argc()</code></td>
+<td><code>ginti_arg()</code></td>
+<td>none</td>
+<td>argument count, including program name</td>
+</tr>
+<tr>
+<td><code>argv(i)</code></td>
+<td><code>arg_dikhao(i)</code></td>
+<td>integer index</td>
+<td>string, or <code>nalla</code> if out of range</td>
+</tr>
+<tr>
+<td><code>syscall(n, ...)</code></td>
+<td><code>hukum(n, ...)</code></td>
+<td>number plus up to six arguments</td>
+<td>raw syscall result</td>
+</tr>
+<tr>
+<td><code>exit_bhai(status)</code></td>
+<td><code>niklo_bhai(status)</code></td>
+<td>integer status</td>
+<td>never returns</td>
+</tr>
+</tbody></table></div>
+<h3 id="len--lambai"><code>len</code> / <code>lambai</code></h3>
+<p>Returns the number of bytes in a string or the logical length of a buffer.
+Using any other type is a runtime type error. The length does not include a
+terminating NUL byte.</p>
+<pre><code class="language-bhai">bol bhai len(&quot;BHAI&quot;);        // 4
+bol bhai lambai(&quot;नमस्ते&quot;);    // 18 bytes in UTF-8
+</code></pre>
+<h3 id="argc--ginti_arg"><code>argc</code> / <code>ginti_arg</code></h3>
+<p>Returns the number of command-line arguments, including the program name.
+<code>argc()</code> is at least 1 for a normally launched program.</p>
+<h3 id="argv--arg_dikhao"><code>argv</code> / <code>arg_dikhao</code></h3>
+<p>Returns argument <code>i</code> as a newly allocated string. <code>argv(0)</code> is the program
+name. An index below 0 or at/above <code>argc()</code> returns <code>nalla</code>.</p>
+<pre><code class="language-bhai">hi bhai
+    bhai ye hai i = 1;
+    jab tak bhai (i &lt; argc()) {
+        bol bhai argv(i);
+        i += 1;
+    }
+bye bhai
+</code></pre>
+<h3 id="syscall--hukum"><code>syscall</code> / <code>hukum</code></h3>
+<p>Invokes the Linux x86-64 <code>syscall</code> instruction directly. The first argument is
+the syscall number; subsequent arguments are placed in the Linux argument
+registers in order, up to six:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Bhailang argument</th>
+<th>Register</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1st after the number</td>
+<td><code>rdi</code></td>
+</tr>
+<tr>
+<td>2nd</td>
+<td><code>rsi</code></td>
+</tr>
+<tr>
+<td>3rd</td>
+<td><code>rdx</code></td>
+</tr>
+<tr>
+<td>4th</td>
+<td><code>r10</code></td>
+</tr>
+<tr>
+<td>5th</td>
+<td><code>r8</code></td>
+</tr>
+<tr>
+<td>6th</td>
+<td><code>r9</code></td>
+</tr>
+</tbody></table></div>
+<p>Strings are passed as a pointer to their first byte, and buffers as a pointer
+to their data. Integers and booleans are passed as their 64-bit payload. The
+return value is an integer containing the raw kernel result (a negative errno
+on failure).</p>
+<pre><code class="language-bhai">hi bhai
+    bhai ye hai pid = syscall(39);      // getpid
+    bol bhai &quot;pid:&quot;, pid;
+
+    bhai ye hai path = &quot;/tmp/bhai-demo.txt&quot;;
+    syscall(87, path);                  // unlink, ignore result
+bye bhai
+</code></pre>
+<p>Raw syscalls bypass all safety checks. You are responsible for argument types,
+pointers, and lengths.</p>
+<h3 id="exit_bhai--niklo_bhai"><code>exit_bhai</code> / <code>niklo_bhai</code></h3>
+<p>Terminates immediately with the given integer status. No deferred cleanup runs;
+arenas are reclaimed by the kernel when the process exits.</p>
+<pre><code class="language-bhai">agar bhai (argc() &lt; 2) {
+    bol bhai &quot;usage: program &lt;name&gt;&quot;;
+    exit_bhai(2);
+}
+</code></pre>
+<h2 id="buffers">Buffers</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>English</th>
+<th>Hinglish</th>
+<th>Arguments</th>
+<th>Returns</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>buf_new(n)</code></td>
+<td><code>dabba_banao(n)</code></td>
+<td>integer size</td>
+<td>zero-filled buffer of length <code>n</code></td>
+</tr>
+<tr>
+<td><code>buf_push(b, byte)</code></td>
+<td><code>dabba_daalo(b, byte)</code></td>
+<td>buffer, integer</td>
+<td>new length</td>
+</tr>
+<tr>
+<td><code>buf_to_str(b)</code></td>
+<td><code>dabba_se_shabd(b)</code></td>
+<td>buffer</td>
+<td>new string copy</td>
+</tr>
+</tbody></table></div>
+<p><code>buf_new(n)</code> allocates a buffer with <strong>logical length <code>n</code></strong> and capacity
+<code>max(n, 16)</code>. The bytes start at zero. Negative sizes are treated as zero.</p>
+<p><code>buf_push</code> appends one byte (the low 8 bits of the integer), growing the
+capacity if needed, and returns the new logical length.</p>
+<p><code>buf_to_str</code> copies exactly the logical length bytes into a new string. Extra
+capacity is not included.</p>
+<p>Buffers support indexing for reads and writes:</p>
+<pre><code class="language-bhai">bhai ye hai b = buf_new(3);   // length 3: [0, 0, 0]
+b[0] = 65;
+b[1] = 66;
+b[2] = 67;
+bol bhai buf_to_str(b);       // ABC
+bol bhai len(b);              // 3
+</code></pre>
+<p>Indexing is bounds checked against the logical length. Assigning to
+<code>buffer[i]</code> truncates the value to its low byte.</p>
+<h2 id="files">Files</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>English</th>
+<th>Hinglish</th>
+<th>Arguments</th>
+<th>Returns</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>file_open(path, flags, mode)</code></td>
+<td><code>panna_kholo(path, flags, mode)</code></td>
+<td>string, integer, integer</td>
+<td>file descriptor or negative errno</td>
+</tr>
+<tr>
+<td><code>file_read(fd, buffer, count)</code></td>
+<td><code>panna_padho(fd, buffer, count)</code></td>
+<td>integer, buffer, integer</td>
+<td>bytes read or negative errno</td>
+</tr>
+<tr>
+<td><code>file_write(fd, data, count)</code></td>
+<td><code>panna_likho(fd, data, count)</code></td>
+<td>integer, string/buffer, integer</td>
+<td>bytes written or negative errno</td>
+</tr>
+<tr>
+<td><code>file_close(fd)</code></td>
+<td><code>panna_band(fd)</code></td>
+<td>integer</td>
+<td><code>0</code> or negative errno</td>
+</tr>
+<tr>
+<td><code>file_read_all(path)</code></td>
+<td><code>pura_padho(path)</code></td>
+<td>string</td>
+<td>string, or <code>nalla</code> on open failure</td>
+</tr>
+<tr>
+<td><code>file_write_all(path, data)</code></td>
+<td><code>pura_likho(path, data)</code></td>
+<td>string, string/buffer</td>
+<td>bytes written or negative errno</td>
+</tr>
+</tbody></table></div>
+<p><code>file_open</code> passes <code>path</code>, <code>flags</code>, and <code>mode</code> straight to the Linux <code>open</code>
+syscall. Common flag values are:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Flag</th>
+<th align="right">Value</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>O_RDONLY</code></td>
+<td align="right">0</td>
+</tr>
+<tr>
+<td><code>O_WRONLY</code></td>
+<td align="right">1</td>
+</tr>
+<tr>
+<td><code>O_RDWR</code></td>
+<td align="right">2</td>
+</tr>
+<tr>
+<td><code>O_CREAT</code></td>
+<td align="right">64</td>
+</tr>
+<tr>
+<td><code>O_TRUNC</code></td>
+<td align="right">512</td>
+</tr>
+<tr>
+<td><code>O_APPEND</code></td>
+<td align="right">1024</td>
+</tr>
+</tbody></table></div>
+<p>For example, <code>O_WRONLY | O_CREAT | O_TRUNC</code> is <code>577</code>.</p>
+<p><code>file_read</code> writes up to <code>count</code> bytes into the <strong>existing storage</strong> of a
+buffer (starting at offset 0) and returns the number of bytes read. It does
+<strong>not</strong> change the buffer&#39;s logical length. Create the buffer with the target
+size, or inspect the returned count and index the bytes directly.</p>
+<p><code>file_write</code> writes exactly <code>count</code> bytes from the start of a string or buffer.
+It does not append a NUL byte.</p>
+<p><code>file_read_all</code> opens the file read-only, reads until EOF in 4 KiB chunks, and
+returns the contents as a string. If the file cannot be opened it returns
+<code>nalla</code>; read errors also end the read early.</p>
+<p><code>file_write_all</code> opens with <code>O_WRONLY | O_CREAT | O_TRUNC</code> and mode <code>0644</code>,
+writes the whole value, and closes the descriptor. It returns the byte count.</p>
+<pre><code class="language-bhai">hi bhai
+    bhai ye hai path = &quot;/tmp/hello.txt&quot;;
+    file_write_all(path, &quot;hello\n&quot;);
+    bol bhai file_read_all(path);
+
+    bhai ye hai fd = file_open(path, 0, 0);
+    bhai ye hai b = buf_new(16);
+    bhai ye hai n = file_read(fd, b, 16);
+    bol bhai &quot;read:&quot;, n, &quot;first:&quot;, b[0];
+    file_close(fd);
+    syscall(87, path);
+bye bhai
+</code></pre>
+<h2 id="networking">Networking</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>English</th>
+<th>Hinglish</th>
+<th>Arguments</th>
+<th>Returns</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>net_socket(domain, type, protocol)</code></td>
+<td><code>jaal_socket(...)</code></td>
+<td>integers</td>
+<td>socket fd or negative errno</td>
+</tr>
+<tr>
+<td><code>net_bind(socket, host, port)</code></td>
+<td><code>jaal_bandho(socket, host, port)</code></td>
+<td>fd, IPv4 string, integer</td>
+<td><code>0</code> or negative errno</td>
+</tr>
+<tr>
+<td><code>net_listen(socket, backlog)</code></td>
+<td><code>jaal_suno(socket, backlog)</code></td>
+<td>fd, integer</td>
+<td><code>0</code> or negative errno</td>
+</tr>
+<tr>
+<td><code>net_accept(socket)</code></td>
+<td><code>jaal_pakdo(socket)</code></td>
+<td>fd</td>
+<td>new fd or negative errno</td>
+</tr>
+<tr>
+<td><code>net_connect(socket, host, port)</code></td>
+<td><code>jaal_jodo(socket, host, port)</code></td>
+<td>fd, IPv4 string, integer</td>
+<td><code>0</code> or negative errno</td>
+</tr>
+<tr>
+<td><code>net_send(socket, data, count)</code></td>
+<td><code>jaal_bhejo(socket, data, count)</code></td>
+<td>fd, string/buffer, integer</td>
+<td>bytes sent or negative errno</td>
+</tr>
+<tr>
+<td><code>net_recv(socket, buffer, count)</code></td>
+<td><code>jaal_lo(socket, buffer, count)</code></td>
+<td>fd, buffer, integer</td>
+<td>bytes received or negative errno</td>
+</tr>
+</tbody></table></div>
+<p><code>net_socket</code>, <code>net_bind</code>, <code>net_listen</code>, <code>net_accept</code>, <code>net_connect</code>,
+<code>net_send</code>, and <code>net_recv</code> wrap the corresponding Linux syscalls. Domains,
+types, and protocols are the raw Linux values: for example
+<code>AF_INET = 2</code>, <code>SOCK_STREAM = 1</code>, and protocol <code>0</code>.</p>
+<p><code>net_bind</code> and <code>net_connect</code> accept dotted-decimal IPv4 strings such as
+<code>&quot;127.0.0.1&quot;</code>. Ports are host-order integers.</p>
+<p><code>net_recv</code> writes into the buffer&#39;s existing storage at offset 0 and returns
+the byte count; like <code>file_read</code>, it does not change the buffer&#39;s logical
+length. A buffer created with <code>buf_new(n)</code> already has length <code>n</code>, so the
+received bytes are visible by indexing.</p>
+<p>For TCP:</p>
+<pre><code class="language-bhai">bhai ye hai srv = net_socket(2, 1, 0);       // AF_INET, SOCK_STREAM
+bhai ye hai rc = net_bind(srv, &quot;127.0.0.1&quot;, 19876);
+net_listen(srv, 4);
+bhai ye hai client = net_accept(srv);
+bhai ye hai buf = buf_new(64);
+bhai ye hai n = net_recv(client, buf, 64);
+</code></pre>
+<p><code>examples/09_tcp_server.bhai</code> contains a complete loopback client/server
+example using <code>fork</code>.</p>
+<p>For an <code>AF_UNIX</code> socketpair, use the raw <code>syscall</code> built-in and read the two
+descriptors out of the returned buffer. See
+<code>examples/08_network.bhai</code>.</p>
+<h2 id="arenas">Arenas</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>English</th>
+<th>Hinglish</th>
+<th>Arguments</th>
+<th>Returns</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>arena_new(bytes)</code></td>
+<td><code>jagah_banao(bytes)</code></td>
+<td>integer</td>
+<td>arena</td>
+</tr>
+<tr>
+<td><code>arena_use(arena)</code></td>
+<td><code>jagah_chun(arena)</code></td>
+<td>arena or <code>nalla</code></td>
+<td>previous current arena</td>
+</tr>
+<tr>
+<td><code>arena_alloc(arena, bytes)</code></td>
+<td><code>jagah_me_banao(arena, bytes)</code></td>
+<td>arena, integer</td>
+<td>zero-filled buffer of length <code>bytes</code></td>
+</tr>
+<tr>
+<td><code>arena_used(arena)</code></td>
+<td><code>jagah_kitni(arena)</code></td>
+<td>arena</td>
+<td>bytes allocated</td>
+</tr>
+<tr>
+<td><code>arena_reset(arena)</code></td>
+<td><code>jagah_saaf(arena)</code></td>
+<td>arena</td>
+<td><code>nalla</code></td>
+</tr>
+<tr>
+<td><code>arena_free(arena)</code></td>
+<td><code>jagah_chhodo(arena)</code></td>
+<td>arena</td>
+<td><code>nalla</code></td>
+</tr>
+</tbody></table></div>
+<p><code>arena_new(n)</code> creates an mmap-backed region of at least 4096 bytes. The region
+grows by chaining additional mmap chunks when needed.</p>
+<p><code>arena_use(a)</code> makes <code>a</code> the current allocation arena and returns the previous
+one. Passing <code>nalla</code> switches back to the default arena.</p>
+<p><code>arena_alloc(a, n)</code> allocates a zero-filled buffer of length <code>n</code> inside <code>a</code>.
+It temporarily switches the current arena, so the allocation is not placed in
+whatever arena happened to be active before the call.</p>
+<p><code>arena_used(a)</code> returns the number of payload bytes allocated across all chunks
+(excluding chunk headers).</p>
+<p><code>arena_reset(a)</code> resets every chunk in O(1) per chunk and keeps the memory for
+reuse. <code>arena_free(a)</code> unmaps all chunks. If <code>a</code> was the current arena, the
+default arena becomes current again.</p>
+<p>See <a href="memory-and-arenas.html">Memory and arenas</a> for the complete model.</p>
+<h2 id="casts">Casts</h2>
+<p>The sized-type names are casts, not ordinary functions:</p>
+<pre><code class="language-bhai">i8(expr)    ank8(expr)
+i16(expr)   ank16(expr)
+i32(expr)   ank32(expr)
+i64(expr)   ank64(expr)
+ank(expr)   // i64
+</code></pre>
+<p>Casts reinterpret the low bits and sign-extend to 64 bits:</p>
+<pre><code class="language-bhai">bol bhai i8(255);     // -1
+bol bhai i16(65535);  // -1
+bol bhai i32(4294967295); // -1
+bol bhai ank8(127);   // 127
+</code></pre>
+<p>A cast does not modify the expression it is applied to; it produces a new
+value of the requested tag. Storing into a typed variable performs the same
+cast automatically.</p>
+<h2 id="aliases-at-a-glance">Aliases at a glance</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>English</th>
+<th>Hinglish</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>len</code></td>
+<td><code>lambai</code></td>
+</tr>
+<tr>
+<td><code>argc</code></td>
+<td><code>ginti_arg</code></td>
+</tr>
+<tr>
+<td><code>argv</code></td>
+<td><code>arg_dikhao</code></td>
+</tr>
+<tr>
+<td><code>buf_new</code></td>
+<td><code>dabba_banao</code></td>
+</tr>
+<tr>
+<td><code>buf_push</code></td>
+<td><code>dabba_daalo</code></td>
+</tr>
+<tr>
+<td><code>buf_to_str</code></td>
+<td><code>dabba_se_shabd</code></td>
+</tr>
+<tr>
+<td><code>file_open</code></td>
+<td><code>panna_kholo</code></td>
+</tr>
+<tr>
+<td><code>file_read</code></td>
+<td><code>panna_padho</code></td>
+</tr>
+<tr>
+<td><code>file_write</code></td>
+<td><code>panna_likho</code></td>
+</tr>
+<tr>
+<td><code>file_close</code></td>
+<td><code>panna_band</code></td>
+</tr>
+<tr>
+<td><code>file_read_all</code></td>
+<td><code>pura_padho</code></td>
+</tr>
+<tr>
+<td><code>file_write_all</code></td>
+<td><code>pura_likho</code></td>
+</tr>
+<tr>
+<td><code>net_socket</code></td>
+<td><code>jaal_socket</code></td>
+</tr>
+<tr>
+<td><code>net_bind</code></td>
+<td><code>jaal_bandho</code></td>
+</tr>
+<tr>
+<td><code>net_listen</code></td>
+<td><code>jaal_suno</code></td>
+</tr>
+<tr>
+<td><code>net_accept</code></td>
+<td><code>jaal_pakdo</code></td>
+</tr>
+<tr>
+<td><code>net_connect</code></td>
+<td><code>jaal_jodo</code></td>
+</tr>
+<tr>
+<td><code>net_send</code></td>
+<td><code>jaal_bhejo</code></td>
+</tr>
+<tr>
+<td><code>net_recv</code></td>
+<td><code>jaal_lo</code></td>
+</tr>
+<tr>
+<td><code>arena_new</code></td>
+<td><code>jagah_banao</code></td>
+</tr>
+<tr>
+<td><code>arena_use</code></td>
+<td><code>jagah_chun</code></td>
+</tr>
+<tr>
+<td><code>arena_alloc</code></td>
+<td><code>jagah_me_banao</code></td>
+</tr>
+<tr>
+<td><code>arena_used</code></td>
+<td><code>jagah_kitni</code></td>
+</tr>
+<tr>
+<td><code>arena_reset</code></td>
+<td><code>jagah_saaf</code></td>
+</tr>
+<tr>
+<td><code>arena_free</code></td>
+<td><code>jagah_chhodo</code></td>
+</tr>
+<tr>
+<td><code>syscall</code></td>
+<td><code>hukum</code></td>
+</tr>
+<tr>
+<td><code>exit_bhai</code></td>
+<td><code>niklo_bhai</code></td>
+</tr>
+</tbody></table></div>
+
+        <footer class="page-footer">
+          <a class="edit-link" href="https://github.com/AnuragAmbuj/bhailang/edit/mainline/docs/src/builtins.md" target="_blank" rel="noopener noreferrer">Edit this page on GitHub ↗</a>
+        </footer>
+      </article>
+      <nav class="page-nav" aria-label="Previous and next pages"><a class="page-nav-link prev" href="language-reference.html"><span>Previous</span><strong>← Language reference</strong></a>
+<a class="page-nav-link next" href="memory-and-arenas.html"><span>Next</span><strong>Memory and arenas →</strong></a></nav>
+      <footer class="site-footer">
+        <p>Bhailang is an experimental language and compiler. Documentation is generated from <code>docs/src</code>.</p>
+        <p><a href="https://github.com/AnuragAmbuj/bhailang" target="_blank" rel="noopener noreferrer">Source</a> · <a href="https://github.com/AnuragAmbuj/bhailang/issues" target="_blank" rel="noopener noreferrer">Issues</a> · <a href="manpage.html">Manual</a></p>
+      </footer>
+    </main>
+  </div>
+
+  <script src="assets/app.js"></script>
+</body>
+</html>

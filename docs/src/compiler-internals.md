@@ -1,5 +1,9 @@
 # Compiler internals
 
+> **New here?** Read [Big ideas, explained simply](concepts.html) first for the
+> lexer → parser → codegen pipeline in plain language. This page is the detailed
+> version for people who want to change the compiler.
+
 `bhaic` is a single-pass, assembly-emitting compiler written in Intel-syntax
 x86-64 assembly. It does not generate machine code directly: it produces
 GNU-assembler source, appends a runtime support blob, and invokes the system
