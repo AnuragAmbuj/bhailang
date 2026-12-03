@@ -1,0 +1,205 @@
+(*
+ * Bhailang — canonical grammar
+ *
+ * This file is the single source of truth for the syntax accepted by bhaic.
+ * It is embedded verbatim in docs/src/grammar.md by scripts/build-docs.mjs.
+ *
+ * Notation: ISO/IEC 14977 EBNF.
+ *   =     definition
+ *   ;     end of rule
+ *   ,     concatenation
+ *   |     alternation
+ *   [ ]   optional
+ *   { }   repetition (zero or more)
+ *   ( )   grouping
+ *   "..." terminal string
+ *   (* *) comment
+ *
+ * Terminals that look like words are case-sensitive. Multi-word keywords such
+ * as "hi bhai" are single tokens produced by the lexer; they may be separated
+ * by spaces, tabs, or line breaks, but not by comments.
+ *)
+
+(* ------------------------------------------------------------------ *)
+(* Lexical structure                                                   *)
+(* ------------------------------------------------------------------ *)
+
+program         = "hi bhai" , { top_level } , "bye bhai" , end_of_input ;
+
+end_of_input    = (* end of source *) ;
+
+top_level       = function | statement ;
+
+(* Whitespace and comments may appear between any two tokens; the lexer
+ * discards both. They are shown as separate rules for clarity. *)
+whitespace      = white_space_char , { white_space_char } ;
+white_space_char = " " | "\t" | "\r" | "\n" ;
+
+line_comment    = "//" , { any_char - "\n" } ;
+block_comment   = "/*" , { any_char } , "*/" ;
+                  (* block comments do not nest *)
+
+identifier      = identifier_start , { identifier_part } ;
+identifier_start = letter | "_" ;
+identifier_part = letter | digit | "_" ;
+letter          = "A" | "B" | "C" | "D" | "E" | "F" | "G" | "H" | "I"
+                | "J" | "K" | "L" | "M" | "N" | "O" | "P" | "Q" | "R"
+                | "S" | "T" | "U" | "V" | "W" | "X" | "Y" | "Z"
+                | "a" | "b" | "c" | "d" | "e" | "f" | "g" | "h" | "i"
+                | "j" | "k" | "l" | "m" | "n" | "o" | "p" | "q" | "r"
+                | "s" | "t" | "u" | "v" | "w" | "x" | "y" | "z" ;
+digit           = "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" ;
+hex_digit       = digit | "a" | "b" | "c" | "d" | "e" | "f"
+                | "A" | "B" | "C" | "D" | "E" | "F" ;
+
+(* Numeric literals *)
+integer_literal = decimal_integer | hexadecimal_integer ;
+decimal_integer = digit , { digit } ;
+hexadecimal_integer = "0" , ( "x" | "X" ) , hex_digit , { hex_digit } ;
+
+(* A literal containing "." or an exponent is f64.
+ * A bare integer literal is an ordinary 64-bit integer. *)
+float_literal   = decimal_fraction , [ exponent ]
+                | "." , digit , { digit } , [ exponent ]
+                | decimal_integer , exponent ;
+decimal_fraction = decimal_integer , "." , [ digit , { digit } ] ;
+exponent        = ( "e" | "E" ) , [ "+" | "-" ] , digit , { digit } ;
+
+(* String literals are byte strings. The lexer records the raw contents and
+ * the runtime expands the escapes when the string is used. *)
+string_literal  = double_quoted | single_quoted ;
+double_quoted   = '"' , { double_char } , '"' ;
+single_quoted   = "'" , { single_char } , "'" ;
+double_char     = escape_sequence | any_char - ( '"' | "\" | "\n" ) ;
+single_char     = escape_sequence | any_char - ( "'" | "\" | "\n" ) ;
+escape_sequence = "\" , ( "n" | "t" | "r" | "0" | "\" | '"' | "'" | any_char ) ;
+                  (* any other escaped character is taken literally *)
+
+(* Reserved type spelling. This release rejects it at compile time. *)
+reserved_type   = "f32" ;
+
+(* ------------------------------------------------------------------ *)
+(* Keywords                                                            *)
+(* ------------------------------------------------------------------ *)
+
+(* Single-word keywords *)
+kw_sahi         = "sahi" ;
+kw_galat        = "galat" ;
+kw_nalla        = "nalla" ;
+kw_i8           = "i8" ;
+kw_i16          = "i16" ;
+kw_i32          = "i32" ;
+kw_i64          = "i64" ;
+kw_ank          = "ank" ;
+kw_ank8         = "ank8" ;
+kw_ank16        = "ank16" ;
+kw_ank32        = "ank32" ;
+kw_ank64        = "ank64" ;
+kw_f64          = "f64" ;
+
+(* Multi-word keywords, each lexed as one token. Whitespace may include
+ * line breaks. *)
+kw_hi_bhai       = "hi bhai" ;
+kw_bye_bhai      = "bye bhai" ;
+kw_bhai_ye_hai   = "bhai ye hai" ;
+kw_bol_bhai      = "bol bhai" ;
+kw_agar_bhai     = "agar bhai" ;
+kw_nahi_to_bhai  = "nahi to bhai" ;
+kw_warna_bhai    = "warna bhai" ;
+kw_jab_tak_bhai  = "jab tak bhai" ;
+kw_bas_kar_bhai  = "bas kar bhai" ;
+kw_agla_dekh_bhai = "agla dekh bhai" ;
+kw_kaam_bhai     = "kaam bhai" ;
+kw_wapas_bhai    = "wapas bhai" ;
+kw_jagah_bhai    = "jagah bhai" ;
+
+(* ------------------------------------------------------------------ *)
+(* Types                                                               *)
+(* ------------------------------------------------------------------ *)
+
+type            = sized_type | float_type ;
+sized_type      = "i8" | "i16" | "i32" | "i64"
+                | "ank8" | "ank16" | "ank32" | "ank64" | "ank" ;
+float_type      = "f64" ;
+                  (* "f32" is reserved and rejected until a later release *)
+
+(* ------------------------------------------------------------------ *)
+(* Statements                                                          *)
+(* ------------------------------------------------------------------ *)
+
+statement       = var_decl
+                | print_stmt
+                | if_stmt
+                | while_stmt
+                | break_stmt
+                | continue_stmt
+                | return_stmt
+                | block
+                | jagah_block
+                | assignment
+                | expression_stmt
+                | empty_stmt ;
+
+var_decl        = "bhai ye hai" , identifier , [ ":" , type ] ,
+                  [ "=" , expression ] , ";" ;
+
+print_stmt      = "bol bhai" , expression , { "," , expression } , ";" ;
+
+if_stmt         = "agar bhai" , "(" , expression , ")" , block ,
+                  { "nahi to bhai" , "(" , expression , ")" , block } ,
+                  [ "warna bhai" , block ] ;
+
+while_stmt      = "jab tak bhai" , "(" , expression , ")" , block ;
+
+break_stmt      = "bas kar bhai" , ";" ;
+continue_stmt   = "agla dekh bhai" , ";" ;
+return_stmt     = "wapas bhai" , [ expression ] , ";" ;
+
+block           = "{" , { statement } , "}" ;
+jagah_block     = "jagah bhai" , block ;
+
+assignment      = identifier , assign_op , expression , ";"
+                | identifier , "[" , expression , "]" , "=" , expression , ";" ;
+assign_op       = "=" | "+=" | "-=" | "*=" | "/=" | "%=" ;
+
+expression_stmt = expression , ";" ;
+empty_stmt      = ";" ;
+
+function        = "kaam bhai" , identifier , "(" ,
+                  [ identifier , { "," , identifier } ] , ")" , block ;
+
+(* ------------------------------------------------------------------ *)
+(* Expressions, lowest to highest precedence                           *)
+(* ------------------------------------------------------------------ *)
+
+expression      = logical_or ;
+
+logical_or      = logical_and , { "||" , logical_and } ;
+logical_and     = bitwise_or , { "&&" , bitwise_or } ;
+bitwise_or      = bitwise_xor , { "|" , bitwise_xor } ;
+bitwise_xor     = bitwise_and , { "^" , bitwise_and } ;
+bitwise_and     = equality , { "&" , equality } ;
+equality        = relational , { ( "==" | "!=" ) , relational } ;
+relational      = shift , { ( "<" | "<=" | ">" | ">=" ) , shift } ;
+shift           = additive , { ( "<<" | ">>" ) , additive } ;
+additive        = multiplicative , { ( "+" | "-" ) , multiplicative } ;
+multiplicative  = unary , { ( "*" | "/" | "%" ) , unary } ;
+
+unary           = ( "-" | "+" | "!" | "~" ) , unary
+                | postfix ;
+
+postfix         = primary , { "[" , expression , "]" } ;
+
+primary         = integer_literal
+                | float_literal
+                | string_literal
+                | "sahi"
+                | "galat"
+                | "nalla"
+                | cast
+                | call
+                | identifier
+                | "(" , expression , ")" ;
+
+cast            = type , "(" , expression , ")" ;
+call            = identifier , "(" , [ expression , { "," , expression } ] , ")" ;
