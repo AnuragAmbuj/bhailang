@@ -126,9 +126,17 @@ An `f64` value is an immutable scalar. It is never heap-allocated. The existing
 16-byte local/parameter slot layout is unchanged: one qword tag, one qword
 payload.
 
-`nalla` remains tag 0. An `f64` variable declared without an initialiser stores
-`nalla`, exactly like the existing typed-integer behaviour. Using that value in
-float arithmetic is a runtime type error until it is assigned.
+`nalla` remains tag 0. Type annotations only control how values are stored;
+they do not add static typing to expressions. An `f64` variable declared without
+an initialiser stores `nalla`, exactly like the existing typed-integer
+behaviour. Reads of that variable are ordinary dynamic reads: `x + 1` follows
+the integer path until `x` is assigned an `f64`, while `x + 1.0` selects the
+float path and fails with `invalid operand types` because `nalla` is not a
+numeric operand.
+
+Assigning `nalla` to an `f64`-typed variable is a runtime error, because the
+assignment goes through the same cast as `f64(nalla)`. The only way a typed
+`f64` variable holds `nalla` is a declaration without an initialiser.
 
 ### 2. Lexical syntax
 
@@ -185,8 +193,16 @@ Accepted accuracy:
 - Common decimal values are expected to match the host's nearest binary64
   representation. Correct rounding for every 18-digit input is not promised in
   this phase.
-- Exponents outside the binary64 range are compile errors:
-  `float literal out of range on line N`.
+- A literal whose magnitude rounds to a finite binary64 value is accepted.
+  Overflow — including a value at or above the round-to-infinity midpoint — is
+  a compile error: `float literal out of range on line N`.
+- Underflow is not an error. A non-zero literal smaller than the smallest
+  subnormal rounds to positive zero; subnormal inputs such as `5e-324` are
+  accepted and rounded to the nearest subnormal.
+- `0e400`, `0.0e-400`, and `1e-400` are accepted and evaluate to positive zero.
+  `1.8e308` is an overflow error.
+- Exponent digits may be arbitrarily long. The converter must classify them as
+  a finite value, zero, or overflow without overflowing its own arithmetic.
 - A literal that is exactly zero is positive zero. `-0.0` is produced by unary
   negation at runtime.
 
@@ -219,6 +235,8 @@ Declarations and assignments behave like existing typed declarations:
 - An initialiser is converted to `f64` before storing.
 - Later assignments convert to `f64` before storing.
 - `f64(expr)` is a cast and can appear anywhere an expression can.
+- `x = nalla` on an `f64`-typed variable is a runtime error. Only a declaration
+  without an initialiser stores `nalla` directly.
 
 Cast rules:
 
@@ -249,8 +267,16 @@ Operator dispatch order for `+`:
 2. If either operand is `f64`, do float addition.
 3. Otherwise do integer addition.
 
-For `-`, `*`, and `/`, a float operand selects the float path. Mixed
-integer/float expressions convert the integer to `f64`.
+For `-`, `*`, and `/`, a float operand selects the float path.
+
+In the float path, the valid numeric operands are `f64`, all integer tags
+(`1`, `4`, `5`, `6`), and boolean (`2`). Booleans promote to `0.0` or `1.0`,
+matching the cast table. Any other tag (`nalla`, string, buffer, arena) in the
+float arithmetic path is a runtime error: `invalid operand types`.
+
+Because string concatenation is checked first for `+`, `"x" + 1.5` concatenates
+and does not raise a type error. `1.5 + nalla`, `1.5 - "x"`, and
+`1.5 * buf_new(4)` are runtime type errors.
 
 Rules:
 
@@ -275,24 +301,53 @@ non-zero values stay non-zero.
 
 ### 6. Comparisons
 
+Equality stays total; it never raises a type error.
+
 `==` and `!=`:
 
-- String comparison keeps its current content-based behaviour.
-- `nalla` equality keeps its current behaviour.
-- If either side is `f64`, compare numerically. Convert integer/boolean
-  operands to `f64`.
+- String comparison keeps its current content-based behaviour. If exactly one
+  side is a string, the result is false.
+- `nalla` equals only `nalla`; `nalla` against anything else is false.
+- If either side is `f64` and the other is `f64`, an integer tag, or boolean,
+  compare numerically. Integer and boolean operands convert to `f64`.
+- If either side is `f64` and the other is `nalla`, string, buffer, or arena,
+  `==` is false and `!=` is true. No payload or pointer bits are compared.
 - `nan == nan` is false, `nan != nan` is true.
 - `-0.0 == 0.0` is true.
 
 `<`, `<=`, `>`, `>=`:
 
-- If either side is `f64`, compare numerically. `nan` makes every ordered
-  comparison false.
+- If either side is `f64`, compare numerically. The other operand must be
+  `f64`, an integer tag, or boolean; convert it to `f64`. Any other tag is a
+  runtime error: `invalid operand types`. This prevents `1.5 < "x"` from
+  silently comparing bits or pointers.
+- `nan` makes every ordered comparison false.
 - Integer/integer comparisons keep the existing signed payload comparison.
 - String/string ordering keeps its current pointer comparison, which is already
   documented as not meaningful for text. This phase does not change it.
 
-### 7. Printing and string conversion
+### 7. Built-ins and indexing
+
+An `f64` is valid only where a numeric value is accepted: arithmetic, numeric
+comparison, casts, truthiness, and string conversion/printing.
+
+Any argument or operand position that expects an integer, size, index, file
+descriptor, address, port, count, or byte value rejects `f64` with
+`Runtime error: invalid operand types`. The runtime must check the tag before
+using the payload; it must never silently use the low bits of the double.
+
+This applies at least to:
+
+- `argv(index)`
+- `buf_new(size)` and `buf_push(buffer, value)`
+- string and buffer indexes, including the value in `buffer[index] = value`
+- integer arguments of `file_*`, `net_*`, `syscall`, `exit_bhai`, and `arena_*`
+- `arena_alloc(arena, size)`
+
+String, buffer, and arena argument positions keep their existing tag checks.
+`len` already rejects non-string, non-buffer values and therefore rejects `f64`.
+
+### 8. Printing and string conversion
 
 `__bhai_val_to_str` gains an `f64` branch. `bol bhai` and string concatenation
 both use it, so they print floats identically.
@@ -325,7 +380,7 @@ Implementation sketch:
    `__bhai_alloc`, write the length at offset 0, copy the bytes to offset 8, and
    append a NUL. This matches the existing string object layout.
 
-### 8. Grammar and documentation
+### 9. Grammar and documentation
 
 Add the full grammar as:
 
@@ -353,13 +408,14 @@ Existing documentation to update:
 - `docs/src/compiler-internals.md`: tag table and value convention.
 - `docs/src/testing-and-troubleshooting.md`: replace the "no floating point"
   FAQ answer.
-- `docs/src/builtins.md`: note that `len` and byte-oriented built-ins reject
-  floats where applicable.
+- `docs/src/builtins.md`: state that any argument position expecting an
+  integer, size, index, file descriptor, address, port, count, or byte value
+  rejects `f64` with `Runtime error: invalid operand types`.
 - `docs/src/examples.md`: add the new float example.
 - `man/bhaic.1`: add `f64`, literals, and the new runtime errors.
 - `README.md`: mention floating-point support.
 
-### 9. Error behaviour
+### 10. Error behaviour
 
 New or changed messages:
 
@@ -389,7 +445,7 @@ New or changed messages:
 | `grammar/bhailang.ebnf` (new) | full grammar |
 | `docs/src/grammar.md` (new) | grammar page |
 | `scripts/build-docs.mjs` | nav entry and grammar include |
-| docs listed in section 8 | content updates |
+| docs listed in section 9 | content updates |
 
 ## Testing and acceptance
 
@@ -401,9 +457,13 @@ New or changed messages:
 - Arithmetic: `+`, `-`, `*`, `/` with floats and with mixed int/float operands.
 - Unary minus and unary plus.
 - Comparisons: `==`, `!=`, `<`, `<=`, `>`, `>=`, including `-0.0 == 0.0`.
+- Equality with non-numeric values: `1.5 == "x"` is false, `1.5 != "x"` is
+  true, `1.5 == nalla` is false.
+- Boolean promotion: `1.5 + sahi` is `2.5`.
 - NaN: `0.0 / 0.0` prints `nan`; equality with itself is false; ordered
   comparisons are false; truthiness is true.
 - Infinity: `1.0 / 0.0` prints `inf`, `-1.0 / 0.0` prints `-inf`.
+- Literal underflow: `1e-400` prints `0`; `5e-324` is accepted as a subnormal.
 - Casts: `f64(42)`, `i32(3.9)`, `i32(-3.9)`, `i8(127.9)`.
 - Typed declarations and assignment casts.
 - String concatenation: `"pi=" + 3.14`.
@@ -414,8 +474,19 @@ New or changed messages:
 - `f32` in a declaration or cast produces the reserved error.
 - `%`, `&`, `|`, `^`, `~`, `<<`, `>>` with a float produce the runtime type
   error.
+- Ordered comparison of `f64` with `nalla`, string, buffer, or arena produces
+  `invalid operand types`.
+- Float arithmetic with `nalla`, string, buffer, or arena produces
+  `invalid operand types` (except `+` with a string, which concatenates).
+- `f64` passed to an integer/byte built-in or index position produces
+  `invalid operand types`: `argv(1.5)`, `buf_new(1.5)`, `buf_push(b, 1.5)`,
+  `s[1.5]`, `b[1.5] = 65`, `exit_bhai(1.5)`, `syscall(1.5)`, and
+  `arena_alloc(a, 1.5)`.
+- Assigning `nalla` to an `f64`-typed variable produces
+  `invalid operand types`.
 - NaN or out-of-range float-to-int cast produces the invalid-conversion error.
-- Malformed exponent and out-of-range literal produce compile errors.
+- Malformed exponent and overflowing literal produce compile errors; an
+  underflowing literal does not.
 
 ### Acceptance criteria
 
@@ -441,6 +512,7 @@ New or changed messages:
 | `-0.0` truthiness/printing | Test signed zero explicitly; print it as `0`; treat it as false. |
 | `f32` reserved token breaks existing identifiers | `f32` was not a keyword before, so code using it as an identifier would break. This is acceptable for a pre-1.0 language; document it in the release notes. |
 | Large int ↔ float conversions lose precision | Document; test values around 2^53. |
+| A float slips into an integer/byte built-in and its bits are used as a value | Audit every built-in and index entry point; add tag checks and negative tests for each. |
 
 ## What is left to the builder
 
@@ -458,10 +530,15 @@ New or changed messages:
 
 - [ ] `f64` only; `f32` reserved and rejected.
 - [ ] Decimal literals default to `f64`; forms listed in section 2.
-- [ ] Mixed arithmetic promotes to `f64`.
+- [ ] Literal overflow is a compile error; underflow rounds to zero.
+- [ ] Mixed arithmetic promotes to `f64`; booleans promote to `0.0`/`1.0`;
+      non-numeric operands are runtime errors.
 - [ ] `%`, bitwise, and shifts on floats are errors.
 - [ ] Division by zero follows IEEE.
-- [ ] Printing uses fixed/scientific form described in section 7.
+- [ ] Equality is total; ordered comparisons with non-numeric values error.
+- [ ] Built-ins and indexes reject `f64` in integer/byte positions.
+- [ ] Assigning `nalla` to an `f64`-typed variable is an error.
+- [ ] Printing uses fixed/scientific form described in section 8.
 - [ ] Float-to-int conversion errors on NaN/out-of-range.
 - [ ] Full grammar file and docs page included.
-- [ ] No commit or release until the implementation and tests are complete.
+- [ ] No compiler implementation or release until this design is approved.
