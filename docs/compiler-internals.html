@@ -51,6 +51,7 @@
 <div class="nav-group" data-nav-group>
   <p class="nav-label">Reference</p>
   <a href="language-reference.html" data-nav-link><span>Language reference</span></a>
+<a href="grammar.html" data-nav-link><span>Grammar</span></a>
 <a href="builtins.html" data-nav-link><span>Built-ins</span></a>
 <a href="memory-and-arenas.html" data-nav-link><span>Memory and arenas</span></a>
 <a href="manpage.html" data-nav-link><span>Man page</span></a>
@@ -172,6 +173,10 @@ waiting. There is no C runtime, allocator, or libc.</p>
 <td>Tokenizer and keyword recognition</td>
 </tr>
 <tr>
+<td><code>src/f64_literal.s</code></td>
+<td>Compile-time decimal-text to IEEE-754 binary64 conversion</td>
+</tr>
+<tr>
 <td><code>src/parser.s</code></td>
 <td>Recursive-descent parser and code emission</td>
 </tr>
@@ -205,11 +210,15 @@ source buffer for identifiers and strings.</li>
 keywords, peeking ahead past whitespace and newlines. This is why <code>hi bhai</code>
 and <code>nahi to bhai</code> can be split across lines.</p>
 <p>Token types and capacities live in <code>src/constants.s</code>:</p>
-<pre><code class="language-text">TOK_EOF 0, TOK_INT 1, TOK_IDENT 2, TOK_STR 3
+<pre><code class="language-text">TOK_EOF 0, TOK_INT 1, TOK_IDENT 2, TOK_STR 3, TOK_FLOAT 4
 TOK_HI_BHAI 10 ... TOK_JAGAH_BHAI 29
 TOK_I8 25 ... TOK_I64 28
 TOK_PLUS 30 ... TOK_SHR 64
+TOK_F64 65, TOK_F32 66
 </code></pre>
+<p><code>TOK_FLOAT</code> stores a pointer to the literal text rather than a pre-parsed
+value. The parser calls <code>f64_parse_literal</code> to turn the decimal text into
+binary64 bits, which keeps the lexer independent of floating-point conversion.</p>
 <h2 id="parser-and-code-generation">Parser and code generation</h2>
 <p>Parsing is recursive descent. Expression precedence is encoded as a chain of
 functions, from lowest to highest:</p>
@@ -329,13 +338,26 @@ is deeper than the left-hand one and rejects the escape.</li>
 <td align="right">8</td>
 <td>arena</td>
 </tr>
+<tr>
+<td align="right">9</td>
+<td><code>f64</code></td>
+</tr>
+<tr>
+<td align="right">10</td>
+<td><code>f32</code> (reserved)</td>
+</tr>
 </tbody></table></div>
+<p>An <code>f64</code> value stores its IEEE-754 bits directly in the payload, so floats are
+never heap-allocated. The runtime converts integers and booleans to <code>f64</code> on
+demand with <code>__rt_to_f64</code>, compares with <code>__rt_cmp_f64</code>, and formats with
+<code>__rt_f64_to_str</code>.</p>
 <p>Runtime helpers include:</p>
 <ul>
-<li>value printing and conversion (<code>__bhai_print_val</code>, <code>__bhai_val_to_str</code>),</li>
+<li>value printing and conversion (<code>__bhai_print_val</code>, <code>__bhai_val_to_str</code>,
+<code>__rt_f64_to_str</code>),</li>
 <li>truthiness, arithmetic, bitwise, and comparison (<code>__bhai_add</code>,
 <code>__bhai_div</code>, ...),</li>
-<li>casts (<code>__bhai_cast_i8</code> ...),</li>
+<li>casts (<code>__bhai_cast_i8</code> ... <code>__bhai_cast_f64</code>, <code>__rt_f64_to_i64</code>),</li>
 <li>allocation (<code>__bhai_alloc</code>, <code>__bhai_arena_*</code>, <code>__bhai_promote</code>),</li>
 <li>strings and buffers (<code>__bhai_len</code>, <code>__bhai_buf_*</code>, <code>__bhai_index_*</code>),</li>
 <li>file, network, and syscall wrappers,</li>

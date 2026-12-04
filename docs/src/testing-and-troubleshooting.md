@@ -37,15 +37,24 @@ A healthy run looks like this:
 [PASS] 10_arena_memory
 [PASS] 11_hinglish_syntax
 [PASS] 12_jagah_scoped
+[PASS] 13_floats
 [PASS] compile_uaf
 [PASS] compile_escape
+[PASS] compile_f32_decl
+[PASS] compile_f32_cast
+[PASS] compile_float_overflow
+[PASS] runtime_f64_from_nalla
+[PASS] runtime_float_bad_arith
+[PASS] runtime_float_cast_range
+[PASS] runtime_float_cast_nan
 [PASS] emit_asm_flag
-Summary: 14 passed, 0 failed
+Summary: 22 passed, 0 failed
 ```
 
 `test.sh` compiles each example, runs the resulting binary, and compares the
-full stdout. It also checks that the two compile-time memory errors are
-rejected, and that `-S` emits a non-empty assembly file.
+full stdout. It also checks that compile-time memory and float errors are
+rejected, that float runtime errors fire, and that `-S` emits a non-empty
+assembly file.
 
 The TCP example (`09_tcp_server`) is not in the suite because it needs a free
 local port. Run it manually:
@@ -86,7 +95,9 @@ produced.
 | `expected '('` / `expected ')'` | Condition or call parentheses | Add the missing parenthesis |
 | `expected '{'` / `expected '}'` | Block braces | Balance the braces |
 | `expected ']'` | Index brackets | Add `]` |
-| `expected type (...)` | Unknown type after `:` | Use `i8`–`i64` or `ank8`–`ank64` |
+| `expected type (...)` | Unknown type after `:` | Use `i8`–`i64`, `ank8`–`ank64`, or `f64` |
+| `'f32' is reserved for a future release; use 'f64'` | `f32` is not implemented | Use `f64` |
+| `float literal out of range` | A decimal literal rounds to infinity | Use a smaller magnitude or `1e308`-scale values |
 | `unexpected token in expression` | The expression grammar did not match | Check operators and commas |
 | `undefined variable` | Name used before declaration or outside scope | Declare it first, in the same or an outer block |
 | `undefined function` | Function called before its definition | Move the `kaam bhai` definition earlier |
@@ -116,7 +127,8 @@ A compiled program exits with status 1 and prints a message on stderr:
 | Message | Cause | Fix |
 |---|---|---|
 | `Runtime error: division by zero` | `/` or `%` by zero | Check the divisor; use a condition |
-| `Runtime error: invalid operand types` | An operation got the wrong kind of value | Check types and argument order |
+| `Runtime error: invalid operand types` | An operation got the wrong kind of value, including a float where an integer or byte is required | Check types and argument order |
+| `Runtime error: invalid float conversion` | Casting `nan` or an out-of-range `f64` to an integer | Check the value is finite and fits in `i64` |
 | `Runtime error: index out of bounds` | Negative index, or index ≥ length | Check `len` first |
 
 Example:
@@ -327,7 +339,9 @@ ss -ltn | grep 19876
 ## FAQ
 
 **Does Bhailang support floating point?**
-No. There are integers, booleans, strings, buffers, and arenas.
+Yes. `f64` is IEEE-754 binary64. Write a decimal literal such as `1.5` or
+`1e3`, declare `bhai ye hai x: f64 = 1.5;`, or cast with `f64(42)`. `f32` is
+reserved for a future release.
 
 **Are there arrays or structs?**
 Not as built-in types. Use a byte buffer (`buf_new`) for byte data, or encode

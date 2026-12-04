@@ -10,6 +10,7 @@ SRCS = src/main.s \
        src/strings.s \
        src/io.s \
        src/codegen.s \
+       src/f64_literal.s \
        src/symtab.s \
        src/lexer.s \
        src/parser.s \

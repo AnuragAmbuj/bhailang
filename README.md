@@ -25,7 +25,8 @@ Hello, Bhailang!
 - **Hinglish syntax:** `hi bhai` / `bye bhai`, `agar bhai`, `jab tak bhai`,
   `kaam bhai`, `wapas bhai`, `jagah bhai`, and more.
 - **Rich value model:** `nalla`, booleans (`sahi` / `galat`), 64-bit integers,
-  sized integers (`i8`–`i64`, `ank8`–`ank64`), strings, byte buffers, and arenas.
+  sized integers (`i8`–`i64`, `ank8`–`ank64`), IEEE-754 `f64` floats, strings,
+  byte buffers, and arenas.
 - **Real systems access:** file I/O, CLI arguments, raw syscalls, and TCP or
   UNIX-domain sockets.
 - **Compile-time memory checks:** use-after-free and scoped-arena escape
@@ -39,6 +40,7 @@ Hello, Bhailang!
 - **Man page:** [`man/bhaic.1`](man/bhaic.1) — install with `make install`
   then run `man bhaic`.
 - **Language reference:** [docs/src/language-reference.md](docs/src/language-reference.md)
+- **Grammar:** [grammar/bhailang.ebnf](grammar/bhailang.ebnf)
 - **Built-ins:** [docs/src/builtins.md](docs/src/builtins.md)
 - **Memory and arenas:** [docs/src/memory-and-arenas.md](docs/src/memory-and-arenas.md)
 - **Compiler internals:** [docs/src/compiler-internals.md](docs/src/compiler-internals.md)
@@ -167,6 +169,10 @@ hi bhai
     buf_push(b, 79);
     buf_push(b, 75);
     bol bhai buf_to_str(b);
+
+    // Floating point
+    bhai ye hai ratio: f64 = 1.5;
+    bol bhai ratio * 2, 1.0 / 3.0;
 bye bhai
 ```
 
@@ -179,7 +185,8 @@ make test
 ```
 
 The suite compiles and runs every example, checks exact stdout, verifies the
-`-S` assembly path, and exercises the two compile-time memory-safety failures.
+`-S` assembly path, and exercises compile-time memory-safety and float failures
+plus float runtime errors.
 
 ## Repository layout
 

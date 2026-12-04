@@ -46,9 +46,9 @@ letters, digits, or `_`:
 Identifiers are truncated to **63 bytes** internally. Keep names shorter than
 that.
 
-### Integer literals
+### Numeric literals
 
-Decimal and hexadecimal literals are supported:
+Decimal and hexadecimal integers are supported:
 
 ```bhai
 42
@@ -58,7 +58,29 @@ Decimal and hexadecimal literals are supported:
 ```
 
 Integers are signed 64-bit values at runtime. Negative values are written with
-unary minus. There are no floating-point literals.
+unary minus.
+
+A literal containing a decimal point or an exponent is an `f64` value:
+
+```bhai
+1.5
+0.0
+.5
+1.
+1e3
+1.5e-2
+2E+10
+```
+
+The `f64` type is IEEE-754 binary64. Negative values again use unary minus, so
+`-1.5` is unary minus applied to the literal `1.5`. A bare integer such as `42`
+stays an integer; use `f64(42)` to convert it. An exponent marker must be
+followed by at least one digit, so `1e` and `1e+` are lexer errors. Hexadecimal
+floats and an `f64` suffix (`1.5f64`) are not supported.
+
+A decimal literal that rounds to infinity is a compile error
+(`float literal out of range`). Underflow rounds to zero, and subnormal values
+are accepted. `f32` is reserved for a future release and is rejected.
 
 ### String literals
 
@@ -94,7 +116,10 @@ jab tak bas kar agla dekh
 sahi galat nalla
 kaam wapas jagah
 i8 i16 i32 i64 ank ank8 ank16 ank32 ank64
+f64
 ```
+
+`f32` is reserved for a future release and cannot be used yet.
 
 The multi-word forms are recognised as sequences of word tokens, so
 `hi bhai`, `bhai ye hai`, `agar bhai`, `nahi to bhai`, `warna bhai`,
@@ -133,10 +158,16 @@ Bhailang is dynamically tagged. The runtime value tags are:
 | `i32` | 6 | `i32(...)`, `: i32` | signed 32-bit |
 | buffer | 7 | `buf_new(n)` | growable byte buffer |
 | arena | 8 | `arena_new(n)` | bump-allocated memory region |
+| `f64` | 9 | `1.5`, `f64(42)`, `: f64` | IEEE-754 binary64 |
+| `f32` | 10 | — | reserved; rejected by this release |
 
 `i64`/`ank64`/`ank` use the ordinary integer tag (1). Arithmetic always
 produces an ordinary 64-bit integer; sized types are enforced when a value is
 stored into a typed variable or produced by an explicit cast.
+
+An `f64` value carries its IEEE-754 bits in the payload and is not allocated
+per value. A typed `f64` declaration without an initialiser stores `nalla`.
+Assigning `nalla` to an `f64` variable is a runtime error.
 
 ### Truthiness
 
@@ -145,10 +176,12 @@ A condition is true unless the value is:
 - `nalla`
 - `galat` (the boolean false)
 - the integer `0` (or a sized integer with payload `0`)
+- the float `0.0` or `-0.0`
 - the empty string `""`
 
 Everything else, including non-empty strings and non-zero integers, is true.
-`!value` produces the boolean opposite.
+`nan` is truthy because it is not equal to zero. `!value` produces the boolean
+opposite.
 
 ### Equality and comparison
 
@@ -156,14 +189,22 @@ Everything else, including non-empty strings and non-zero integers, is true.
 
 - **strings** by contents (length and bytes),
 - **`nalla`** only with `nalla`,
+- **`f64`** numerically against `f64`, integers, and booleans,
 - all other values by their 64-bit payload.
 
 Because tags are not part of the numeric comparison, `sahi == 1` is true and
 `i8(5) == 5` is true. Prefer comparing values of the same type.
 
-`<`, `<=`, `>`, and `>=` are signed numeric comparisons. They are not defined
-for strings (the runtime would compare string pointers), so use `==`/`!=` for
-text.
+If either side of `==`/`!=` is `f64` and the other side is `nalla`, a string, a
+buffer, or an arena, `==` is `galat` and `!=` is `sahi`; no pointer bits are
+compared. Equality never raises a type error. `nan == nan` is `galat` and
+`nan != nan` is `sahi`; `-0.0 == 0.0` is `sahi`.
+
+`<`, `<=`, `>`, and `>=` are signed numeric comparisons. When either side is
+`f64`, the other side must be `f64`, an integer, or a boolean; any other kind
+raises `Runtime error: invalid operand types`. `nan` makes every ordered
+comparison false. Ordered comparison is not defined for strings; use `==`/`!=`
+for text.
 
 ## Declarations and assignment
 
@@ -184,10 +225,13 @@ bhai ye hai small: i8 = 127;     // signed 8-bit
 bhai ye hai label = "hello";     // string
 bhai ye hai empty;               // nalla
 bhai ye hai total: ank64 = 0;    // Hinglish alias for i64
+bhai ye hai ratio: f64 = 1.5;    // IEEE-754 binary64
+bhai ye hai pending: f64;        // nalla until assigned
 ```
 
 A declaration without an initialiser stores `nalla`. When a type is present,
-the initialiser is cast to that width immediately.
+the initialiser is cast to that width immediately. An `f64` initialiser may be
+a float, an integer, or a boolean; other kinds raise a runtime error.
 
 Variables are scoped to the enclosing block and must be declared before use.
 Redeclaring a name in the same scope shadows the outer binding; the new
@@ -251,14 +295,21 @@ expression is expected.
 
 | Expression | Result |
 |---|---|
-| `a + b` | integer addition, or string concatenation if either side is a string |
-| `a - b` | integer subtraction |
-| `a * b` | integer multiplication |
-| `a / b` | signed integer division (truncates toward zero) |
-| `a % b` | signed remainder |
+| `a + b` | integer or float addition, or string concatenation if either side is a string |
+| `a - b` | integer or float subtraction |
+| `a * b` | integer or float multiplication |
+| `a / b` | signed integer division (truncates toward zero) or float division |
+| `a % b` | signed integer remainder (integers only) |
 
-Division or remainder by zero terminates the program with
-`Runtime error: division by zero`.
+If either operand is `f64`, the other is converted to `f64` and the result is
+`f64`. Integers and booleans promote; `nalla`, strings, buffers, and arenas are
+runtime errors, except that `+` still concatenates when a string is involved.
+Unary `-` on an `f64` flips its sign bit.
+
+Integer division or remainder by zero terminates the program with
+`Runtime error: division by zero`. Float division by zero follows IEEE-754 and
+produces `inf`, `-inf`, or `nan` instead of raising. `%` is not defined for
+floats.
 
 ### String concatenation
 
@@ -271,13 +322,16 @@ bol bhai "Result is: " + 123 + " (" + sahi + ")";
 ```
 
 Booleans become `sahi`/`galat`, `nalla` becomes `nalla`, integers are printed in
-decimal, and sized integers are printed as their numeric value.
+decimal, and sized integers are printed as their numeric value. Floats use the
+same format as `bol bhai`: fixed-point for values between `1e-6` and `1e15`,
+scientific notation outside that range, and `nan`/`inf`/`-inf` for specials.
 
 ### Bitwise operators
 
 `&`, `|`, `^`, `~`, `<<`, and `>>` operate on 64-bit integers. `>>` is an
 arithmetic shift (the sign bit is preserved), and the shift count uses the low
-six bits. These operators return an ordinary integer.
+six bits. These operators return an ordinary integer. Any float operand raises
+`Runtime error: invalid operand types`.
 
 ### Logical operators
 
@@ -297,6 +351,11 @@ bol bhai expression, expression, ...;
 Each argument is converted to text and printed. Arguments are separated by a
 single space, and a newline follows the last one. An empty string prints
 nothing but still occupies its argument position.
+
+Floats are printed in fixed-point form when their magnitude is at least `1e-6`
+and less than `1e15`, with up to six fractional digits and trailing zeros
+trimmed. Outside that range they use scientific notation. `nan`, `inf`, and
+`-inf` are printed by name, and negative zero prints as `0`.
 
 ### If / else
 
@@ -415,49 +474,12 @@ bol bhai fact(6);   // 720
 
 ## Grammar
 
-A compact EBNF description of the accepted syntax:
-
-```ebnf
-program     = "hi bhai" { top_level } "bye bhai" ;
-top_level   = function | statement ;
-function    = "kaam bhai" IDENT "(" [ IDENT { "," IDENT } ] ")" block ;
-statement   = var_decl | print | if | while | break | continue
-            | return | block | jagah_block | assignment | expr ";" | ";" ;
-var_decl    = "bhai ye hai" IDENT [ ":" type ] [ "=" expr ] ";" ;
-print       = "bol bhai" expr { "," expr } ";" ;
-if          = "agar bhai" "(" expr ")" block
-              { "nahi to bhai" "(" expr ")" block }
-              [ "warna bhai" block ] ;
-while       = "jab tak bhai" "(" expr ")" block ;
-break       = "bas kar bhai" ";" ;
-continue    = "agla dekh bhai" ";" ;
-return      = "wapas bhai" [ expr ] ";" ;
-block       = "{" { statement } "}" ;
-jagah_block = "jagah bhai" block ;
-assignment  = IDENT ( "=" | "+=" | "-=" | "*=" | "/=" | "%=" ) expr ";"
-            | IDENT "[" expr "]" "=" expr ";" ;
-type        = "i8" | "i16" | "i32" | "i64"
-            | "ank8" | "ank16" | "ank32" | "ank64" | "ank" ;
-expr        = logical_or ;
-logical_or  = logical_and { "||" logical_and } ;
-logical_and = bit_or { "&&" bit_or } ;
-bit_or      = bit_xor { "|" bit_xor } ;
-bit_xor     = bit_and { "^" bit_and } ;
-bit_and     = equality { "&" equality } ;
-equality    = relational { ( "==" | "!=" ) relational } ;
-relational  = shift { ( "<" | "<=" | ">" | ">=" ) shift } ;
-shift       = additive { ( "<<" | ">>" ) additive } ;
-additive    = multiplicative { ( "+" | "-" ) multiplicative } ;
-multiplicative = unary { ( "*" | "/" | "%" ) unary } ;
-unary       = ( "-" | "!" | "~" ) unary | postfix ;
-postfix     = primary { "[" expr "]" } ;
-primary     = INT | STRING | "sahi" | "galat" | "nalla"
-            | IDENT | call | "(" expr ")" ;
-call        = IDENT "(" [ expr { "," expr } ] ")" ;
-```
+The complete, canonical EBNF grammar lives on the [Grammar](grammar.html) page
+and in [`grammar/bhailang.ebnf`](https://github.com/AnuragAmbuj/bhailang/blob/mainline/grammar/bhailang.ebnf).
+The grammar page is generated from that file.
 
 The built-in names listed in [Built-ins](builtins.html) are parsed as calls;
-the sized-type names (`i8`, `ank32`, ...) are casts and behave like unary
+the type names (`i8`, `ank32`, `f64`, ...) are casts and behave like unary
 operators.
 
 ## Runtime errors
@@ -468,7 +490,8 @@ these cases:
 | Message | Cause |
 |---|---|
 | `Runtime error: division by zero` | `/` or `%` with a zero right operand |
-| `Runtime error: invalid operand types` | an operation received a value of the wrong kind |
+| `Runtime error: invalid operand types` | an operation received a value of the wrong kind, including a float where an integer or byte is required |
+| `Runtime error: invalid float conversion` | casting `nan` or an out-of-range `f64` to an integer |
 | `Runtime error: index out of bounds` | negative index or index `>= len` |
 
 ## Implementation limits

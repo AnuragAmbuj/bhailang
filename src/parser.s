@@ -11,7 +11,9 @@ err_expect_rparen:  .asciz ": expected ')'\n"
 err_expect_lbrace:  .asciz ": expected '{'\n"
 err_expect_rbrace:  .asciz ": expected '}'\n"
 err_expect_rbrack:  .asciz ": expected ']'\n"
-err_expect_type:    .asciz ": expected type (ank8, ank16, ank32, ank64, i8, i16, i32, i64)\n"
+err_expect_type:    .asciz ": expected type (ank8, ank16, ank32, ank64, i8, i16, i32, i64, f64)\n"
+err_f32_reserved:   .asciz ": 'f32' is reserved for a future release; use 'f64'\n"
+err_float_range:    .asciz ": float literal out of range\n"
 err_unexpected_tok: .asciz ": unexpected token in expression\n"
 err_undef_var:      .asciz ": undefined variable\n"
 err_undef_fn:       .asciz ": undefined function\n"
@@ -115,6 +117,7 @@ hinglish_bi_table:
 # Emitted assembly snippets
 ins_mov_rax_tag_nalla: .asciz "    xor rax, rax\n    xor rdx, rdx\n"
 ins_mov_rax_int_1:     .asciz "    mov rax, 1\n    mov rdx, "
+ins_mov_rax_f64_1:     .asciz "    mov rax, 9\n    mov rdx, "
 ins_mov_rax_bool_1:    .asciz "    mov rax, 2\n    mov rdx, "
 ins_mov_rax_str_1:     .asciz "    mov rax, 3\n    lea rdx, [.Lstr_"
 ins_rip_end:           .asciz " + rip]\n"
@@ -161,6 +164,7 @@ ins_call_cast_i8:      .asciz "    call __bhai_cast_i8\n"
 ins_call_cast_i16:     .asciz "    call __bhai_cast_i16\n"
 ins_call_cast_i32:     .asciz "    call __bhai_cast_i32\n"
 ins_call_cast_i64:     .asciz "    call __bhai_cast_i64\n"
+ins_call_cast_f64:     .asciz "    call __bhai_cast_f64\n"
 ins_call_idx_get:      .asciz "    call __bhai_index_get\n"
 ins_call_idx_set:      .asciz "    call __bhai_index_set\n"
 ins_call_fn_pfx:       .asciz "    call __bfn_"
@@ -350,7 +354,13 @@ emit_type_cast:
     je .Letc_i16
     cmp rdi, TAG_I32
     je .Letc_i32
+    cmp rdi, TAG_F64
+    je .Letc_f64
     lea rdi, [ins_call_cast_i64]
+    call emit_cstr
+    ret
+.Letc_f64:
+    lea rdi, [ins_call_cast_f64]
     call emit_cstr
     ret
 .Letc_i8:
@@ -838,6 +848,10 @@ emit_region_cleanup:
     je .Lps_vd_t_i32
     cmp rax, TOK_I64
     je .Lps_vd_t_i64
+    cmp rax, TOK_F64
+    je .Lps_vd_t_f64
+    cmp rax, TOK_F32
+    je .Lps_vd_t_f32
     lea rdi, [err_expect_type]
     call parse_error
 .Lps_vd_t_i8:
@@ -851,6 +865,13 @@ emit_region_cleanup:
     jmp .Lps_vd_t_adv
 .Lps_vd_t_i64:
     mov rbx, TAG_I64
+    jmp .Lps_vd_t_adv
+.Lps_vd_t_f64:
+    mov rbx, TAG_F64
+    jmp .Lps_vd_t_adv
+.Lps_vd_t_f32:
+    lea rdi, [err_f32_reserved]
+    call parse_error
 .Lps_vd_t_adv:
     call advance_tok
 
@@ -1725,6 +1746,8 @@ parse_primary:
     call peek_tok
     cmp rax, TOK_INT
     je .Lp_int
+    cmp rax, TOK_FLOAT
+    je .Lp_float
     cmp rax, TOK_STR
     je .Lp_str
     cmp rax, TOK_SAHI
@@ -1741,6 +1764,10 @@ parse_primary:
     je .Lp_cast_i32
     cmp rax, TOK_I64
     je .Lp_cast_i64
+    cmp rax, TOK_F64
+    je .Lp_cast_f64
+    cmp rax, TOK_F32
+    je .Lp_cast_f32
     cmp rax, TOK_IDENT
     je .Lp_ident_or_call
     cmp rax, TOK_LPAREN
@@ -1760,6 +1787,13 @@ parse_primary:
     jmp .Lp_cast_common
 .Lp_cast_i64:
     mov rdi, TAG_I64
+    jmp .Lp_cast_common
+.Lp_cast_f64:
+    mov rdi, TAG_F64
+    jmp .Lp_cast_common
+.Lp_cast_f32:
+    lea rdi, [err_f32_reserved]
+    call parse_error
 .Lp_cast_common:
     push rdi
     call advance_tok
@@ -1784,6 +1818,31 @@ parse_primary:
     lea rdi, [cg_nl]
     call emit_cstr
     ret
+
+.Lp_float:
+    # peek_tok gave us the raw text in rdx/rcx. Parse it before advancing so a
+    # range error still reports the literal's own line.
+    mov rdi, rdx
+    mov rsi, rcx
+    call f64_parse_literal
+    test rdx, rdx
+    jnz .Lp_float_range
+
+    push rbx
+    mov rbx, rax
+    call advance_tok
+    lea rdi, [ins_mov_rax_f64_1]
+    call emit_cstr
+    mov rdi, rbx
+    call emit_hex_u64
+    lea rdi, [cg_nl]
+    call emit_cstr
+    pop rbx
+    ret
+
+.Lp_float_range:
+    lea rdi, [err_float_range]
+    call parse_error
 
 .Lp_str:
     push rdx

@@ -58,6 +58,7 @@ waiting. There is no C runtime, allocator, or libc.
 | `src/codegen.s` | Assembly and rodata emission helpers |
 | `src/symtab.s` | Scope stack, symbol table, function table |
 | `src/lexer.s` | Tokenizer and keyword recognition |
+| `src/f64_literal.s` | Compile-time decimal-text to IEEE-754 binary64 conversion |
 | `src/parser.s` | Recursive-descent parser and code emission |
 | `src/runtime_emit.s` | Runtime support blob embedded into every output |
 
@@ -96,11 +97,16 @@ and `nahi to bhai` can be split across lines.
 Token types and capacities live in `src/constants.s`:
 
 ```text
-TOK_EOF 0, TOK_INT 1, TOK_IDENT 2, TOK_STR 3
+TOK_EOF 0, TOK_INT 1, TOK_IDENT 2, TOK_STR 3, TOK_FLOAT 4
 TOK_HI_BHAI 10 ... TOK_JAGAH_BHAI 29
 TOK_I8 25 ... TOK_I64 28
 TOK_PLUS 30 ... TOK_SHR 64
+TOK_F64 65, TOK_F32 66
 ```
+
+`TOK_FLOAT` stores a pointer to the literal text rather than a pre-parsed
+value. The parser calls `f64_parse_literal` to turn the decimal text into
+binary64 bits, which keeps the lexer independent of floating-point conversion.
 
 ## Parser and code generation
 
@@ -202,13 +208,21 @@ The runtime is emitted into every program. It defines the tag constants:
 | 6 | `i32` |
 | 7 | buffer |
 | 8 | arena |
+| 9 | `f64` |
+| 10 | `f32` (reserved) |
+
+An `f64` value stores its IEEE-754 bits directly in the payload, so floats are
+never heap-allocated. The runtime converts integers and booleans to `f64` on
+demand with `__rt_to_f64`, compares with `__rt_cmp_f64`, and formats with
+`__rt_f64_to_str`.
 
 Runtime helpers include:
 
-- value printing and conversion (`__bhai_print_val`, `__bhai_val_to_str`),
+- value printing and conversion (`__bhai_print_val`, `__bhai_val_to_str`,
+  `__rt_f64_to_str`),
 - truthiness, arithmetic, bitwise, and comparison (`__bhai_add`,
   `__bhai_div`, ...),
-- casts (`__bhai_cast_i8` ...),
+- casts (`__bhai_cast_i8` ... `__bhai_cast_f64`, `__rt_f64_to_i64`),
 - allocation (`__bhai_alloc`, `__bhai_arena_*`, `__bhai_promote`),
 - strings and buffers (`__bhai_len`, `__bhai_buf_*`, `__bhai_index_*`),
 - file, network, and syscall wrappers,
