@@ -103,6 +103,11 @@ useful when you care about the exact width of a number. Arithmetic itself uses
 64-bit integers; a sized variable or an explicit cast stores the value at the
 requested width.
 
+**Floating-point** values use `f64`, the IEEE-754 binary64 format. A literal
+with a decimal point or exponent is an `f64`, and mixed integer/float
+arithmetic promotes to `f64`. The bits travel in the same tag/payload pair as
+other values, so a float does not need its own allocation.
+
 ## The stack and the heap
 
 When a program runs, it uses two broad areas of memory:

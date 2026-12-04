@@ -79,6 +79,15 @@ const pages = [
     group: "Reference",
   },
   {
+    slug: "grammar",
+    nav: "Grammar",
+    title: "Grammar",
+    description:
+      "The complete EBNF grammar accepted by bhaic, generated from the canonical grammar file.",
+    file: "grammar.md",
+    group: "Reference",
+  },
+  {
     slug: "builtins",
     nav: "Built-ins",
     title: "Built-ins",
@@ -101,7 +110,7 @@ const pages = [
     nav: "Examples",
     title: "Examples cookbook",
     description:
-      "Twelve complete Bhailang programs with source, output, and explanations.",
+      "Thirteen complete Bhailang programs with source, output, and explanations.",
     file: "examples.md",
     group: "Explore",
   },
@@ -153,6 +162,21 @@ function stripTags(value) {
     .replace(/&quot;/g, '"')
     .replace(/&#39;/g, "'")
     .trim();
+}
+
+// Replace `<!-- include:path/to/file -->` with a fenced code block containing
+// that file's contents. Used so the grammar page is generated from the
+// canonical grammar file instead of a hand-maintained copy.
+function expandIncludes(markdown) {
+  return markdown.replace(
+    /<!--\s*include:([^\s]+)\s*-->/g,
+    (_match, relPath) => {
+      const filePath = path.join(root, relPath);
+      const text = fs.readFileSync(filePath, "utf8").replace(/\s+$/, "");
+      const lang = path.extname(relPath).slice(1) || "text";
+      return "```" + lang + "\n" + text + "\n```";
+    }
+  );
 }
 
 function rewriteLinks(html) {
@@ -362,7 +386,9 @@ function main() {
       rendered.set(page.slug, { page, html: buildManpage() });
       continue;
     }
-    const markdown = fs.readFileSync(path.join(srcDir, page.file), "utf8");
+    const markdown = expandIncludes(
+      fs.readFileSync(path.join(srcDir, page.file), "utf8")
+    );
     const html = rewriteLinks(marked.parse(markdown));
     rendered.set(page.slug, { page, html });
   }

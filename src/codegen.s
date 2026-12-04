@@ -67,6 +67,45 @@ emit_int:
     add rsp, 32
     ret
 
+# emit_hex_u64(rdi: unsigned 64-bit value) -> emits "0x<hex>"
+emit_hex_u64:
+    sub rsp, 40
+    lea rsi, [rsp + 39]
+    mov rax, rdi
+    xor rcx, rcx
+    test rax, rax
+    jnz .Leh_loop
+    dec rsi
+    mov byte ptr [rsi], '0'
+    inc rcx
+    jmp .Leh_prefix
+.Leh_loop:
+    mov rdx, rax
+    and rdx, 15
+    cmp rdx, 10
+    jl .Leh_digit
+    add rdx, 87               # 'a' - 10
+    jmp .Leh_store
+.Leh_digit:
+    add rdx, 48               # '0'
+.Leh_store:
+    dec rsi
+    mov byte ptr [rsi], dl
+    inc rcx
+    shr rax, 4
+    jnz .Leh_loop
+.Leh_prefix:
+    dec rsi
+    mov byte ptr [rsi], 'x'
+    dec rsi
+    mov byte ptr [rsi], '0'
+    add rcx, 2
+    mov rdi, rsi
+    mov rsi, rcx
+    call emit_to_cur_bytes
+    add rsp, 40
+    ret
+
 # emit_label_ref(rdi: label_id) -> emits ".L<id>"
 emit_label_ref:
     push rdi

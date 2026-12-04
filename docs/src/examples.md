@@ -579,6 +579,46 @@ iter 1
 iter 3
 ```
 
+## 13 — Floating point
+
+**Teaches:** `f64` literals, mixed integer/float arithmetic, comparisons,
+casts, special values, and typed declarations.
+
+```bhai
+hi bhai
+    bol bhai "basic:", 1.5, 0.25, 1e3, 1.5e-2;
+    bol bhai "math:", 1.5 + 2, 3.0 * 2, 1.0 / 3.0;
+    bol bhai "promote:", 1.5 + sahi, f64(7);
+    bol bhai "compare:", 1.5 < 2, 2.0 >= 2, 1.5 == 1.5, 1.5 != "x";
+    bol bhai "cast:", i32(3.9), i32(-3.9), i64(1e3);
+    bol bhai "special:", 1.0 / 0.0, -1.0 / 0.0, 0.0 / 0.0;
+
+    bhai ye hai x: f64 = 1.25;
+    bol bhai "typed:", x;
+    x = x * 2;
+    bol bhai "doubled:", x;
+    bol bhai "truthy:", !0.0, !1.5;
+bye bhai
+```
+
+Output:
+
+```text
+basic: 1.5 0.25 1000 0.015
+math: 3.5 6 0.333333
+promote: 2.5 7
+compare: sahi sahi sahi sahi
+cast: 3 -3 1000
+special: inf -inf nan
+typed: 1.25
+doubled: 2.5
+truthy: sahi galat
+```
+
+Float division by zero follows IEEE-754 and does not raise. Integer division by
+zero still does. Use an explicit integer cast before passing a float to a
+built-in that expects a size, index, or byte.
+
 ## What to try next
 
 - Change the FizzBuzz limit and add a `Buzz` branch.

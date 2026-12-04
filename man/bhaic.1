@@ -1,5 +1,5 @@
 .\" Man page for bhaic, the Serious Bhailang compiler.
-.TH BHAIC 1 "2026-12-03" "bhailang" "User Commands"
+.TH BHAIC 1 "2026-12-04" "bhailang" "User Commands"
 .SH NAME
 bhaic \- compile Serious Bhailang source to a native Linux x86-64 executable
 .SH SYNOPSIS
@@ -25,8 +25,9 @@ The source language is delimited by
 .B hi bhai
 and
 .BR "bye bhai" .
-It supports dynamically tagged values, sized integers, strings, byte buffers,
-arenas, file I/O, CLI arguments, raw syscalls, and TCP or UNIX-domain sockets.
+It supports dynamically tagged values, sized integers, IEEE-754 binary64
+floats, strings, byte buffers, arenas, file I/O, CLI arguments, raw syscalls,
+and TCP or UNIX-domain sockets.
 .SH OPTIONS
 .TP
 .BI \-o " output"
@@ -89,13 +90,31 @@ is
 .BR \-1 .
 An untyped integer is a 64-bit signed value.
 .PP
+Floating-point values have type
+.B f64
+and use the IEEE-754 binary64 representation.  A literal containing a decimal
+point or exponent, such as
+.BR 1.5 ,
+.BR .5 ,
+.BR 1. ,
+or
+.BR 1.5e-2 ,
+is an
+.B f64
+value.  A bare integer remains an integer; use
+.B f64(42)
+to convert it.  The reserved type
+.B f32
+is rejected for now.
+.PP
 Values are dynamically tagged.  The runtime distinguishes
 .BR nalla ,
 integers, booleans
 .RB ( sahi
 and
 .BR galat ),
-strings, byte buffers, and arenas.
+strings, byte buffers, arenas, and
+.BR f64 .
 .SS Operators
 Arithmetic operators are
 .BR + ,
@@ -108,6 +127,27 @@ The
 .B +
 operator also concatenates strings; if either operand is a string, both
 operands are converted to text.
+.PP
+If either operand of
+.BR + ,
+.BR \- ,
+.BR * ,
+or
+.B /
+is an
+.BR f64 ,
+the other operand is converted to
+.B f64
+and the result is
+.BR f64 .
+Float division by zero yields
+.BR inf ,
+.BR \-inf ,
+or
+.BR nan .
+The remainder operator
+.B %
+is integer-only.
 .PP
 Compound assignments are
 .BR += ,
@@ -130,6 +170,15 @@ String equality compares contents, not addresses.  Only
 and
 .B !=
 are meaningful for strings.
+.B f64
+values compare numerically with integers and booleans; comparing a float with
+.BR nalla ,
+a string, buffer, or arena is false for
+.B ==
+and true for
+.BR != .
+NaN is not equal to itself.  Ordered comparison with a non-numeric value is a
+runtime type error.
 .PP
 Logical operators are
 .B &&
@@ -139,9 +188,15 @@ which short-circuit, and
 .BR ! .
 In a condition,
 .B nalla
-is false, the integer zero is false, an empty string is false, and
+is false, the integer zero is false, the float
+.B 0.0
+or
+.B \-0.0
+is false, an empty string is false, and
 .B galat
-is false; everything else is true.
+is false; everything else, including
+.BR nan ,
+is true.
 .PP
 Bitwise operators are
 .BR & ,
@@ -152,12 +207,48 @@ Bitwise operators are
 and
 .BR >> .
 Shifts are arithmetic (sign-preserving) and use the low six bits of the
-shift count.
+shift count.  Bitwise operators reject
+.B f64
+operands with a runtime type error.
 .PP
 The
 .B []
 operator reads or writes one byte of a string or buffer.
 Indexing is bounds checked at runtime.
+.SS Floating point
+The cast
+.B f64(
+.IR expression )
+accepts an
+.BR f64 ,
+an integer, or a boolean.  Casting an
+.B f64
+to a sized integer truncates toward zero; NaN or an out-of-range value raises
+.RB ` "Runtime error: invalid float conversion" '.
+.PP
+A typed declaration
+.BI "bhai ye hai " name ": f64 = " expression ;
+casts the initialiser.  A declaration without an initialiser stores
+.BR nalla ;
+assigning
+.B nalla
+to an
+.B f64
+variable is a runtime error.
+.PP
+Floats print in fixed-point form when the magnitude is at least 1e-6 and less
+than 1e15, with up to six fractional digits and trailing zeros removed.
+Otherwise they print in scientific notation.
+.BR nan ,
+.BR inf ,
+and
+.B \-inf
+print by name, and negative zero prints as
+.BR 0 .
+Where a built-in expects an integer or byte, an
+.B f64
+argument is a runtime type error; cast it explicitly with
+.BR i64(x) .
 .SS Control flow
 .BI "agar bhai (" condition ") { " ... " }"
 runs a block when the condition is true.
@@ -352,6 +443,23 @@ hi bhai
 bye bhai
 .fi
 .RE
+.PP
+Floating point:
+.PP
+.RS 4
+.nf
+hi bhai
+    bhai ye hai x: f64 = 1.5;
+    bol bhai "x =", x, "double =", x * 2;
+    bol bhai i32(3.9), 1.0 / 3.0;
+bye bhai
+.fi
+.RE
+.PP
+prints
+.BR "x = 1.5 double = 3" ,
+then
+.BR "3 0.333333" .
 .SH EXIT STATUS
 .TP
 .B 0
@@ -365,7 +473,8 @@ A compiled program's exit status is controlled by
 .BR exit_bhai ;
 falling off the end of
 .B main
-exits with status 0.
+exits with status 0.  An uncaught runtime error prints a message on standard
+error and exits with status 1.
 .SH FILES
 .TP
 .B /usr/bin/as

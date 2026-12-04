@@ -115,7 +115,7 @@ Hello, Bhailang!</code></pre>
   <a class="doc-link" href="examples.html">
     <span class="doc-kicker">Cookbook</span>
     <strong>Examples</strong>
-    <span>All twelve sample programs with output and commentary.</span>
+    <span>All thirteen sample programs with output and commentary.</span>
   </a>
   <a class="doc-link" href="testing-and-troubleshooting.html">
     <span class="doc-kicker">Help</span>

@@ -27,6 +27,7 @@
 .equ TOK_INT, 1
 .equ TOK_IDENT, 2
 .equ TOK_STR, 3
+.equ TOK_FLOAT, 4
 
 # Bhailang Keywords & Literals
 .equ TOK_HI_BHAI, 10
@@ -88,6 +89,8 @@
 .equ TOK_BIT_NOT, 62
 .equ TOK_SHL, 63
 .equ TOK_SHR, 64
+.equ TOK_F64, 65
+.equ TOK_F32, 66
 
 # Runtime Value Tags (16-byte tagged values: [tag: qword, val: qword])
 .equ TAG_NALLA, 0
@@ -100,6 +103,8 @@
 .equ TAG_I32, 6
 .equ TAG_BUF, 7
 .equ TAG_ARENA, 8
+.equ TAG_F64, 9
+.equ TAG_F32, 10
 
 # Buffer & Table Capacities
 .equ SRC_BUF_SIZE, 1048576        # 1 MB source buffer

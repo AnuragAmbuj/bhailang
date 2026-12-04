@@ -1,0 +1,479 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Grammar · Bhailang docs</title>
+  <meta name="description" content="The complete EBNF grammar accepted by bhaic, generated from the canonical grammar file.">
+  <link rel="canonical" href="https://anuragambuj.github.io/bhailang/grammar.html">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Grammar · Bhailang docs">
+  <meta property="og:description" content="The complete EBNF grammar accepted by bhaic, generated from the canonical grammar file.">
+  <meta property="og:url" content="https://anuragambuj.github.io/bhailang/grammar.html">
+  <meta name="twitter:card" content="summary">
+  <link rel="stylesheet" href="assets/style.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23c2410c'/%3E%3Ctext x='32' y='43' font-family='monospace' font-size='30' font-weight='700' text-anchor='middle' fill='white'%3E%E0%A4%AD%3C/text%3E%3C/svg%3E">
+  <script>(function(){try{var t=localStorage.getItem("bhailang-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}})();</script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="topbar">
+    <button class="icon-button menu-toggle" id="menu-toggle" aria-label="Open navigation" aria-expanded="false" aria-controls="sidebar">
+      <span aria-hidden="true">☰</span>
+    </button>
+    <a class="brand" href="index.html">
+      <span class="brand-mark" aria-hidden="true">भ</span>
+      <span class="brand-text">Bhailang <span class="brand-sub">docs</span></span>
+    </a>
+    <div class="topbar-spacer"></div>
+    <a class="topbar-link" href="https://github.com/AnuragAmbuj/bhailang" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+    <button class="icon-button theme-toggle" id="theme-toggle" aria-label="Toggle color theme">
+      <span class="theme-icon-light" aria-hidden="true">☀</span>
+      <span class="theme-icon-dark" aria-hidden="true">☾</span>
+    </button>
+  </header>
+
+  <div class="shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-inner">
+        <label class="search">
+          <span class="sr-only">Filter pages</span>
+          <input id="nav-filter" type="search" placeholder="Filter pages…" autocomplete="off">
+        </label>
+        <nav class="site-nav" aria-label="Documentation">
+          <div class="nav-group" data-nav-group>
+  <p class="nav-label">Learn</p>
+  <a href="index.html" data-nav-link><span>Home</span></a>
+<a href="concepts.html" data-nav-link><span>Big ideas</span></a>
+<a href="installation.html" data-nav-link><span>Installation</span></a>
+<a href="getting-started.html" data-nav-link><span>Getting started</span></a>
+</div>
+<div class="nav-group" data-nav-group>
+  <p class="nav-label">Reference</p>
+  <a href="language-reference.html" data-nav-link><span>Language reference</span></a>
+<a href="grammar.html" data-nav-link aria-current="page"><span>Grammar</span></a>
+<a href="builtins.html" data-nav-link><span>Built-ins</span></a>
+<a href="memory-and-arenas.html" data-nav-link><span>Memory and arenas</span></a>
+<a href="manpage.html" data-nav-link><span>Man page</span></a>
+</div>
+<div class="nav-group" data-nav-group>
+  <p class="nav-label">Explore</p>
+  <a href="examples.html" data-nav-link><span>Examples</span></a>
+<a href="compiler-internals.html" data-nav-link><span>Compiler internals</span></a>
+<a href="testing-and-troubleshooting.html" data-nav-link><span>Testing &amp; troubleshooting</span></a>
+</div>
+        </nav>
+        <div class="sidebar-footer">
+          <p class="sidebar-meta">Linux x86-64 · pure assembly</p>
+          <p class="sidebar-meta"><a href="manpage.html">bhaic(1)</a> · <a href="https://github.com/AnuragAmbuj/bhailang/releases" target="_blank" rel="noopener noreferrer">Releases</a></p>
+        </div>
+      </div>
+    </aside>
+    <div class="nav-scrim" id="nav-scrim" hidden></div>
+
+    <main class="content" id="main">
+      <article class="prose">
+        <nav class="page-toc" aria-label="On this page">
+  <p class="toc-title">On this page</p>
+  <ul><li class="toc-level-2"><a href="#the-full-grammar">The full grammar</a></li>
+<li class="toc-level-2"><a href="#how-to-read-it">How to read it</a></li>
+<li class="toc-level-3"><a href="#multi-word-keywords">Multi-word keywords</a></li>
+<li class="toc-level-3"><a href="#numeric-literals">Numeric literals</a></li>
+<li class="toc-level-3"><a href="#strings-and-escapes">Strings and escapes</a></li>
+<li class="toc-level-3"><a href="#statements-and-expressions">Statements and expressions</a></li>
+<li class="toc-level-2"><a href="#precedence-at-a-glance">Precedence at a glance</a></li>
+<li class="toc-level-2"><a href="#limits">Limits</a></li></ul>
+</nav>
+        <h1 id="grammar">Grammar</h1>
+<p>This page is the exact grammar accepted by <code>bhaic</code>. The canonical file is
+<a href="https://github.com/AnuragAmbuj/bhailang/blob/mainline/grammar/bhailang.ebnf" target="_blank" rel="noopener noreferrer"><code>grammar/bhailang.ebnf</code></a>;
+the copy below is generated from it so the two cannot drift.</p>
+<blockquote>
+<p><strong>Reading EBNF.</strong> <code>=</code> defines a rule, <code>,</code> means “followed by”, <code>|</code> means “or”,
+<code>[ ]</code> means optional, <code>{ }</code> means repeated zero or more times, and <code>&quot;...&quot;</code> is
+a literal terminal.</p>
+</blockquote>
+<h2 id="the-full-grammar">The full grammar</h2>
+<pre><code class="language-ebnf">(*
+ * Bhailang — canonical grammar
+ *
+ * This file is the single source of truth for the syntax accepted by bhaic.
+ * It is embedded verbatim in docs/src/grammar.md by scripts/build-docs.mjs.
+ *
+ * Notation: ISO/IEC 14977 EBNF.
+ *   =     definition
+ *   ;     end of rule
+ *   ,     concatenation
+ *   |     alternation
+ *   [ ]   optional
+ *   { }   repetition (zero or more)
+ *   ( )   grouping
+ *   &quot;...&quot; terminal string
+ *   (* *) comment
+ *
+ * Terminals that look like words are case-sensitive. Multi-word keywords such
+ * as &quot;hi bhai&quot; are single tokens produced by the lexer; they may be separated
+ * by spaces, tabs, or line breaks, but not by comments.
+ *)
+
+(* ------------------------------------------------------------------ *)
+(* Lexical structure                                                   *)
+(* ------------------------------------------------------------------ *)
+
+program         = &quot;hi bhai&quot; , { top_level } , &quot;bye bhai&quot; , end_of_input ;
+
+end_of_input    = (* end of source *) ;
+
+top_level       = function | statement ;
+
+(* Whitespace and comments may appear between any two tokens; the lexer
+ * discards both. They are shown as separate rules for clarity. *)
+whitespace      = white_space_char , { white_space_char } ;
+white_space_char = &quot; &quot; | &quot;\t&quot; | &quot;\r&quot; | &quot;\n&quot; ;
+
+line_comment    = &quot;//&quot; , { any_char - &quot;\n&quot; } ;
+block_comment   = &quot;/*&quot; , { any_char } , &quot;*/&quot; ;
+                  (* block comments do not nest *)
+
+identifier      = identifier_start , { identifier_part } ;
+identifier_start = letter | &quot;_&quot; ;
+identifier_part = letter | digit | &quot;_&quot; ;
+letter          = &quot;A&quot; | &quot;B&quot; | &quot;C&quot; | &quot;D&quot; | &quot;E&quot; | &quot;F&quot; | &quot;G&quot; | &quot;H&quot; | &quot;I&quot;
+                | &quot;J&quot; | &quot;K&quot; | &quot;L&quot; | &quot;M&quot; | &quot;N&quot; | &quot;O&quot; | &quot;P&quot; | &quot;Q&quot; | &quot;R&quot;
+                | &quot;S&quot; | &quot;T&quot; | &quot;U&quot; | &quot;V&quot; | &quot;W&quot; | &quot;X&quot; | &quot;Y&quot; | &quot;Z&quot;
+                | &quot;a&quot; | &quot;b&quot; | &quot;c&quot; | &quot;d&quot; | &quot;e&quot; | &quot;f&quot; | &quot;g&quot; | &quot;h&quot; | &quot;i&quot;
+                | &quot;j&quot; | &quot;k&quot; | &quot;l&quot; | &quot;m&quot; | &quot;n&quot; | &quot;o&quot; | &quot;p&quot; | &quot;q&quot; | &quot;r&quot;
+                | &quot;s&quot; | &quot;t&quot; | &quot;u&quot; | &quot;v&quot; | &quot;w&quot; | &quot;x&quot; | &quot;y&quot; | &quot;z&quot; ;
+digit           = &quot;0&quot; | &quot;1&quot; | &quot;2&quot; | &quot;3&quot; | &quot;4&quot; | &quot;5&quot; | &quot;6&quot; | &quot;7&quot; | &quot;8&quot; | &quot;9&quot; ;
+hex_digit       = digit | &quot;a&quot; | &quot;b&quot; | &quot;c&quot; | &quot;d&quot; | &quot;e&quot; | &quot;f&quot;
+                | &quot;A&quot; | &quot;B&quot; | &quot;C&quot; | &quot;D&quot; | &quot;E&quot; | &quot;F&quot; ;
+
+(* Numeric literals *)
+integer_literal = decimal_integer | hexadecimal_integer ;
+decimal_integer = digit , { digit } ;
+hexadecimal_integer = &quot;0&quot; , ( &quot;x&quot; | &quot;X&quot; ) , hex_digit , { hex_digit } ;
+
+(* A literal containing &quot;.&quot; or an exponent is f64.
+ * A bare integer literal is an ordinary 64-bit integer. *)
+float_literal   = decimal_fraction , [ exponent ]
+                | &quot;.&quot; , digit , { digit } , [ exponent ]
+                | decimal_integer , exponent ;
+decimal_fraction = decimal_integer , &quot;.&quot; , [ digit , { digit } ] ;
+exponent        = ( &quot;e&quot; | &quot;E&quot; ) , [ &quot;+&quot; | &quot;-&quot; ] , digit , { digit } ;
+
+(* String literals are byte strings. The lexer records the raw contents and
+ * the runtime expands the escapes when the string is used. *)
+string_literal  = double_quoted | single_quoted ;
+double_quoted   = &#39;&quot;&#39; , { double_char } , &#39;&quot;&#39; ;
+single_quoted   = &quot;&#39;&quot; , { single_char } , &quot;&#39;&quot; ;
+double_char     = escape_sequence | any_char - ( &#39;&quot;&#39; | &quot;\&quot; | &quot;\n&quot; ) ;
+single_char     = escape_sequence | any_char - ( &quot;&#39;&quot; | &quot;\&quot; | &quot;\n&quot; ) ;
+escape_sequence = &quot;\&quot; , ( &quot;n&quot; | &quot;t&quot; | &quot;r&quot; | &quot;0&quot; | &quot;\&quot; | &#39;&quot;&#39; | &quot;&#39;&quot; | any_char ) ;
+                  (* any other escaped character is taken literally *)
+
+(* Reserved type spelling. This release rejects it at compile time. *)
+reserved_type   = &quot;f32&quot; ;
+
+(* ------------------------------------------------------------------ *)
+(* Keywords                                                            *)
+(* ------------------------------------------------------------------ *)
+
+(* Single-word keywords *)
+kw_sahi         = &quot;sahi&quot; ;
+kw_galat        = &quot;galat&quot; ;
+kw_nalla        = &quot;nalla&quot; ;
+kw_i8           = &quot;i8&quot; ;
+kw_i16          = &quot;i16&quot; ;
+kw_i32          = &quot;i32&quot; ;
+kw_i64          = &quot;i64&quot; ;
+kw_ank          = &quot;ank&quot; ;
+kw_ank8         = &quot;ank8&quot; ;
+kw_ank16        = &quot;ank16&quot; ;
+kw_ank32        = &quot;ank32&quot; ;
+kw_ank64        = &quot;ank64&quot; ;
+kw_f64          = &quot;f64&quot; ;
+
+(* Multi-word keywords, each lexed as one token. Whitespace may include
+ * line breaks. *)
+kw_hi_bhai       = &quot;hi bhai&quot; ;
+kw_bye_bhai      = &quot;bye bhai&quot; ;
+kw_bhai_ye_hai   = &quot;bhai ye hai&quot; ;
+kw_bol_bhai      = &quot;bol bhai&quot; ;
+kw_agar_bhai     = &quot;agar bhai&quot; ;
+kw_nahi_to_bhai  = &quot;nahi to bhai&quot; ;
+kw_warna_bhai    = &quot;warna bhai&quot; ;
+kw_jab_tak_bhai  = &quot;jab tak bhai&quot; ;
+kw_bas_kar_bhai  = &quot;bas kar bhai&quot; ;
+kw_agla_dekh_bhai = &quot;agla dekh bhai&quot; ;
+kw_kaam_bhai     = &quot;kaam bhai&quot; ;
+kw_wapas_bhai    = &quot;wapas bhai&quot; ;
+kw_jagah_bhai    = &quot;jagah bhai&quot; ;
+
+(* ------------------------------------------------------------------ *)
+(* Types                                                               *)
+(* ------------------------------------------------------------------ *)
+
+type            = sized_type | float_type ;
+sized_type      = &quot;i8&quot; | &quot;i16&quot; | &quot;i32&quot; | &quot;i64&quot;
+                | &quot;ank8&quot; | &quot;ank16&quot; | &quot;ank32&quot; | &quot;ank64&quot; | &quot;ank&quot; ;
+float_type      = &quot;f64&quot; ;
+                  (* &quot;f32&quot; is reserved and rejected until a later release *)
+
+(* ------------------------------------------------------------------ *)
+(* Statements                                                          *)
+(* ------------------------------------------------------------------ *)
+
+statement       = var_decl
+                | print_stmt
+                | if_stmt
+                | while_stmt
+                | break_stmt
+                | continue_stmt
+                | return_stmt
+                | block
+                | jagah_block
+                | assignment
+                | expression_stmt
+                | empty_stmt ;
+
+var_decl        = &quot;bhai ye hai&quot; , identifier , [ &quot;:&quot; , type ] ,
+                  [ &quot;=&quot; , expression ] , &quot;;&quot; ;
+
+print_stmt      = &quot;bol bhai&quot; , expression , { &quot;,&quot; , expression } , &quot;;&quot; ;
+
+if_stmt         = &quot;agar bhai&quot; , &quot;(&quot; , expression , &quot;)&quot; , block ,
+                  { &quot;nahi to bhai&quot; , &quot;(&quot; , expression , &quot;)&quot; , block } ,
+                  [ &quot;warna bhai&quot; , block ] ;
+
+while_stmt      = &quot;jab tak bhai&quot; , &quot;(&quot; , expression , &quot;)&quot; , block ;
+
+break_stmt      = &quot;bas kar bhai&quot; , &quot;;&quot; ;
+continue_stmt   = &quot;agla dekh bhai&quot; , &quot;;&quot; ;
+return_stmt     = &quot;wapas bhai&quot; , [ expression ] , &quot;;&quot; ;
+
+block           = &quot;{&quot; , { statement } , &quot;}&quot; ;
+jagah_block     = &quot;jagah bhai&quot; , block ;
+
+assignment      = identifier , assign_op , expression , &quot;;&quot;
+                | identifier , &quot;[&quot; , expression , &quot;]&quot; , &quot;=&quot; , expression , &quot;;&quot; ;
+assign_op       = &quot;=&quot; | &quot;+=&quot; | &quot;-=&quot; | &quot;*=&quot; | &quot;/=&quot; | &quot;%=&quot; ;
+
+expression_stmt = expression , &quot;;&quot; ;
+empty_stmt      = &quot;;&quot; ;
+
+function        = &quot;kaam bhai&quot; , identifier , &quot;(&quot; ,
+                  [ identifier , { &quot;,&quot; , identifier } ] , &quot;)&quot; , block ;
+
+(* ------------------------------------------------------------------ *)
+(* Expressions, lowest to highest precedence                           *)
+(* ------------------------------------------------------------------ *)
+
+expression      = logical_or ;
+
+logical_or      = logical_and , { &quot;||&quot; , logical_and } ;
+logical_and     = bitwise_or , { &quot;&amp;&amp;&quot; , bitwise_or } ;
+bitwise_or      = bitwise_xor , { &quot;|&quot; , bitwise_xor } ;
+bitwise_xor     = bitwise_and , { &quot;^&quot; , bitwise_and } ;
+bitwise_and     = equality , { &quot;&amp;&quot; , equality } ;
+equality        = relational , { ( &quot;==&quot; | &quot;!=&quot; ) , relational } ;
+relational      = shift , { ( &quot;&lt;&quot; | &quot;&lt;=&quot; | &quot;&gt;&quot; | &quot;&gt;=&quot; ) , shift } ;
+shift           = additive , { ( &quot;&lt;&lt;&quot; | &quot;&gt;&gt;&quot; ) , additive } ;
+additive        = multiplicative , { ( &quot;+&quot; | &quot;-&quot; ) , multiplicative } ;
+multiplicative  = unary , { ( &quot;*&quot; | &quot;/&quot; | &quot;%&quot; ) , unary } ;
+
+unary           = ( &quot;-&quot; | &quot;+&quot; | &quot;!&quot; | &quot;~&quot; ) , unary
+                | postfix ;
+
+postfix         = primary , { &quot;[&quot; , expression , &quot;]&quot; } ;
+
+primary         = integer_literal
+                | float_literal
+                | string_literal
+                | &quot;sahi&quot;
+                | &quot;galat&quot;
+                | &quot;nalla&quot;
+                | cast
+                | call
+                | identifier
+                | &quot;(&quot; , expression , &quot;)&quot; ;
+
+cast            = type , &quot;(&quot; , expression , &quot;)&quot; ;
+call            = identifier , &quot;(&quot; , [ expression , { &quot;,&quot; , expression } ] , &quot;)&quot; ;
+</code></pre>
+<h2 id="how-to-read-it">How to read it</h2>
+<p>The grammar is split into two layers.</p>
+<ol>
+<li><strong>Lexical rules</strong> turn characters into tokens: identifiers, numbers,
+strings, comments, and the multi-word keywords.</li>
+<li><strong>Syntactic rules</strong> arrange those tokens into programs, statements, and
+expressions.</li>
+</ol>
+<p><code>bhaic</code> is a single-pass recursive-descent compiler. The expression rules are
+written lowest-precedence first, matching the order in which the parser calls
+them. That makes the grammar a direct description of the implementation rather
+than an idealised language.</p>
+<h3 id="multi-word-keywords">Multi-word keywords</h3>
+<p><code>hi bhai</code>, <code>bhai ye hai</code>, <code>agar bhai</code>, and the other multi-word keywords are
+single tokens. The words may be separated by spaces, tabs, or line breaks, but
+not by comments:</p>
+<pre><code class="language-bhai">hi bhai          // valid
+hi
+bhai             // also valid
+hi /* x */ bhai  // not a keyword pair: a parse error
+</code></pre>
+<h3 id="numeric-literals">Numeric literals</h3>
+<ul>
+<li><code>42</code> and <code>0x2A</code> are ordinary 64-bit integers.</li>
+<li><code>1.5</code>, <code>.5</code>, <code>1.</code>, <code>1e3</code>, and <code>1.5e-2</code> are <code>f64</code> literals.</li>
+<li>A sign is not part of a numeric literal. <code>-1.5</code> is unary minus applied to
+the <code>f64</code> literal <code>1.5</code>.</li>
+<li><code>1..2</code> has no range meaning. It lexes as <code>1.</code> followed by <code>.2</code> and fails in
+the parser.</li>
+<li><code>f32</code> is reserved. It is listed here so tooling can recognise it, but this
+release rejects it with a clear compile error.</li>
+</ul>
+<h3 id="strings-and-escapes">Strings and escapes</h3>
+<p>Strings may use single or double quotes. The lexer records the raw bytes; the
+runtime expands the documented escapes when the string is used. A string may
+not contain an unescaped newline.</p>
+<h3 id="statements-and-expressions">Statements and expressions</h3>
+<p>Almost everything is a statement. The two exceptions are the program wrapper
+(<code>hi bhai ... bye bhai</code>) and function declarations (<code>kaam bhai ...</code>), which may
+appear only at the top level.</p>
+<p>Expression statements are allowed, so <code>f();</code> is valid even though <code>f()</code> is a
+call expression. Assignments are statements, not expressions: <code>a = b = c</code> does
+not parse.</p>
+<h2 id="precedence-at-a-glance">Precedence at a glance</h2>
+<p>From lowest to highest:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th align="right">Level</th>
+<th>Operators</th>
+<th>Associativity</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="right">1</td>
+<td><code>||</code></td>
+<td>left</td>
+</tr>
+<tr>
+<td align="right">2</td>
+<td><code>&amp;&amp;</code></td>
+<td>left</td>
+</tr>
+<tr>
+<td align="right">3</td>
+<td><code>|</code></td>
+<td>left</td>
+</tr>
+<tr>
+<td align="right">4</td>
+<td><code>^</code></td>
+<td>left</td>
+</tr>
+<tr>
+<td align="right">5</td>
+<td><code>&amp;</code></td>
+<td>left</td>
+</tr>
+<tr>
+<td align="right">6</td>
+<td><code>==</code> <code>!=</code></td>
+<td>left</td>
+</tr>
+<tr>
+<td align="right">7</td>
+<td><code>&lt;</code> <code>&lt;=</code> <code>&gt;</code> <code>&gt;=</code></td>
+<td>left</td>
+</tr>
+<tr>
+<td align="right">8</td>
+<td><code>&lt;&lt;</code> <code>&gt;&gt;</code></td>
+<td>left</td>
+</tr>
+<tr>
+<td align="right">9</td>
+<td><code>+</code> <code>-</code></td>
+<td>left</td>
+</tr>
+<tr>
+<td align="right">10</td>
+<td><code>*</code> <code>/</code> <code>%</code></td>
+<td>left</td>
+</tr>
+<tr>
+<td align="right">11</td>
+<td>unary <code>-</code> <code>+</code> <code>!</code> <code>~</code></td>
+<td>right</td>
+</tr>
+<tr>
+<td align="right">12</td>
+<td>call <code>()</code> and index <code>[]</code></td>
+<td>postfix</td>
+</tr>
+</tbody></table></div>
+<p>Parentheses override precedence anywhere an expression is allowed.</p>
+<h2 id="limits">Limits</h2>
+<p>The grammar has no fixed size, but the implementation does:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Limit</th>
+<th align="right">Value</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Source file</td>
+<td align="right">1 MiB</td>
+</tr>
+<tr>
+<td>Tokens</td>
+<td align="right">65,536</td>
+</tr>
+<tr>
+<td>Identifier length</td>
+<td align="right">63 bytes</td>
+</tr>
+<tr>
+<td>Parameters per function</td>
+<td align="right">16</td>
+</tr>
+<tr>
+<td>Functions</td>
+<td align="right">256</td>
+</tr>
+<tr>
+<td>Nested lexical scopes</td>
+<td align="right">64</td>
+</tr>
+<tr>
+<td>Nested <code>jagah bhai</code> regions</td>
+<td align="right">64</td>
+</tr>
+<tr>
+<td>Nested loops</td>
+<td align="right">64</td>
+</tr>
+</tbody></table></div>
+<p>See <a href="language-reference.html">Language reference</a> for the meaning of each
+production and <a href="compiler-internals.html">Compiler internals</a> for how the limits
+map to buffers.</p>
+
+        <footer class="page-footer">
+          <a class="edit-link" href="https://github.com/AnuragAmbuj/bhailang/edit/mainline/docs/src/grammar.md" target="_blank" rel="noopener noreferrer">Edit this page on GitHub ↗</a>
+        </footer>
+      </article>
+      <nav class="page-nav" aria-label="Previous and next pages"><a class="page-nav-link prev" href="language-reference.html"><span>Previous</span><strong>← Language reference</strong></a>
+<a class="page-nav-link next" href="builtins.html"><span>Next</span><strong>Built-ins →</strong></a></nav>
+      <footer class="site-footer">
+        <p>Bhailang is an experimental language and compiler. Documentation is generated from <code>docs/src</code>.</p>
+        <p><a href="https://github.com/AnuragAmbuj/bhailang" target="_blank" rel="noopener noreferrer">Source</a> · <a href="https://github.com/AnuragAmbuj/bhailang/issues" target="_blank" rel="noopener noreferrer">Issues</a> · <a href="manpage.html">Manual</a></p>
+      </footer>
+    </main>
+  </div>
+
+  <script src="assets/app.js"></script>
+</body>
+</html>

@@ -51,6 +51,7 @@
 <div class="nav-group" data-nav-group>
   <p class="nav-label">Reference</p>
   <a href="language-reference.html" data-nav-link><span>Language reference</span></a>
+<a href="grammar.html" data-nav-link><span>Grammar</span></a>
 <a href="builtins.html" data-nav-link><span>Built-ins</span></a>
 <a href="memory-and-arenas.html" data-nav-link><span>Memory and arenas</span></a>
 <a href="manpage.html" data-nav-link><span>Man page</span></a>
@@ -130,14 +131,23 @@ rm -f bhaic.o
 [PASS] 10_arena_memory
 [PASS] 11_hinglish_syntax
 [PASS] 12_jagah_scoped
+[PASS] 13_floats
 [PASS] compile_uaf
 [PASS] compile_escape
+[PASS] compile_f32_decl
+[PASS] compile_f32_cast
+[PASS] compile_float_overflow
+[PASS] runtime_f64_from_nalla
+[PASS] runtime_float_bad_arith
+[PASS] runtime_float_cast_range
+[PASS] runtime_float_cast_nan
 [PASS] emit_asm_flag
-Summary: 14 passed, 0 failed
+Summary: 22 passed, 0 failed
 </code></pre>
 <p><code>test.sh</code> compiles each example, runs the resulting binary, and compares the
-full stdout. It also checks that the two compile-time memory errors are
-rejected, and that <code>-S</code> emits a non-empty assembly file.</p>
+full stdout. It also checks that compile-time memory and float errors are
+rejected, that float runtime errors fire, and that <code>-S</code> emits a non-empty
+assembly file.</p>
 <p>The TCP example (<code>09_tcp_server</code>) is not in the suite because it needs a free
 local port. Run it manually:</p>
 <pre><code class="language-bash">./bhaic examples/09_tcp_server.bhai -o /tmp/tcp_demo
@@ -226,7 +236,17 @@ produced.</p>
 <tr>
 <td><code>expected type (...)</code></td>
 <td>Unknown type after <code>:</code></td>
-<td>Use <code>i8</code>–<code>i64</code> or <code>ank8</code>–<code>ank64</code></td>
+<td>Use <code>i8</code>–<code>i64</code>, <code>ank8</code>–<code>ank64</code>, or <code>f64</code></td>
+</tr>
+<tr>
+<td><code>&#39;f32&#39; is reserved for a future release; use &#39;f64&#39;</code></td>
+<td><code>f32</code> is not implemented</td>
+<td>Use <code>f64</code></td>
+</tr>
+<tr>
+<td><code>float literal out of range</code></td>
+<td>A decimal literal rounds to infinity</td>
+<td>Use a smaller magnitude or <code>1e308</code>-scale values</td>
 </tr>
 <tr>
 <td><code>unexpected token in expression</code></td>
@@ -336,8 +356,13 @@ produced.</p>
 </tr>
 <tr>
 <td><code>Runtime error: invalid operand types</code></td>
-<td>An operation got the wrong kind of value</td>
+<td>An operation got the wrong kind of value, including a float where an integer or byte is required</td>
 <td>Check types and argument order</td>
+</tr>
+<tr>
+<td><code>Runtime error: invalid float conversion</code></td>
+<td>Casting <code>nan</code> or an out-of-range <code>f64</code> to an integer</td>
+<td>Check the value is finite and fits in <code>i64</code></td>
 </tr>
 <tr>
 <td><code>Runtime error: index out of bounds</code></td>
@@ -469,7 +494,9 @@ program prints:</p>
 </code></pre>
 <h2 id="faq">FAQ</h2>
 <p><strong>Does Bhailang support floating point?</strong>
-No. There are integers, booleans, strings, buffers, and arenas.</p>
+Yes. <code>f64</code> is IEEE-754 binary64. Write a decimal literal such as <code>1.5</code> or
+<code>1e3</code>, declare <code>bhai ye hai x: f64 = 1.5;</code>, or cast with <code>f64(42)</code>. <code>f32</code> is
+reserved for a future release.</p>
 <p><strong>Are there arrays or structs?</strong>
 Not as built-in types. Use a byte buffer (<code>buf_new</code>) for byte data, or encode
 fields with separate variables. Strings are byte-indexed.</p>

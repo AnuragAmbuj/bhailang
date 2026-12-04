@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Examples cookbook · Bhailang docs</title>
-  <meta name="description" content="Twelve complete Bhailang programs with source, output, and explanations.">
+  <meta name="description" content="Thirteen complete Bhailang programs with source, output, and explanations.">
   <link rel="canonical" href="https://anuragambuj.github.io/bhailang/examples.html">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Examples cookbook · Bhailang docs">
-  <meta property="og:description" content="Twelve complete Bhailang programs with source, output, and explanations.">
+  <meta property="og:description" content="Thirteen complete Bhailang programs with source, output, and explanations.">
   <meta property="og:url" content="https://anuragambuj.github.io/bhailang/examples.html">
   <meta name="twitter:card" content="summary">
   <link rel="stylesheet" href="assets/style.css">
@@ -51,6 +51,7 @@
 <div class="nav-group" data-nav-group>
   <p class="nav-label">Reference</p>
   <a href="language-reference.html" data-nav-link><span>Language reference</span></a>
+<a href="grammar.html" data-nav-link><span>Grammar</span></a>
 <a href="builtins.html" data-nav-link><span>Built-ins</span></a>
 <a href="memory-and-arenas.html" data-nav-link><span>Memory and arenas</span></a>
 <a href="manpage.html" data-nav-link><span>Man page</span></a>
@@ -86,6 +87,7 @@
 <li class="toc-level-2"><a href="#10--arenas">10 — Arenas</a></li>
 <li class="toc-level-2"><a href="#11--hinglish-syntax">11 — Hinglish syntax</a></li>
 <li class="toc-level-2"><a href="#12--scoped-regions">12 — Scoped regions</a></li>
+<li class="toc-level-2"><a href="#13--floating-point">13 — Floating point</a></li>
 <li class="toc-level-2"><a href="#what-to-try-next">What to try next</a></li></ul>
 </nav>
         <h1 id="examples-cookbook">Examples cookbook</h1>
@@ -577,6 +579,38 @@ buf: OK
 iter 1
 iter 3
 </code></pre>
+<h2 id="13--floating-point">13 — Floating point</h2>
+<p><strong>Teaches:</strong> <code>f64</code> literals, mixed integer/float arithmetic, comparisons,
+casts, special values, and typed declarations.</p>
+<pre><code class="language-bhai">hi bhai
+    bol bhai &quot;basic:&quot;, 1.5, 0.25, 1e3, 1.5e-2;
+    bol bhai &quot;math:&quot;, 1.5 + 2, 3.0 * 2, 1.0 / 3.0;
+    bol bhai &quot;promote:&quot;, 1.5 + sahi, f64(7);
+    bol bhai &quot;compare:&quot;, 1.5 &lt; 2, 2.0 &gt;= 2, 1.5 == 1.5, 1.5 != &quot;x&quot;;
+    bol bhai &quot;cast:&quot;, i32(3.9), i32(-3.9), i64(1e3);
+    bol bhai &quot;special:&quot;, 1.0 / 0.0, -1.0 / 0.0, 0.0 / 0.0;
+
+    bhai ye hai x: f64 = 1.25;
+    bol bhai &quot;typed:&quot;, x;
+    x = x * 2;
+    bol bhai &quot;doubled:&quot;, x;
+    bol bhai &quot;truthy:&quot;, !0.0, !1.5;
+bye bhai
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">basic: 1.5 0.25 1000 0.015
+math: 3.5 6 0.333333
+promote: 2.5 7
+compare: sahi sahi sahi sahi
+cast: 3 -3 1000
+special: inf -inf nan
+typed: 1.25
+doubled: 2.5
+truthy: sahi galat
+</code></pre>
+<p>Float division by zero follows IEEE-754 and does not raise. Integer division by
+zero still does. Use an explicit integer cast before passing a float to a
+built-in that expects a size, index, or byte.</p>
 <h2 id="what-to-try-next">What to try next</h2>
 <ul>
 <li>Change the FizzBuzz limit and add a <code>Buzz</code> branch.</li>

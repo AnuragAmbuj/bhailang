@@ -59,6 +59,8 @@ run_test "11_hinglish_syntax" "examples/11_hinglish_syntax.bhai" $'ank: -128 -32
 
 run_test "12_jagah_scoped" "examples/12_jagah_scoped.bhai" $'Namaste, Bhai!\nbuf: OK\niter 1\niter 3'
 
+run_test "13_floats" "examples/13_floats.bhai" $'basic: 1.5 0.25 1000 0.015\nmath: 3.5 6 0.333333\npromote: 2.5 7\ncompare: sahi sahi sahi sahi\ncast: 3 -3 1000\nspecial: inf -inf nan\ntyped: 1.25\ndoubled: 2.5\ntruthy: sahi galat'
+
 # Negative compile-time memory safety tests
 run_compile_err_test() {
     local name="$1"
@@ -86,6 +88,51 @@ run_compile_err_test() {
 run_compile_err_test "compile_uaf" $'hi bhai\n    bhai ye hai a = jagah_banao(4096);\n    jagah_chhodo(a);\n    bol bhai jagah_kitni(a);\nbye bhai' "freed"
 
 run_compile_err_test "compile_escape" $'hi bhai\n    bhai ye hai outer = "";\n    jagah bhai {\n        bhai ye hai inner = "hi" + "!";\n        outer = inner;\n    }\nbye bhai' "escape"
+
+# Float compile-time and runtime error tests
+run_compile_err_test "compile_f32_decl" $'hi bhai\n    bhai ye hai x: f32 = 1.5;\nbye bhai' "reserved for a future release"
+
+run_compile_err_test "compile_f32_cast" $'hi bhai\n    bol bhai f32(1.5);\nbye bhai' "reserved for a future release"
+
+run_compile_err_test "compile_float_overflow" $'hi bhai\n    bol bhai 1e400;\nbye bhai' "float literal out of range"
+
+run_runtime_err_test() {
+    local name="$1"
+    local code="$2"
+    local expected_substr="$3"
+    local tmp="/tmp/bhai_rterr_${name}.bhai"
+    local bin="/tmp/bhai_rterr_${name}"
+    printf '%s\n' "$code" > "$tmp"
+    if ! ./bhaic "$tmp" -o "$bin" 2>/dev/null; then
+        echo "[FAIL] $name (compile failed unexpectedly)"
+        rm -f "$tmp" "$bin"
+        fail=$((fail + 1))
+        return
+    fi
+    local err_out
+    if err_out="$("$bin" 2>&1)"; then
+        echo "[FAIL] $name (expected runtime error, but succeeded)"
+        rm -f "$tmp" "$bin"
+        fail=$((fail + 1))
+        return
+    fi
+    rm -f "$tmp" "$bin"
+    if printf '%s' "$err_out" | grep -q "$expected_substr"; then
+        echo "[PASS] $name"
+        pass=$((pass + 1))
+    else
+        echo "[FAIL] $name (unexpected error: $err_out)"
+        fail=$((fail + 1))
+    fi
+}
+
+run_runtime_err_test "runtime_f64_from_nalla" $'hi bhai\n    bol bhai f64(nalla);\nbye bhai' "invalid operand types"
+
+run_runtime_err_test "runtime_float_bad_arith" $'hi bhai\n    bol bhai 1.5 - nalla;\nbye bhai' "invalid operand types"
+
+run_runtime_err_test "runtime_float_cast_range" $'hi bhai\n    bol bhai i32(1e300);\nbye bhai' "invalid float conversion"
+
+run_runtime_err_test "runtime_float_cast_nan" $'hi bhai\n    bol bhai i32(0.0 / 0.0);\nbye bhai' "invalid float conversion"
 
 # Also test -S assembly emission flag
 ./bhaic examples/01_hello.bhai -S -o /tmp/bhai_test_asm.s
