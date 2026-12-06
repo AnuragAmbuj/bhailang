@@ -124,7 +124,7 @@ program         = &quot;hi bhai&quot; , { top_level } , &quot;bye bhai&quot; , e
 
 end_of_input    = (* end of source *) ;
 
-top_level       = function | statement ;
+top_level       = struct_decl | function | statement ;
 
 (* Whitespace and comments may appear between any two tokens; the lexer
  * discards both. They are shown as separate rules for clarity. *)
@@ -192,6 +192,9 @@ kw_ank16        = &quot;ank16&quot; ;
 kw_ank32        = &quot;ank32&quot; ;
 kw_ank64        = &quot;ank64&quot; ;
 kw_f64          = &quot;f64&quot; ;
+kw_sach         = &quot;sach&quot; ;
+kw_shabd        = &quot;shabd&quot; ;
+kw_khud         = &quot;khud&quot; ;
 
 (* Multi-word keywords, each lexed as one token. Whitespace may include
  * line breaks. *)
@@ -208,16 +211,22 @@ kw_agla_dekh_bhai = &quot;agla dekh bhai&quot; ;
 kw_kaam_bhai     = &quot;kaam bhai&quot; ;
 kw_wapas_bhai    = &quot;wapas bhai&quot; ;
 kw_jagah_bhai    = &quot;jagah bhai&quot; ;
+kw_dhancha_bhai  = &quot;dhancha bhai&quot; ;
 
 (* ------------------------------------------------------------------ *)
 (* Types                                                               *)
 (* ------------------------------------------------------------------ *)
 
-type            = sized_type | float_type ;
+type            = sized_type | float_type | bool_type | string_type
+                | struct_type ;
 sized_type      = &quot;i8&quot; | &quot;i16&quot; | &quot;i32&quot; | &quot;i64&quot;
                 | &quot;ank8&quot; | &quot;ank16&quot; | &quot;ank32&quot; | &quot;ank64&quot; | &quot;ank&quot; ;
 float_type      = &quot;f64&quot; ;
                   (* &quot;f32&quot; is reserved and rejected until a later release *)
+bool_type       = &quot;sach&quot; ;
+string_type     = &quot;shabd&quot; ;
+struct_type     = identifier ;
+                  (* resolves to a struct declared earlier in the program *)
 
 (* ------------------------------------------------------------------ *)
 (* Statements                                                          *)
@@ -261,8 +270,18 @@ assign_op       = &quot;=&quot; | &quot;+=&quot; | &quot;-=&quot; | &quot;*=&quo
 expression_stmt = expression , &quot;;&quot; ;
 empty_stmt      = &quot;;&quot; ;
 
-function        = &quot;kaam bhai&quot; , identifier , &quot;(&quot; ,
-                  [ identifier , { &quot;,&quot; , identifier } ] , &quot;)&quot; , block ;
+function        = &quot;kaam bhai&quot; , callable_name , &quot;(&quot; , [ param_list ] , &quot;)&quot; ,
+                  [ &quot;:&quot; , type ] , block ;
+callable_name   = identifier
+                | identifier , &quot;.&quot; , identifier ;
+                  (* the dotted form declares a method on a struct *)
+param_list      = parameter , { &quot;,&quot; , parameter } ;
+parameter       = identifier , [ &quot;:&quot; , type ] ;
+
+struct_decl     = &quot;dhancha bhai&quot; , identifier , &quot;{&quot; , field , { field } , &quot;}&quot; ;
+field           = identifier , &quot;:&quot; , type , &quot;;&quot; ;
+                  (* at least one field; fields may not repeat; a struct may
+                     not contain itself, directly or indirectly *)
 
 (* ------------------------------------------------------------------ *)
 (* Expressions, lowest to highest precedence                           *)
@@ -284,7 +303,11 @@ multiplicative  = unary , { ( &quot;*&quot; | &quot;/&quot; | &quot;%&quot; ) , 
 unary           = ( &quot;-&quot; | &quot;+&quot; | &quot;!&quot; | &quot;~&quot; ) , unary
                 | postfix ;
 
-postfix         = primary , { &quot;[&quot; , expression , &quot;]&quot; } ;
+postfix         = primary , { index | field_access | method_call } ;
+
+index           = &quot;[&quot; , expression , &quot;]&quot; ;
+field_access    = &quot;.&quot; , identifier ;
+method_call     = &quot;.&quot; , identifier , &quot;(&quot; , [ arg_list ] , &quot;)&quot; ;
 
 primary         = integer_literal
                 | float_literal
@@ -292,13 +315,20 @@ primary         = integer_literal
                 | &quot;sahi&quot;
                 | &quot;galat&quot;
                 | &quot;nalla&quot;
+                | &quot;khud&quot;
                 | cast
+                | struct_literal
                 | call
                 | identifier
                 | &quot;(&quot; , expression , &quot;)&quot; ;
 
 cast            = type , &quot;(&quot; , expression , &quot;)&quot; ;
-call            = identifier , &quot;(&quot; , [ expression , { &quot;,&quot; , expression } ] , &quot;)&quot; ;
+call            = identifier , &quot;(&quot; , [ arg_list ] , &quot;)&quot; ;
+arg_list        = expression , { &quot;,&quot; , expression } ;
+
+struct_literal  = identifier , &quot;(&quot; , [ field_init , { &quot;,&quot; , field_init } ] , &quot;)&quot; ;
+field_init      = identifier , &quot;:&quot; , expression ;
+                  (* every field must be named exactly once *)
 </code></pre>
 <h2 id="how-to-read-it">How to read it</h2>
 <p>The grammar is split into two layers.</p>

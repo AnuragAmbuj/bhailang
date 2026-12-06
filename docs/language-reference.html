@@ -104,6 +104,12 @@
 <li class="toc-level-3"><a href="#return">Return</a></li>
 <li class="toc-level-3"><a href="#expression-statements">Expression statements</a></li>
 <li class="toc-level-2"><a href="#functions">Functions</a></li>
+<li class="toc-level-2"><a href="#structs">Structs</a></li>
+<li class="toc-level-3"><a href="#declaration">Declaration</a></li>
+<li class="toc-level-3"><a href="#literals-and-fields">Literals and fields</a></li>
+<li class="toc-level-3"><a href="#methods-and-khud">Methods and khud</a></li>
+<li class="toc-level-3"><a href="#value-semantics">Value semantics</a></li>
+<li class="toc-level-3"><a href="#where-struct-values-are-allowed">Where struct values are allowed</a></li>
 <li class="toc-level-2"><a href="#grammar">Grammar</a></li>
 <li class="toc-level-2"><a href="#runtime-errors">Runtime errors</a></li>
 <li class="toc-level-2"><a href="#implementation-limits">Implementation limits</a></li></ul>
@@ -220,15 +226,18 @@ character may occupy several bytes and indexing returns one byte.</p>
 jab tak bas kar agla dekh
 sahi galat nalla
 kaam wapas jagah
+dhancha khud
 i8 i16 i32 i64 ank ank8 ank16 ank32 ank64
-f64
+f64 sach shabd
 </code></pre>
-<p><code>f32</code> is reserved for a future release and cannot be used yet.</p>
+<p><code>f32</code> is reserved for a future release and cannot be used yet. <code>sach</code> and
+<code>shabd</code> are the type spellings for boolean and string values; they are also
+valid as field types in a struct.</p>
 <p>The multi-word forms are recognised as sequences of word tokens, so
 <code>hi bhai</code>, <code>bhai ye hai</code>, <code>agar bhai</code>, <code>nahi to bhai</code>, <code>warna bhai</code>,
 <code>jab tak bhai</code>, <code>bas kar bhai</code>, <code>agla dekh bhai</code>, <code>kaam bhai</code>,
-<code>wapas bhai</code>, and <code>jagah bhai</code> must be written with whitespace between the
-words. Line breaks between the words are allowed.</p>
+<code>wapas bhai</code>, <code>jagah bhai</code>, and <code>dhancha bhai</code> must be written with whitespace
+between the words. Line breaks between the words are allowed.</p>
 <h2 id="program-structure">Program structure</h2>
 <p>Every program has exactly one top-level body:</p>
 <pre><code class="language-bhai">hi bhai
@@ -316,10 +325,20 @@ statements may contain blocks, but function declarations cannot be nested.</p>
 <td>—</td>
 <td>reserved; rejected by this release</td>
 </tr>
+<tr>
+<td>struct</td>
+<td align="right">11</td>
+<td><code>Point(...)</code>, <code>: Point</code></td>
+<td>inline value; no heap allocation</td>
+</tr>
 </tbody></table></div>
 <p><code>i64</code>/<code>ank64</code>/<code>ank</code> use the ordinary integer tag (1). Arithmetic always
 produces an ordinary 64-bit integer; sized types are enforced when a value is
 stored into a typed variable or produced by an explicit cast.</p>
+<p><code>sach</code> is the type spelling for a boolean value (tag 2) and <code>shabd</code> is the type
+spelling for a string value (tag 3). The struct tag is internal: struct values
+are only valid in the positions listed under <a href="#structs">Structs</a>, and using one
+as a scalar is a compile-time error.</p>
 <p>An <code>f64</code> value carries its IEEE-754 bits in the payload and is not allocated
 per value. A typed <code>f64</code> declaration without an initialiser stores <code>nalla</code>.
 Assigning <code>nalla</code> to an <code>f64</code> variable is a runtime error.</p>
@@ -373,6 +392,9 @@ bhai ye hai pending: f64;        // nalla until assigned
 <p>A declaration without an initialiser stores <code>nalla</code>. When a type is present,
 the initialiser is cast to that width immediately. An <code>f64</code> initialiser may be
 a float, an integer, or a boolean; other kinds raise a runtime error.</p>
+<p>A struct-typed declaration <strong>must</strong> have an initialiser: a struct value cannot
+be <code>nalla</code>. The initialiser must be a value of the same struct type. See
+<a href="#structs">Structs</a>.</p>
 <p>Variables are scoped to the enclosing block and must be declared before use.
 Redeclaring a name in the same scope shadows the outer binding; the new
 binding ends at the closing brace.</p>
@@ -599,12 +621,24 @@ wapas bhai;
     // body
     wapas bhai expression;
 }
+
+kaam bhai typed(p1: i32, p2: shabd): i32 {
+    wapas bhai p1;
+}
+</code></pre>
+<p>Methods use the same form with a dotted name:</p>
+<pre><code class="language-bhai">kaam bhai Point.sum(): i32 {
+    wapas bhai khud.x + khud.y;
+}
 </code></pre>
 <p>Rules:</p>
 <ul>
 <li>Functions are declared at the top level only.</li>
 <li>A function must be declared before its first call.</li>
 <li>At most <strong>16</strong> parameters per function.</li>
+<li>A parameter may be given a type; typed parameters are cast on entry.</li>
+<li>A return type may be given after <code>)</code>. Scalar returns are converted to it;
+struct returns must match the declared struct exactly.</li>
 <li>Parameters are passed by value.</li>
 <li>Functions may call themselves recursively.</li>
 <li>Functions do not capture top-level or caller local variables; each function
@@ -624,6 +658,99 @@ site, but are registered separately.</li>
 
 bol bhai fact(6);   // 720
 </code></pre>
+<h2 id="structs">Structs</h2>
+<p>A struct groups fixed-size fields into a single <strong>value</strong> type. The struct data
+is stored inline in the variable or parameter that holds it; creating a struct
+never allocates on the heap. Assignment, parameter passing, and return copy the
+whole value.</p>
+<h3 id="declaration">Declaration</h3>
+<pre><code class="language-bhai">dhancha bhai Point {
+    x: i32;
+    y: i32;
+}
+
+dhancha bhai Line {
+    start: Point;
+    end: Point;
+    label: shabd;
+}
+</code></pre>
+<p>Rules:</p>
+<ul>
+<li>A struct must declare at least one field and is declared before it is used.</li>
+<li>A field type is one of <code>i8</code>, <code>i16</code>, <code>i32</code>, <code>i64</code>, <code>f64</code>, <code>sach</code>, <code>shabd</code>, or
+an already-declared struct. Buffers, arenas, <code>nalla</code>, and protocol fields are
+not allowed.</li>
+<li>A struct may not contain itself, directly or indirectly. Because a struct
+must be declared before use, recursive layouts are rejected.</li>
+<li>Field names are unique, and a field name may not equal a method name on the
+same struct.</li>
+<li>A struct may have at most <strong>32</strong> fields and at most <strong>256 bytes</strong> in total.</li>
+<li>A struct name may not also be used as a variable or function name.</li>
+</ul>
+<h3 id="literals-and-fields">Literals and fields</h3>
+<pre><code class="language-bhai">bhai ye hai p: Point = Point(x: 1, y: 2);
+bhai ye hai q = Point(x: 10, y: 20);   // type inferred as Point
+
+p.x = 5;                 // write a field
+bol bhai p.x, p.y;       // read a field
+</code></pre>
+<p>Every field must be named exactly once in a literal, in any order. An unknown
+or duplicate field is a compile error. A struct-typed variable must be
+initialised at its declaration.</p>
+<h3 id="methods-and-khud">Methods and <code>khud</code></h3>
+<p>A method is a function attached to a struct. Its first parameter is the
+receiver, available inside the body as <code>khud</code>.</p>
+<pre><code class="language-bhai">kaam bhai Point.sum(): i32 {
+    wapas bhai khud.x + khud.y;
+}
+
+kaam bhai Point.shift(dx: i32, dy: i32) {
+    khud.x = khud.x + dx;
+    khud.y = khud.y + dy;
+}
+
+p.shift(3, 4);
+bol bhai p.sum();
+</code></pre>
+<ul>
+<li><code>kaam bhai Type.method(...)</code> declares a method on an already-declared struct.</li>
+<li><code>khud</code> is statically typed as <code>Type</code> and is valid only inside a method.</li>
+<li>A direct method call (<code>p.shift(...)</code>) may mutate the receiver through <code>khud</code>.</li>
+<li>Assignment, parameter passing, and return still copy the value; only the
+direct call receiver is mutated in place.</li>
+</ul>
+<h3 id="value-semantics">Value semantics</h3>
+<pre><code class="language-bhai">bhai ye hai a = Point(x: 1, y: 2);
+bhai ye hai b = a;   // b is a copy
+a.x = 99;
+bol bhai b.x;        // 1 — b was not changed
+</code></pre>
+<p>Structs are copied on declaration, assignment, argument passing, and return.
+There is no aliasing and no heap allocation for the struct itself. This makes
+structs predictable, but copying a large struct on every call costs time. To
+keep memory and copying small:</p>
+<ul>
+<li>Prefer the smallest field width that fits (<code>i8</code>/<code>i16</code> instead of <code>i64</code>).</li>
+<li>Keep structs at or below a few dozen bytes when they are passed frequently.</li>
+<li>Return one struct from a helper instead of returning several values.</li>
+<li>For large read-only data, use a buffer or arena and keep only a handle or a
+small descriptor struct on the stack.</li>
+</ul>
+<h3 id="where-struct-values-are-allowed">Where struct values are allowed</h3>
+<p>A struct value is valid only as:</p>
+<ul>
+<li>a struct literal,</li>
+<li>the initialiser of a struct-typed variable,</li>
+<li>the right-hand side of a whole-struct assignment,</li>
+<li>a field of another struct,</li>
+<li>a struct-typed parameter or return value,</li>
+<li>the receiver of a method call,</li>
+<li><code>khud</code> inside a method.</li>
+</ul>
+<p>Using a struct where a scalar is required — printing it, a condition, an
+arithmetic or comparison operand, a cast, an index, or a scalar parameter — is a
+compile error (<code>struct value not allowed here</code> or <code>struct types do not match</code>).</p>
 <h2 id="grammar">Grammar</h2>
 <p>The complete, canonical EBNF grammar lives on the <a href="grammar.html">Grammar</a> page
 and in <a href="https://github.com/AnuragAmbuj/bhailang/blob/mainline/grammar/bhailang.ebnf" target="_blank" rel="noopener noreferrer"><code>grammar/bhailang.ebnf</code></a>.
@@ -687,12 +814,24 @@ these cases:</p>
 <td align="right">1,024</td>
 </tr>
 <tr>
-<td>Functions</td>
+<td>Functions and methods</td>
 <td align="right">256</td>
 </tr>
 <tr>
 <td>Parameters per function</td>
 <td align="right">16</td>
+</tr>
+<tr>
+<td>Structs per program</td>
+<td align="right">64</td>
+</tr>
+<tr>
+<td>Fields per struct</td>
+<td align="right">32</td>
+</tr>
+<tr>
+<td>Struct size</td>
+<td align="right">256 bytes</td>
 </tr>
 <tr>
 <td>Nested lexical scopes</td>

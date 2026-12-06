@@ -91,6 +91,13 @@
 .equ TOK_SHR, 64
 .equ TOK_F64, 65
 .equ TOK_F32, 66
+.equ TOK_SACH, 67
+.equ TOK_SHABD, 68
+.equ TOK_KHUD, 69
+.equ TOK_DHANCHA_BHAI, 70
+.equ TOK_NIYAM_BHAI, 71
+.equ TOK_MANGAO_BHAI, 72
+.equ TOK_DOT, 73
 
 # Runtime Value Tags (16-byte tagged values: [tag: qword, val: qword])
 .equ TAG_NALLA, 0
@@ -105,6 +112,20 @@
 .equ TAG_ARENA, 8
 .equ TAG_F64, 9
 .equ TAG_F32, 10
+.equ TAG_REF, 11
+
+# Compile-time type ids
+.equ TYPE_DYNAMIC, 0
+.equ TYPE_STRUCT_BASE, 0x1000
+.equ TYPE_PROTO_BASE, 0x2000
+
+# Struct / protocol compile-time limits
+.equ MAX_STRUCTS, 64
+.equ MAX_FIELDS, 32
+.equ STRUCT_ENTRY_SIZE, 96     # name(64) + name_len(8) + field_count(8) + size(8) + align(8)
+.equ FIELD_ENTRY_SIZE, 96      # name(64) + name_len(8) + offset(8) + type(8) + width(8)
+.equ MAX_STRUCT_SIZE, 256
+.equ MAX_USER_METHODS, 256
 
 # Buffer & Table Capacities
 .equ SRC_BUF_SIZE, 1048576        # 1 MB source buffer
@@ -113,10 +134,10 @@
 .equ OUT_BUF_SIZE, 4194304        # 4 MB assembly output buffer
 .equ RODATA_BUF_SIZE, 524288      # 512 KB rodata buffer
 .equ MAX_SYMBOLS, 1024            # 1024 local variables
-.equ SYMBOL_SIZE, 104             # name(64) + name_len(8) + stack_offset(8) + var_type(8) + region_id(8) + is_dead(8)
+.equ SYMBOL_SIZE, 112             # name(64) + name_len(8) + stack_offset(8) + var_type(8) + region_id(8) + is_dead(8) + var_size(8)
 .equ MAX_REGIONS, 64              # max nested jagah bhai blocks
-.equ MAX_USER_FNS, 256            # 256 user-defined functions
-.equ USER_FN_SIZE, 80             # name(64) + name_len(8) + param_count(8)
+.equ MAX_USER_FNS, 256            # 256 user-defined functions and methods
+.equ USER_FN_SIZE, 240            # name(64) + name_len(8) + param_count(8) + ret_type(8) + param_types(16*8) + recv_type(8)
 .equ MAX_PARAMS, 16
 .equ MAX_SCOPES, 64
 .equ MAX_LOOP_DEPTH, 64

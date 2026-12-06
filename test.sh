@@ -61,6 +61,8 @@ run_test "12_jagah_scoped" "examples/12_jagah_scoped.bhai" $'Namaste, Bhai!\nbuf
 
 run_test "13_floats" "examples/13_floats.bhai" $'basic: 1.5 0.25 1000 0.015\nmath: 3.5 6 0.333333\npromote: 2.5 7\ncompare: sahi sahi sahi sahi\ncast: 3 -3 1000\nspecial: inf -inf nan\ntyped: 1.25\ndoubled: 2.5\ntruthy: sahi galat'
 
+run_test "14_structs" "examples/14_structs.bhai" $'literal: 1 2 sum: 3\nfield write: 5 7\nafter shift: 8 6 14\nadd_points: 18 26 44\ncopy vs source: 8 99\nnested: 99 7 20 edge'
+
 # Negative compile-time memory safety tests
 run_compile_err_test() {
     local name="$1"
@@ -95,6 +97,23 @@ run_compile_err_test "compile_f32_decl" $'hi bhai\n    bhai ye hai x: f32 = 1.5;
 run_compile_err_test "compile_f32_cast" $'hi bhai\n    bol bhai f32(1.5);\nbye bhai' "reserved for a future release"
 
 run_compile_err_test "compile_float_overflow" $'hi bhai\n    bol bhai 1e400;\nbye bhai' "float literal out of range"
+
+# Struct compile-time checks
+run_compile_err_test "struct_missing_field" $'hi bhai\n    dhancha bhai Point { x: i32; y: i32; }\n    bhai ye hai p = Point(x: 1);\nbye bhai' "missing struct field"
+
+run_compile_err_test "struct_dup_field" $'hi bhai\n    dhancha bhai Point { x: i32; y: i32; }\n    bhai ye hai p = Point(x: 1, x: 2);\nbye bhai' "duplicate struct field"
+
+run_compile_err_test "struct_unknown_field" $'hi bhai\n    dhancha bhai Point { x: i32; y: i32; }\n    bhai ye hai p = Point(z: 1, y: 2);\nbye bhai' "unknown struct field"
+
+run_compile_err_test "struct_uninitialized" $'hi bhai\n    dhancha bhai Point { x: i32; y: i32; }\n    bhai ye hai p: Point;\nbye bhai' "must be initialized"
+
+run_compile_err_test "struct_scalar_mismatch" $'hi bhai\n    dhancha bhai Point { x: i32; y: i32; }\n    bhai ye hai p = Point(x: 1, y: 2);\n    bhai ye hai n: i32 = p;\nbye bhai' "struct types do not match"
+
+run_compile_err_test "struct_khud_outside" $'hi bhai\n    bol bhai khud.x;\nbye bhai' "only valid inside a method"
+
+run_compile_err_test "struct_print_rejected" $'hi bhai\n    dhancha bhai Point { x: i32; y: i32; }\n    bhai ye hai p = Point(x: 1, y: 2);\n    bol bhai p;\nbye bhai' "struct value not allowed here"
+
+run_compile_err_test "struct_param_mismatch" $'hi bhai\n    dhancha bhai Point { x: i32; y: i32; }\n    dhancha bhai Rect { w: i32; h: i32; }\n    kaam bhai f(p: Point) { }\n    bhai ye hai r = Rect(w: 1, h: 2);\n    f(r);\nbye bhai' "struct types do not match"
 
 run_runtime_err_test() {
     local name="$1"

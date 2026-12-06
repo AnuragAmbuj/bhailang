@@ -619,6 +619,79 @@ Float division by zero follows IEEE-754 and does not raise. Integer division by
 zero still does. Use an explicit integer cast before passing a float to a
 built-in that expects a size, index, or byte.
 
+## 14 — Structs
+
+**Teaches:** value structs, nested structs, struct literals, field access,
+methods with `khud`, struct parameters and returns, and copy semantics.
+
+```bhai
+hi bhai
+    // Value structs: inline, copied on assignment, no heap for the struct itself.
+    dhancha bhai Point {
+        x: i32;
+        y: i32;
+    }
+
+    dhancha bhai Line {
+        start: Point;
+        end: Point;
+        label: shabd;
+    }
+
+    // Methods get the receiver as `khud`.
+    kaam bhai Point.sum(): i32 {
+        wapas bhai khud.x + khud.y;
+    }
+
+    kaam bhai Point.shift(dx: i32, dy: i32) {
+        khud.x = khud.x + dx;
+        khud.y = khud.y + dy;
+    }
+
+    kaam bhai add_points(a: Point, b: Point): Point {
+        wapas bhai Point(x: a.x + b.x, y: a.y + b.y);
+    }
+
+    bhai ye hai p: Point = Point(x: 1, y: 2);
+    bhai ye hai q: Point = Point(x: 10, y: 20);
+    bol bhai "literal:", p.x, p.y, "sum:", p.sum();
+
+    p.x = 5;
+    bol bhai "field write:", p.x, p.sum();
+
+    p.shift(3, 4);
+    bol bhai "after shift:", p.x, p.y, p.sum();
+
+    bhai ye hai r: Point = add_points(p, q);
+    bol bhai "add_points:", r.x, r.y, r.sum();
+
+    // Assignment copies the value; later changes to p do not touch r.
+    bhai ye hai copy: Point = p;
+    p.x = 99;
+    bol bhai "copy vs source:", copy.x, p.x;
+
+    bhai ye hai l: Line = Line(start: p, end: q, label: "edge");
+    l.start.y = 7;
+    bol bhai "nested:", l.start.x, l.start.y, l.end.y, l.label;
+bye bhai
+```
+
+Output:
+
+```text
+literal: 1 2 sum: 3
+field write: 5 7
+after shift: 8 6 14
+add_points: 18 26 44
+copy vs source: 8 99
+nested: 99 7 20 edge
+```
+
+Structs are copied, not shared: `copy` keeps its own `x` after `p.x` changes.
+A direct method call may mutate its receiver through `khud`, but passing a
+struct to a function still passes a copy. Keep hot structs small to avoid
+copying more than necessary.
+
 ## What to try next
 
 - Change the FizzBuzz limit and add a `Buzz` branch.

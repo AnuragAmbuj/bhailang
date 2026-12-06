@@ -107,6 +107,14 @@ to convert it.  The reserved type
 .B f32
 is rejected for now.
 .PP
+The type names
+.B sach
+and
+.B shabd
+name the boolean and string types.  A previously declared struct name may also
+be used as a type; see
+.BR STRUCTS .
+.PP
 Values are dynamically tagged.  The runtime distinguishes
 .BR nalla ,
 integers, booleans
@@ -283,6 +291,31 @@ or
 Parameters are passed by value, there are at most 16 of them, and functions
 may recurse.  Nested function declarations are not allowed.  Functions do
 not capture variables from the caller.
+.SS Structs
+A struct is a fixed-size value type declared with
+.BI "dhancha bhai " Name " { " field ": " type ";" ... " }" .
+Fields may be sized integers,
+.BR f64 ,
+.BR sach ,
+.BR shabd ,
+or another already-declared struct.  A struct must have at least one field,
+at most 32 fields, and at most 256 bytes.  It may not contain itself.
+.PP
+Values are built with a named-field literal such as
+.B "Point(x: 1, y: 2)"
+and read or written with a dot:
+.BR "p.x" .
+A struct variable must be initialised.  Assignment, parameter passing, and
+return copy the whole value; the struct itself is stored inline and is never
+allocated on the heap.
+.PP
+Methods are declared with a dotted name and receive the value as
+.BR khud :
+.BI "kaam bhai " Type ".method(params) { ... }" .
+A direct method call may mutate the receiver through
+.BR khud .
+Struct values may not be printed, used in a condition or arithmetic, or passed
+where a scalar is required.
 .SS Built-in functions
 The following built-ins are available.  Hinglish aliases are shown in
 parentheses.
@@ -460,6 +493,24 @@ prints
 .BR "x = 1.5 double = 3" ,
 then
 .BR "3 0.333333" .
+.PP
+A struct with a method:
+.PP
+.RS 4
+.nf
+hi bhai
+    dhancha bhai Point { x: i32; y: i32; }
+    kaam bhai Point.sum(): i32 {
+        wapas bhai khud.x + khud.y;
+    }
+    bhai ye hai p = Point(x: 3, y: 4);
+    bol bhai p.sum();
+bye bhai
+.fi
+.RE
+.PP
+prints
+.BR 7 .
 .SH EXIT STATUS
 .TP
 .B 0
@@ -507,8 +558,9 @@ separate output directory or serialize the builds.
 .PP
 The source buffer is limited to 1 MiB, the token stream to 65536 tokens,
 the generated assembly to 4 MiB, and the read-only data to 512 KiB.
-Programs are limited to 1024 local variables, 256 functions, 16 parameters
-per function, 64 nested scopes, 64 nested
+Programs are limited to 1024 local variables, 256 functions and methods, 16
+parameters per function, 64 structs, 32 fields per struct, 256 bytes per
+struct, 64 nested scopes, 64 nested
 .B jagah bhai
 regions, and 64 nested loops.
 .SH BUGS

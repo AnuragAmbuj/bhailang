@@ -56,8 +56,13 @@ scope_pop:
 
 # sym_alloc_hidden() -> rax: 16-byte stack_offset (positive from rbp)
 sym_alloc_hidden:
+    mov rdi, 16
+# sym_alloc_hidden_sized(rdi: size) -> rax: stack_offset (16-byte aligned reservation)
+sym_alloc_hidden_sized:
+    add rdi, 15
+    and rdi, -16
     mov rax, qword ptr [cur_stack_offset]
-    add rax, 16
+    add rax, rdi
     mov qword ptr [cur_stack_offset], rax
     cmp rax, qword ptr [max_stack_offset]
     jle .Lsah_ok
@@ -65,13 +70,20 @@ sym_alloc_hidden:
 .Lsah_ok:
     ret
 
-# sym_add(rdi: name_ptr, rsi: name_len, rdx: var_type) -> rax: stack_offset (positive from rbp)
+# sym_add(rdi: name_ptr, rsi: name_len, rdx: var_type) -> rax: stack_offset
 sym_add:
+    mov rcx, 16
+    jmp sym_add_sized
+
+# sym_add_sized(rdi: name_ptr, rsi: name_len, rdx: var_type, rcx: size) -> rax: stack_offset
+sym_add_sized:
     push rbx
     push r12
     push r13
     push r14
     push r15
+    sub rsp, 16
+    mov qword ptr [rsp], rcx
     mov r12, rdi
     mov r13, rsi
     mov r15, rdx
@@ -116,20 +128,25 @@ sym_add:
     mov byte ptr [rbx + r13], 0
     mov qword ptr [rbx + 64], r13
 
+    mov rdi, qword ptr [rsp]
+    add rdi, 15
+    and rdi, -16
     mov rax, qword ptr [cur_stack_offset]
-    add rax, 16
+    add rax, rdi
     mov qword ptr [cur_stack_offset], rax
     mov qword ptr [rbx + 72], rax
     mov qword ptr [rbx + 80], r15
     mov r8, qword ptr [cur_region_id]
     mov qword ptr [rbx + 88], r8
     mov qword ptr [rbx + 96], 0
+    mov qword ptr [rbx + 104], rdi
 
     cmp rax, qword ptr [max_stack_offset]
     jle .Lsa_max_ok
     mov qword ptr [max_stack_offset], rax
 .Lsa_max_ok:
     inc qword ptr [sym_count]
+    add rsp, 16
     pop r15
     pop r14
     pop r13
@@ -151,15 +168,17 @@ sym_add:
     mov rdi, 1
     syscall
 
-# sym_add_param(rdi: name_ptr, rsi: name_len, rdx: rbp_offset_signed)
+# sym_add_param(rdi: name_ptr, rsi: name_len, rdx: rbp_offset_signed, rcx: var_type)
 sym_add_param:
     push rbx
     push r12
     push r13
     push r14
+    push r15
     mov r12, rdi
     mov r13, rsi
     mov r14, rdx
+    mov r15, rcx
     cmp r13, 63
     jle .Lsap_len_ok
     mov r13, 63
@@ -176,10 +195,12 @@ sym_add_param:
     mov byte ptr [rbx + r13], 0
     mov qword ptr [rbx + 64], r13
     mov qword ptr [rbx + 72], r14
-    mov qword ptr [rbx + 80], 0
+    mov qword ptr [rbx + 80], r15
     mov qword ptr [rbx + 88], 0
     mov qword ptr [rbx + 96], 0
+    mov qword ptr [rbx + 104], 16
     inc qword ptr [sym_count]
+    pop r15
     pop r14
     pop r13
     pop r12
@@ -264,12 +285,17 @@ sym_invalidate_region:
 .Lsir_done:
     ret
 
-# fn_add(rdi: name_ptr, rsi: name_len, rdx: param_count)
+# fn_add(rdi: name_ptr, rsi: name_len, rdx: param_count, rcx: ret_type, r8: recv_type)
+# Parameter type ids are read from fn_param_types_buf.
 fn_add:
     push rbx
     push r12
     push r13
     push r14
+    push r15
+    sub rsp, 16
+    mov qword ptr [rsp], rcx
+    mov qword ptr [rsp + 8], r8
     mov r12, rdi
     mov r13, rsi
     mov r14, rdx
@@ -277,6 +303,30 @@ fn_add:
     jle .Lfa_len_ok
     mov r13, 63
 .Lfa_len_ok:
+
+    # Reject duplicate (name, receiver).
+    xor r15, r15
+.Lfa_dup_loop:
+    cmp r15, qword ptr [user_fn_count]
+    jge .Lfa_dup_done
+    mov rax, r15
+    imul rax, USER_FN_SIZE
+    lea rbx, [user_fn_buf + rax]
+    mov rax, qword ptr [rbx + 216]
+    cmp rax, qword ptr [rsp + 8]
+    jne .Lfa_dup_next
+    mov rdi, rbx
+    mov rsi, qword ptr [rbx + 64]
+    mov rdx, r12
+    mov rcx, r13
+    call streq_len
+    test rax, rax
+    jnz .Lfa_dup_err
+.Lfa_dup_next:
+    inc r15
+    jmp .Lfa_dup_loop
+
+.Lfa_dup_done:
     mov rax, qword ptr [user_fn_count]
     cmp rax, MAX_USER_FNS
     jge .Lfa_full
@@ -289,12 +339,35 @@ fn_add:
     mov byte ptr [rbx + r13], 0
     mov qword ptr [rbx + 64], r13
     mov qword ptr [rbx + 72], r14
+    mov rax, qword ptr [rsp]
+    mov qword ptr [rbx + 80], rax
+    mov rax, qword ptr [rsp + 8]
+    mov qword ptr [rbx + 216], rax
+
+    # Copy parameter types.
+    xor rcx, rcx
+.Lfa_pt_loop:
+    cmp rcx, MAX_PARAMS
+    jge .Lfa_pt_done
+    mov rax, qword ptr [fn_param_types_buf + rcx * 8]
+    mov qword ptr [rbx + 88 + rcx * 8], rax
+    inc rcx
+    jmp .Lfa_pt_loop
+.Lfa_pt_done:
     inc qword ptr [user_fn_count]
+    add rsp, 16
+    pop r15
     pop r14
     pop r13
     pop r12
     pop rbx
     ret
+.Lfa_dup_err:
+    lea rdi, [err_fn_dup]
+    call print_cstr_stderr
+    mov rax, SYS_EXIT
+    mov rdi, 1
+    syscall
 .Lfa_full:
     lea rdi, [err_fn_full]
     call print_cstr_stderr
@@ -302,7 +375,7 @@ fn_add:
     mov rdi, 1
     syscall
 
-# fn_lookup(rdi: name_ptr, rsi: name_len) -> rax: 1 if found (rdx: param_count), 0 otherwise
+# fn_lookup(rdi: name_ptr, rsi: name_len) -> rax: fn_ptr or 0 (plain functions only)
 fn_lookup:
     push rbx
     push r12
@@ -317,6 +390,8 @@ fn_lookup:
     mov rax, r14
     imul rax, USER_FN_SIZE
     lea rbx, [user_fn_buf + rax]
+    cmp qword ptr [rbx + 216], 0
+    jne .Lfl_next
     mov rdi, rbx
     mov rsi, qword ptr [rbx + 64]
     mov rdx, r12
@@ -324,11 +399,11 @@ fn_lookup:
     call streq_len
     test rax, rax
     jnz .Lfl_found
+.Lfl_next:
     inc r14
     jmp .Lfl_loop
 .Lfl_found:
-    mov rax, 1
-    mov rdx, qword ptr [rbx + 72]
+    mov rax, rbx
     pop r14
     pop r13
     pop r12
@@ -336,7 +411,53 @@ fn_lookup:
     ret
 .Lfl_not_found:
     xor rax, rax
-    xor rdx, rdx
+    pop r14
+    pop r13
+    pop r12
+    pop rbx
+    ret
+
+# method_lookup(rdi: struct_type_id, rsi: name_ptr, rdx: name_len) -> rax: fn_ptr or 0
+method_lookup:
+    push rbx
+    push r12
+    push r13
+    push r14
+    push r15
+    mov r12, rdi
+    mov r13, rsi
+    mov r14, rdx
+    xor r15, r15
+.Lml_loop:
+    cmp r15, qword ptr [user_fn_count]
+    jge .Lml_not_found
+    mov rax, r15
+    imul rax, USER_FN_SIZE
+    lea rbx, [user_fn_buf + rax]
+    mov rax, qword ptr [rbx + 216]
+    cmp rax, r12
+    jne .Lml_next
+    mov rdi, rbx
+    mov rsi, qword ptr [rbx + 64]
+    mov rdx, r13
+    mov rcx, r14
+    call streq_len
+    test rax, rax
+    jnz .Lml_found
+.Lml_next:
+    inc r15
+    jmp .Lml_loop
+.Lml_found:
+    mov rax, rbx
+    pop r15
+    pop r14
+    pop r13
+    pop r12
+    pop rbx
+    ret
+.Lml_not_found:
+    xor rax, rax
+    pop r15
     pop r14
     pop r13
     pop r12

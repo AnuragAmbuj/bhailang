@@ -26,7 +26,11 @@ Hello, Bhailang!
   `kaam bhai`, `wapas bhai`, `jagah bhai`, and more.
 - **Rich value model:** `nalla`, booleans (`sahi` / `galat`), 64-bit integers,
   sized integers (`i8`–`i64`, `ank8`–`ank64`), IEEE-754 `f64` floats, strings,
-  byte buffers, and arenas.
+  byte buffers, arenas, and inline **value structs**.
+- **Value structs:** fixed-size inline aggregates declared with `dhancha bhai`,
+  built with named-field literals, and given methods through `khud`. They are
+  copied on assignment, argument passing, and return, and are never allocated
+  on the heap themselves.
 - **Real systems access:** file I/O, CLI arguments, raw syscalls, and TCP or
   UNIX-domain sockets.
 - **Compile-time memory checks:** use-after-free and scoped-arena escape

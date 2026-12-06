@@ -115,17 +115,20 @@ hi bye bhai ye hai bol agar nahi to warna
 jab tak bas kar agla dekh
 sahi galat nalla
 kaam wapas jagah
+dhancha khud
 i8 i16 i32 i64 ank ank8 ank16 ank32 ank64
-f64
+f64 sach shabd
 ```
 
-`f32` is reserved for a future release and cannot be used yet.
+`f32` is reserved for a future release and cannot be used yet. `sach` and
+`shabd` are the type spellings for boolean and string values; they are also
+valid as field types in a struct.
 
 The multi-word forms are recognised as sequences of word tokens, so
 `hi bhai`, `bhai ye hai`, `agar bhai`, `nahi to bhai`, `warna bhai`,
 `jab tak bhai`, `bas kar bhai`, `agla dekh bhai`, `kaam bhai`,
-`wapas bhai`, and `jagah bhai` must be written with whitespace between the
-words. Line breaks between the words are allowed.
+`wapas bhai`, `jagah bhai`, and `dhancha bhai` must be written with whitespace
+between the words. Line breaks between the words are allowed.
 
 ## Program structure
 
@@ -160,10 +163,16 @@ Bhailang is dynamically tagged. The runtime value tags are:
 | arena | 8 | `arena_new(n)` | bump-allocated memory region |
 | `f64` | 9 | `1.5`, `f64(42)`, `: f64` | IEEE-754 binary64 |
 | `f32` | 10 | — | reserved; rejected by this release |
+| struct | 11 | `Point(...)`, `: Point` | inline value; no heap allocation |
 
 `i64`/`ank64`/`ank` use the ordinary integer tag (1). Arithmetic always
 produces an ordinary 64-bit integer; sized types are enforced when a value is
 stored into a typed variable or produced by an explicit cast.
+
+`sach` is the type spelling for a boolean value (tag 2) and `shabd` is the type
+spelling for a string value (tag 3). The struct tag is internal: struct values
+are only valid in the positions listed under [Structs](#structs), and using one
+as a scalar is a compile-time error.
 
 An `f64` value carries its IEEE-754 bits in the payload and is not allocated
 per value. A typed `f64` declaration without an initialiser stores `nalla`.
@@ -232,6 +241,10 @@ bhai ye hai pending: f64;        // nalla until assigned
 A declaration without an initialiser stores `nalla`. When a type is present,
 the initialiser is cast to that width immediately. An `f64` initialiser may be
 a float, an integer, or a boolean; other kinds raise a runtime error.
+
+A struct-typed declaration **must** have an initialiser: a struct value cannot
+be `nalla`. The initialiser must be a value of the same struct type. See
+[Structs](#structs).
 
 Variables are scoped to the enclosing block and must be declared before use.
 Redeclaring a name in the same scope shadows the outer binding; the new
@@ -443,6 +456,18 @@ kaam bhai name(parameter1, parameter2) {
     // body
     wapas bhai expression;
 }
+
+kaam bhai typed(p1: i32, p2: shabd): i32 {
+    wapas bhai p1;
+}
+```
+
+Methods use the same form with a dotted name:
+
+```bhai
+kaam bhai Point.sum(): i32 {
+    wapas bhai khud.x + khud.y;
+}
 ```
 
 Rules:
@@ -450,6 +475,9 @@ Rules:
 - Functions are declared at the top level only.
 - A function must be declared before its first call.
 - At most **16** parameters per function.
+- A parameter may be given a type; typed parameters are cast on entry.
+- A return type may be given after `)`. Scalar returns are converted to it;
+  struct returns must match the declared struct exactly.
 - Parameters are passed by value.
 - Functions may call themselves recursively.
 - Functions do not capture top-level or caller local variables; each function
@@ -471,6 +499,116 @@ kaam bhai fact(n) {
 
 bol bhai fact(6);   // 720
 ```
+
+## Structs
+
+A struct groups fixed-size fields into a single **value** type. The struct data
+is stored inline in the variable or parameter that holds it; creating a struct
+never allocates on the heap. Assignment, parameter passing, and return copy the
+whole value.
+
+### Declaration
+
+```bhai
+dhancha bhai Point {
+    x: i32;
+    y: i32;
+}
+
+dhancha bhai Line {
+    start: Point;
+    end: Point;
+    label: shabd;
+}
+```
+
+Rules:
+
+- A struct must declare at least one field and is declared before it is used.
+- A field type is one of `i8`, `i16`, `i32`, `i64`, `f64`, `sach`, `shabd`, or
+  an already-declared struct. Buffers, arenas, `nalla`, and protocol fields are
+  not allowed.
+- A struct may not contain itself, directly or indirectly. Because a struct
+  must be declared before use, recursive layouts are rejected.
+- Field names are unique, and a field name may not equal a method name on the
+  same struct.
+- A struct may have at most **32** fields and at most **256 bytes** in total.
+- A struct name may not also be used as a variable or function name.
+
+### Literals and fields
+
+```bhai
+bhai ye hai p: Point = Point(x: 1, y: 2);
+bhai ye hai q = Point(x: 10, y: 20);   // type inferred as Point
+
+p.x = 5;                 // write a field
+bol bhai p.x, p.y;       // read a field
+```
+
+Every field must be named exactly once in a literal, in any order. An unknown
+or duplicate field is a compile error. A struct-typed variable must be
+initialised at its declaration.
+
+### Methods and `khud`
+
+A method is a function attached to a struct. Its first parameter is the
+receiver, available inside the body as `khud`.
+
+```bhai
+kaam bhai Point.sum(): i32 {
+    wapas bhai khud.x + khud.y;
+}
+
+kaam bhai Point.shift(dx: i32, dy: i32) {
+    khud.x = khud.x + dx;
+    khud.y = khud.y + dy;
+}
+
+p.shift(3, 4);
+bol bhai p.sum();
+```
+
+- `kaam bhai Type.method(...)` declares a method on an already-declared struct.
+- `khud` is statically typed as `Type` and is valid only inside a method.
+- A direct method call (`p.shift(...)`) may mutate the receiver through `khud`.
+- Assignment, parameter passing, and return still copy the value; only the
+  direct call receiver is mutated in place.
+
+### Value semantics
+
+```bhai
+bhai ye hai a = Point(x: 1, y: 2);
+bhai ye hai b = a;   // b is a copy
+a.x = 99;
+bol bhai b.x;        // 1 — b was not changed
+```
+
+Structs are copied on declaration, assignment, argument passing, and return.
+There is no aliasing and no heap allocation for the struct itself. This makes
+structs predictable, but copying a large struct on every call costs time. To
+keep memory and copying small:
+
+- Prefer the smallest field width that fits (`i8`/`i16` instead of `i64`).
+- Keep structs at or below a few dozen bytes when they are passed frequently.
+- Return one struct from a helper instead of returning several values.
+- For large read-only data, use a buffer or arena and keep only a handle or a
+  small descriptor struct on the stack.
+
+### Where struct values are allowed
+
+A struct value is valid only as:
+
+- a struct literal,
+- the initialiser of a struct-typed variable,
+- the right-hand side of a whole-struct assignment,
+- a field of another struct,
+- a struct-typed parameter or return value,
+- the receiver of a method call,
+- `khud` inside a method.
+
+Using a struct where a scalar is required — printing it, a condition, an
+arithmetic or comparison operand, a cast, an index, or a scalar parameter — is a
+compile error (`struct value not allowed here` or `struct types do not match`).
 
 ## Grammar
 
@@ -503,8 +641,11 @@ these cases:
 | Generated assembly | 4 MiB |
 | Read-only string data | 512 KiB |
 | Local variables per scope | 1,024 |
-| Functions | 256 |
+| Functions and methods | 256 |
 | Parameters per function | 16 |
+| Structs per program | 64 |
+| Fields per struct | 32 |
+| Struct size | 256 bytes |
 | Nested lexical scopes | 64 |
 | Nested `jagah bhai` regions | 64 |
 | Nested loops | 64 |

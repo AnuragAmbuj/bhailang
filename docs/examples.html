@@ -88,6 +88,7 @@
 <li class="toc-level-2"><a href="#11--hinglish-syntax">11 — Hinglish syntax</a></li>
 <li class="toc-level-2"><a href="#12--scoped-regions">12 — Scoped regions</a></li>
 <li class="toc-level-2"><a href="#13--floating-point">13 — Floating point</a></li>
+<li class="toc-level-2"><a href="#14--structs">14 — Structs</a></li>
 <li class="toc-level-2"><a href="#what-to-try-next">What to try next</a></li></ul>
 </nav>
         <h1 id="examples-cookbook">Examples cookbook</h1>
@@ -611,6 +612,71 @@ truthy: sahi galat
 <p>Float division by zero follows IEEE-754 and does not raise. Integer division by
 zero still does. Use an explicit integer cast before passing a float to a
 built-in that expects a size, index, or byte.</p>
+<h2 id="14--structs">14 — Structs</h2>
+<p><strong>Teaches:</strong> value structs, nested structs, struct literals, field access,
+methods with <code>khud</code>, struct parameters and returns, and copy semantics.</p>
+<pre><code class="language-bhai">hi bhai
+    // Value structs: inline, copied on assignment, no heap for the struct itself.
+    dhancha bhai Point {
+        x: i32;
+        y: i32;
+    }
+
+    dhancha bhai Line {
+        start: Point;
+        end: Point;
+        label: shabd;
+    }
+
+    // Methods get the receiver as `khud`.
+    kaam bhai Point.sum(): i32 {
+        wapas bhai khud.x + khud.y;
+    }
+
+    kaam bhai Point.shift(dx: i32, dy: i32) {
+        khud.x = khud.x + dx;
+        khud.y = khud.y + dy;
+    }
+
+    kaam bhai add_points(a: Point, b: Point): Point {
+        wapas bhai Point(x: a.x + b.x, y: a.y + b.y);
+    }
+
+    bhai ye hai p: Point = Point(x: 1, y: 2);
+    bhai ye hai q: Point = Point(x: 10, y: 20);
+    bol bhai &quot;literal:&quot;, p.x, p.y, &quot;sum:&quot;, p.sum();
+
+    p.x = 5;
+    bol bhai &quot;field write:&quot;, p.x, p.sum();
+
+    p.shift(3, 4);
+    bol bhai &quot;after shift:&quot;, p.x, p.y, p.sum();
+
+    bhai ye hai r: Point = add_points(p, q);
+    bol bhai &quot;add_points:&quot;, r.x, r.y, r.sum();
+
+    // Assignment copies the value; later changes to p do not touch r.
+    bhai ye hai copy: Point = p;
+    p.x = 99;
+    bol bhai &quot;copy vs source:&quot;, copy.x, p.x;
+
+    bhai ye hai l: Line = Line(start: p, end: q, label: &quot;edge&quot;);
+    l.start.y = 7;
+    bol bhai &quot;nested:&quot;, l.start.x, l.start.y, l.end.y, l.label;
+bye bhai
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">literal: 1 2 sum: 3
+field write: 5 7
+after shift: 8 6 14
+add_points: 18 26 44
+copy vs source: 8 99
+nested: 99 7 20 edge
+</code></pre>
+<p>Structs are copied, not shared: <code>copy</code> keeps its own <code>x</code> after <code>p.x</code> changes.
+A direct method call may mutate its receiver through <code>khud</code>, but passing a
+struct to a function still passes a copy. Keep hot structs small to avoid
+copying more than necessary.</p>
 <h2 id="what-to-try-next">What to try next</h2>
 <ul>
 <li>Change the FizzBuzz limit and add a <code>Buzz</code> branch.</li>

@@ -34,6 +34,12 @@ kw_ank32:   .asciz "ank32"
 kw_ank64:   .asciz "ank64"
 kw_f64:     .asciz "f64"
 kw_f32:     .asciz "f32"
+kw_sach:    .asciz "sach"
+kw_shabd:   .asciz "shabd"
+kw_khud:    .asciz "khud"
+kw_dhancha: .asciz "dhancha"
+kw_niyam:   .asciz "niyam"
+kw_mangao:  .asciz "mangao"
 
 err_lex_prefix:     .asciz "Lexer error on line "
 err_lex_unterm_str: .asciz ": unterminated string literal\n"
@@ -470,12 +476,12 @@ tokenize:
     mov r14, r12              # start of literal text
     lea rax, [r12 + 1]
     cmp rax, r13
-    jge .Llex_unk
+    jge .Llex_dot
     mov bl, byte ptr [rax]
     cmp bl, '0'
-    jl .Llex_unk
+    jl .Llex_dot
     cmp bl, '9'
-    jg .Llex_unk
+    jg .Llex_dot
     inc r12                   # consume '.'
 .Llex_dot_digits:
     cmp r12, r13
@@ -705,6 +711,30 @@ tokenize:
     call streq_len
     test rax, rax
     jnz .Lkw_f32
+
+    mov rdi, r14
+    mov rsi, r15
+    lea rdx, [kw_sach]
+    mov rcx, 4
+    call streq_len
+    test rax, rax
+    jnz .Lkw_sach
+
+    mov rdi, r14
+    mov rsi, r15
+    lea rdx, [kw_shabd]
+    mov rcx, 5
+    call streq_len
+    test rax, rax
+    jnz .Lkw_shabd
+
+    mov rdi, r14
+    mov rsi, r15
+    lea rdx, [kw_khud]
+    mov rcx, 4
+    call streq_len
+    test rax, rax
+    jnz .Lkw_khud
 
     # Multi-word keywords:
     # "hi bhai"
@@ -1057,7 +1087,7 @@ tokenize:
     mov rcx, 5
     call streq_len
     test rax, rax
-    jz .Lemit_ident
+    jz .Lchk_dhancha
     mov rdi, r12
     mov rsi, r13
     lea rdx, [kw_bhai]
@@ -1068,6 +1098,99 @@ tokenize:
     add qword ptr [cur_line], r8
     mov r12, rax
     mov rdi, TOK_JAGAH_BHAI
+    xor rsi, rsi
+    xor rdx, rdx
+    call add_token
+    jmp .Llex_loop
+
+.Lchk_dhancha:
+    # "dhancha bhai"
+    mov rdi, r14
+    mov rsi, r15
+    lea rdx, [kw_dhancha]
+    mov rcx, 7
+    call streq_len
+    test rax, rax
+    jz .Lchk_niyam
+    mov rdi, r12
+    mov rsi, r13
+    lea rdx, [kw_bhai]
+    mov rcx, 4
+    call peek_next_word
+    test rax, rax
+    jz .Lemit_ident
+    add qword ptr [cur_line], r8
+    mov r12, rax
+    mov rdi, TOK_DHANCHA_BHAI
+    xor rsi, rsi
+    xor rdx, rdx
+    call add_token
+    jmp .Llex_loop
+
+.Lchk_niyam:
+    # "niyam bhai"
+    mov rdi, r14
+    mov rsi, r15
+    lea rdx, [kw_niyam]
+    mov rcx, 5
+    call streq_len
+    test rax, rax
+    jz .Lchk_mangao
+    mov rdi, r12
+    mov rsi, r13
+    lea rdx, [kw_bhai]
+    mov rcx, 4
+    call peek_next_word
+    test rax, rax
+    jz .Lemit_ident
+    add qword ptr [cur_line], r8
+    mov r12, rax
+    mov rdi, TOK_NIYAM_BHAI
+    xor rsi, rsi
+    xor rdx, rdx
+    call add_token
+    jmp .Llex_loop
+
+.Lchk_mangao:
+    # "mangao bhai"
+    mov rdi, r14
+    mov rsi, r15
+    lea rdx, [kw_mangao]
+    mov rcx, 6
+    call streq_len
+    test rax, rax
+    jz .Lemit_ident
+    mov rdi, r12
+    mov rsi, r13
+    lea rdx, [kw_bhai]
+    mov rcx, 4
+    call peek_next_word
+    test rax, rax
+    jz .Lemit_ident
+    add qword ptr [cur_line], r8
+    mov r12, rax
+    mov rdi, TOK_MANGAO_BHAI
+    xor rsi, rsi
+    xor rdx, rdx
+    call add_token
+    jmp .Llex_loop
+
+.Lkw_sach:
+    mov rdi, TOK_SACH
+    xor rsi, rsi
+    xor rdx, rdx
+    call add_token
+    jmp .Llex_loop
+
+.Lkw_shabd:
+    mov rdi, TOK_SHABD
+    xor rsi, rsi
+    xor rdx, rdx
+    call add_token
+    jmp .Llex_loop
+
+.Lkw_khud:
+    mov rdi, TOK_KHUD
     xor rsi, rsi
     xor rdx, rdx
     call add_token
@@ -1170,6 +1293,9 @@ tokenize:
     jmp .Llex_op1
 .Llex_colon:
     mov rdi, TOK_COLON
+    jmp .Llex_op1
+.Llex_dot:
+    mov rdi, TOK_DOT
     jmp .Llex_op1
 .Llex_bit_xor:
     mov rdi, TOK_BIT_XOR

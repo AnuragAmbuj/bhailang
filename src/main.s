@@ -43,7 +43,34 @@ saved_symtab_buf:   .skip (MAX_SYMBOLS * SYMBOL_SIZE)
 user_fn_buf:        .skip (MAX_USER_FNS * USER_FN_SIZE)
 user_fn_count:      .quad 0
 fn_params_buf:      .skip (MAX_PARAMS * 16)
+fn_param_types_buf: .skip (MAX_PARAMS * 8)
+fn_param_arg_offs:  .skip (MAX_PARAMS * 8)
+fn_param_local_offs:.skip (MAX_PARAMS * 8)
+tmp_fn_ret_type:    .quad 0
+tmp_fn_recv_type:   .quad 0
 in_function:        .quad 0
+
+.align 16
+struct_buf:         .skip (MAX_STRUCTS * STRUCT_ENTRY_SIZE)
+struct_count:       .quad 0
+struct_fields:      .skip (MAX_STRUCTS * MAX_FIELDS * FIELD_ENTRY_SIZE)
+.align 16
+helper_fns_buf:     .skip OUT_BUF_SIZE
+helper_fns_len:     .quad 0
+
+.align 16
+cur_struct_id:      .quad 0
+khud_off:           .quad 0
+in_method:          .quad 0
+cur_fn_ret_type:    .quad 0
+cur_fn_ret_size:    .quad 0
+cur_fn_ret_ptr_off: .quad 0
+cur_fn_param_count: .quad 0
+expr_type:          .quad 0
+arg_types_buf:      .skip (MAX_PARAMS * 8)
+arg_count:          .quad 0
+parse_call_depth:   .quad 0
+parse_saved_rbx:    .skip (64 * 8)
 
 .align 16
 all_fns_buf:        .skip OUT_BUF_SIZE
@@ -62,6 +89,9 @@ region_depth:       .quad 0
 next_region_id:     .quad 0
 cur_region_id:      .quad 0
 last_call_arg_tok:  .quad 0
+tmp_call_fn:        .quad 0
+tmp_call_ret_off:   .quad 0
+tmp_recv_off:       .quad 0
 
 .align 16
 break_label_stack:    .skip (MAX_LOOP_DEPTH * 8)
@@ -101,6 +131,7 @@ err_ld_fail:        .asciz "Error: linker (/usr/bin/ld) failed\n"
 .include "src/codegen.s"
 .include "src/f64_literal.s"
 .include "src/symtab.s"
+.include "src/structs.s"
 .include "src/lexer.s"
 .include "src/parser.s"
 .include "src/runtime_emit.s"
@@ -251,6 +282,7 @@ _start:
     mov qword ptr [emit_max_size], OUT_BUF_SIZE
     mov qword ptr [rodata_len], 0
     mov qword ptr [str_label_count], 0
+    mov qword ptr [helper_fns_len], 0
     call parse_program
 
     # Assemble final .s into out_buffer
@@ -274,6 +306,10 @@ _start:
 
     lea rdi, [all_fns_buf]
     mov rsi, qword ptr [all_fns_len]
+    call emit_to_cur_bytes
+
+    lea rdi, [helper_fns_buf]
+    mov rsi, qword ptr [helper_fns_len]
     call emit_to_cur_bytes
 
     lea rdi, [hdr_main]

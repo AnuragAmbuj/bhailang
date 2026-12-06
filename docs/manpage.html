@@ -137,6 +137,10 @@ LANGUAGE OVERVIEW
        teger; use f64(42) to convert it.  The reserved type  f32  is  rejected
        for now.
 
+       The  type  names  sach  and shabd name the boolean and string types.  A
+       previously declared struct name  may  also  be  used  as  a  type;  see
+       STRUCTS.
+
        Values  are dynamically tagged.  The runtime distinguishes nalla, inte‐
        gers, booleans (sahi and galat), strings,  byte  buffers,  arenas,  and
        f64.
@@ -208,8 +212,26 @@ LANGUAGE OVERVIEW
        function  declarations are not allowed.  Functions do not capture vari‐
        ables from the caller.
 
+   Structs
+       A struct is a fixed-size value type declared with dhancha bhai  Name  {
+       field:  type;... }.  Fields may be sized integers, f64, sach, shabd, or
+       another already-declared struct.  A  struct  must  have  at  least  one
+       field,  at  most  32 fields, and at most 256 bytes.  It may not contain
+       itself.
+
+       Values are built with a named-field literal such as Point(x: 1,  y:  2)
+       and  read  or  written with a dot: p.x.  A struct variable must be ini‐
+       tialised.  Assignment, parameter passing, and  return  copy  the  whole
+       value; the struct itself is stored inline and is never allocated on the
+       heap.
+
+       Methods are declared with a dotted name and receive the value as  khud:
+       kaam bhai Type.method(params) { ... }.  A direct method call may mutate
+       the receiver through khud.  Struct values may not be printed, used in a
+       condition or arithmetic, or passed where a scalar is required.
+
    Built-in functions
-       The following built-ins are available.  Hinglish aliases are  shown  in
+       The  following  built-ins are available.  Hinglish aliases are shown in
        parentheses.
 
        len(value)
@@ -223,7 +245,7 @@ LANGUAGE OVERVIEW
               range.
 
        buf_new(capacity)
-              (dabba_banao)  Create a byte buffer.  The capacity is rounded up
+              (dabba_banao) Create a byte buffer.  The capacity is rounded  up
               to at least 16 bytes.
 
        buf_push(buffer, byte)
@@ -233,16 +255,16 @@ LANGUAGE OVERVIEW
               (dabba_se_shabd) Copy a buffer into a new string.
 
        file_open(path, flags, mode)
-              (panna_kholo) Open a file and return a file  descriptor.   Flags
-              and  mode  are  the raw Linux values, for example O_RDONLY=0 and
+              (panna_kholo)  Open  a file and return a file descriptor.  Flags
+              and mode are the raw Linux values, for  example  O_RDONLY=0  and
               O_CREAT|O_TRUNC=576.
 
        file_read(fd, buffer, count)
-              (panna_padho) Read at most count bytes into a buffer and  return
+              (panna_padho)  Read at most count bytes into a buffer and return
               the byte count.
 
        file_write(fd, data, count)
-              (panna_likho)  Write count bytes from a string or buffer and re‐
+              (panna_likho) Write count bytes from a string or buffer and  re‐
               turn the byte count.
 
        file_close(fd)
@@ -252,7 +274,7 @@ LANGUAGE OVERVIEW
               (pura_padho) Read an entire file into a string.
 
        file_write_all(path, data)
-              (pura_likho) Create or truncate a file, write a string  or  buf‐
+              (pura_likho)  Create  or truncate a file, write a string or buf‐
               fer, and return the byte count.
 
        net_socket(domain, type, protocol)
@@ -277,19 +299,19 @@ LANGUAGE OVERVIEW
               (jaal_lo) Receive bytes into a buffer.
 
        arena_new(bytes)
-              (jagah_banao)  Create  an  arena.   The size is rounded up to at
+              (jagah_banao) Create an arena.  The size is  rounded  up  to  at
               least 4096 bytes.
 
        arena_use(arena)
-              (jagah_chun) Make an arena current and return the previous  cur‐
+              (jagah_chun)  Make an arena current and return the previous cur‐
               rent arena.
 
        arena_alloc(arena, bytes)
-              (jagah_me_banao)  Allocate  a  zeroed  buffer of bytes inside an
+              (jagah_me_banao) Allocate a zeroed buffer  of  bytes  inside  an
               arena, temporarily switching the current arena.
 
        arena_used(arena)
-              (jagah_kitni) Number of bytes allocated in an  arena,  including
+              (jagah_kitni)  Number  of bytes allocated in an arena, including
               chained chunks.
 
        arena_reset(arena)
@@ -299,7 +321,7 @@ LANGUAGE OVERVIEW
               (jagah_chhodo) Unmap an arena and all of its chained chunks.
 
        syscall(number, ...)
-              (hukum)  Invoke  a raw Linux x86-64 syscall with up to six argu‐
+              (hukum) Invoke a raw Linux x86-64 syscall with up to  six  argu‐
               ments.
 
        exit_bhai(status)
@@ -338,15 +360,28 @@ EXAMPLES
 
        prints x = 1.5 double = 3, then 3 0.333333.
 
+       A struct with a method:
+
+           hi bhai
+               dhancha bhai Point { x: i32; y: i32; }
+               kaam bhai Point.sum(): i32 {
+                   wapas bhai khud.x + khud.y;
+               }
+               bhai ye hai p = Point(x: 3, y: 4);
+               bol bhai p.sum();
+           bye bhai
+
+       prints 7.
+
 EXIT STATUS
        0      Compilation succeeded, or the program exited successfully.
 
-       1      Usage error, unreadable input, unwritable output, syntax  error,
+       1      Usage  error, unreadable input, unwritable output, syntax error,
               compile-time memory-safety error, or failure of the assembler or
               linker.
 
-       A compiled program's exit status is controlled  by  exit_bhai;  falling
-       off  the  end  of  main exits with status 0.  An uncaught runtime error
+       A  compiled  program's  exit status is controlled by exit_bhai; falling
+       off the end of main exits with status 0.   An  uncaught  runtime  error
        prints a message on standard error and exits with status 1.
 
 FILES
@@ -367,18 +402,19 @@ FILES
        out.s  Default assembly output name when -S is used.
 
 NOTES
-       The compiler targets Linux x86-64 only.  It expects  the  GNU  binutils
+       The  compiler  targets  Linux x86-64 only.  It expects the GNU binutils
        assembler and linker at the paths listed above.
 
-       Because  the  temporary file names are fixed, do not run multiple bhaic
-       compilations in the same working directory at the  same  time.   Use  a
+       Because the temporary file names are fixed, do not run  multiple  bhaic
+       compilations  in  the  same  working directory at the same time.  Use a
        separate output directory or serialize the builds.
 
-       The  source  buffer  is limited to 1 MiB, the token stream to 65536 to‐
-       kens, the generated assembly to 4 MiB, and the read-only  data  to  512
-       KiB.   Programs  are limited to 1024 local variables, 256 functions, 16
-       parameters per function, 64 nested scopes, 64  nested  jagah  bhai  re‐
-       gions, and 64 nested loops.
+       The source buffer is limited to 1 MiB, the token stream  to  65536  to‐
+       kens,  the  generated  assembly to 4 MiB, and the read-only data to 512
+       KiB.  Programs are limited to 1024 local variables, 256  functions  and
+       methods,  16 parameters per function, 64 structs, 32 fields per struct,
+       256 bytes per struct, 64 nested scopes, 64 nested jagah  bhai  regions,
+       and 64 nested loops.
 
 BUGS
        Strings  are  byte  strings;  UTF-8  text is stored and indexed byte by
