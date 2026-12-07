@@ -63,6 +63,10 @@ run_test "13_floats" "examples/13_floats.bhai" $'basic: 1.5 0.25 1000 0.015\nmat
 
 run_test "14_structs" "examples/14_structs.bhai" $'literal: 1 2 sum: 3\nfield write: 5 7\nafter shift: 8 6 14\nadd_points: 18 26 44\ncopy vs source: 8 99\nnested: 99 7 20 edge'
 
+run_test "15_protocols" "examples/15_protocols.bhai" $'boxed copy:\ncircle 12.56\nsource struct:\ncircle 314\nrect:\nrect 12\nafter protocol assignment:\nrect 12\nreturned from function:\ncircle 3.14\nindependent copy:\nrect 12\nscaled rect:\n24'
+
+run_test "15b_protocols_multi" "examples/15b_protocols_multi.bhai" $'9 square'
+
 # Negative compile-time memory safety tests
 run_compile_err_test() {
     local name="$1"
@@ -114,6 +118,25 @@ run_compile_err_test "struct_khud_outside" $'hi bhai\n    bol bhai khud.x;\nbye 
 run_compile_err_test "struct_print_rejected" $'hi bhai\n    dhancha bhai Point { x: i32; y: i32; }\n    bhai ye hai p = Point(x: 1, y: 2);\n    bol bhai p;\nbye bhai' "struct value not allowed here"
 
 run_compile_err_test "struct_param_mismatch" $'hi bhai\n    dhancha bhai Point { x: i32; y: i32; }\n    dhancha bhai Rect { w: i32; h: i32; }\n    kaam bhai f(p: Point) { }\n    bhai ye hai r = Rect(w: 1, h: 2);\n    f(r);\nbye bhai' "struct types do not match"
+
+# Protocol compile-time checks
+run_compile_err_test "proto_no_impl" $'hi bhai\n    niyam bhai Shape { kaam bhai area(): f64; }\n    kaam bhai f(s: Shape) { }\nbye bhai' "protocol has no implementors"
+
+run_compile_err_test "proto_late_impl" $'hi bhai\n    niyam bhai Shape { kaam bhai area(): f64; }\n    dhancha bhai Circle niyam bhai Shape { r: f64; }\n    kaam bhai Circle.area(): f64 { wapas bhai khud.r; }\n    kaam bhai f(s: Shape) { }\n    dhancha bhai Rect niyam bhai Shape { w: f64; }\n    kaam bhai Rect.area(): f64 { wapas bhai khud.w; }\nbye bhai' "protocol used before all implementors"
+
+run_compile_err_test "proto_missing_method" $'hi bhai\n    niyam bhai Shape { kaam bhai area(): f64; kaam bhai name(): shabd; }\n    dhancha bhai Circle niyam bhai Shape { r: f64; }\n    kaam bhai Circle.area(): f64 { wapas bhai khud.r; }\n    kaam bhai f(s: Shape) { }\nbye bhai' "does not implement protocol method"
+
+run_compile_err_test "proto_sig_mismatch" $'hi bhai\n    niyam bhai Shape { kaam bhai area(): f64; }\n    dhancha bhai Circle niyam bhai Shape { r: f64; }\n    kaam bhai Circle.area(): i32 { wapas bhai 1; }\n    kaam bhai f(s: Shape) { }\nbye bhai' "method signature mismatch"
+
+run_compile_err_test "proto_field" $'hi bhai\n    niyam bhai Shape { kaam bhai area(): f64; }\n    dhancha bhai Holder { s: Shape; }\nbye bhai' "protocol fields are not supported"
+
+run_compile_err_test "proto_nalla" $'hi bhai\n    niyam bhai Shape { kaam bhai area(): f64; }\n    dhancha bhai Circle niyam bhai Shape { r: f64; }\n    kaam bhai Circle.area(): f64 { wapas bhai khud.r; }\n    bhai ye hai s: Shape = nalla;\nbye bhai' "protocol value cannot be nalla"
+
+run_compile_err_test "proto_print" $'hi bhai\n    niyam bhai Shape { kaam bhai area(): f64; }\n    dhancha bhai Circle niyam bhai Shape { r: f64; }\n    kaam bhai Circle.area(): f64 { wapas bhai khud.r; }\n    bhai ye hai c = Circle(r: 1.0);\n    bhai ye hai s: Shape = c;\n    bol bhai s;\nbye bhai' "struct value not allowed here"
+
+run_compile_err_test "proto_sig_type" $'hi bhai\n    niyam bhai A { kaam bhai f(x: A); }\nbye bhai' "protocol types are not allowed"
+
+run_compile_err_test "proto_untyped_param" $'hi bhai\n    niyam bhai Shape { kaam bhai area(): i32; }\n    dhancha bhai P niyam bhai Shape { a: i32; }\n    kaam bhai P.area(): i32 { wapas bhai khud.a; }\n    kaam bhai f(x) { }\n    bhai ye hai p = P(a: 1);\n    bhai ye hai s: Shape = p;\n    f(s);\nbye bhai' "struct types do not match"
 
 run_runtime_err_test() {
     local name="$1"

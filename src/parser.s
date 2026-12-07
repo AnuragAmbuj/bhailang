@@ -45,6 +45,9 @@ err_uninit_local:   .asciz ": struct variable must be initialized\n"
 err_missing_field:  .asciz ": missing struct field in literal\n"
 err_expect_colon:   .asciz ": expected ':'\n"
 err_dup_field_init: .asciz ": duplicate struct field in literal\n"
+err_proto_ctx:      .asciz ": protocol value not allowed here\n"
+err_proto_impl:     .asciz ": struct does not implement protocol\n"
+err_proto_structmax: .asciz "Semantic error: struct implements too many protocols\n"
 
 # Built-in function names
 bi_len:             .asciz "len"
@@ -143,6 +146,7 @@ ins_mov_rax_str_1:     .asciz "    mov rax, 3\n    lea rdx, [.Lstr_"
 ins_rip_end:           .asciz " + rip]\n"
 ins_push_pair:         .asciz "    push rax\n    push rdx\n"
 ins_push_arg_pair:     .asciz "    push rdx\n    push rax\n"
+ins_pop_arg_pair:      .asciz "    pop rax\n    pop rdx\n"
 ins_pop_lhs_mov_rhs:   .asciz "    mov rcx, rdx\n    mov rdx, rax\n    pop rsi\n    pop rdi\n"
 ins_mov_unary_args:    .asciz "    mov rdi, rax\n    mov rsi, rdx\n"
 ins_load_neg_1:        .asciz "    mov rax, qword ptr [rbp - "
@@ -241,6 +245,11 @@ ins_store_rdx_neg:         .asciz "    mov qword ptr [rbp - "
 ins_store_rdx_tail:        .asciz "], rdx\n"
 ins_lea_rdx_neg:           .asciz "    lea rdx, [rbp - "
 ins_lea_rdi_neg:           .asciz "    lea rdi, [rbp - "
+ins_lea_rax_rip:           .asciz "    lea rax, [rip + "
+ins_mov_rax_rdi_ptr:       .asciz "    mov rax, qword ptr [rdi]\n"
+ins_lea_r10_rdi_8:         .asciz "    lea r10, [rdi + 8]\n"
+ins_call_rax_off_pfx:      .asciz "    call qword ptr [rax + "
+ins_call_proto_nil:        .asciz "    call __bhai_proto_nil\n"
 ins_lea_rsi_neg:           .asciz "    lea rsi, [rbp - "
 ins_lea_r10_neg:           .asciz "    lea r10, [rbp - "
 ins_lea_r11_neg:           .asciz "    lea r11, [rbp - "
@@ -270,6 +279,15 @@ ins_bm_lbl_pfx:            .asciz "__bm_"
 ins_bfn_lbl_pfx:           .asciz "__bfn_"
 cg_underscore:             .asciz "_"
 ins_mov_rsi_rdx:           .asciz "    mov rsi, rdx\n"
+ins_mov_rsi_r15:           .asciz "    mov rsi, r15\n"
+ins_mov_r15_rdx:           .asciz "    mov r15, rdx\n"
+ins_mov_rdx_r14:           .asciz "    mov rdx, r14\n"
+ins_mov_rdx_imm:           .asciz "    mov rdx, "
+ins_store_rax_neg:         .asciz "    mov qword ptr [rbp - "
+ins_store_rax_tail:        .asciz "], rax\n"
+ins_store_rax_rdi:         .asciz "    mov qword ptr [rdi], rax\n"
+ins_call_proto_copy:       .asciz "    call __bhai_proto_copy\n"
+ins_call_proto_promote:    .asciz "    call __bhai_proto_promote\n"
 ins_mov_rsi_r14:           .asciz "    mov rsi, r14\n"
 ins_mov_rdi_rdx:           .asciz "    mov rdi, rdx\n"
 ins_mov_rdx_rax:           .asciz "    mov rdx, rax\n"
@@ -313,6 +331,13 @@ ins_prom_str3:             .asciz "], rdx\n"
 ins_prom_nested:           .asciz "    lea rdi, [rbx + "
 ins_prom_nested2:          .asciz "]\n    call __bhai_struct_promote_"
 ins_prom_epi:              .asciz "    pop rbx\n    ret\n\n"
+ins_proto_tbl_pfx:         .asciz "__bhai_proto_tbl_"
+ins_proto_tbl_align:       .asciz ".section .rodata\n.align 8\n"
+ins_proto_tbl_type:        .asciz "    .quad "
+ins_proto_nl:              .asciz "\n"
+ins_proto_text:            .asciz ".section .text\n"
+ins_proto_call_slots:      .asciz "    call __bhai_proto_call\n"
+ins_proto_box:             .asciz "    call __bhai_proto_box\n"
 ins_colon_nl2:             .asciz ":\n"
 
 .section .text
@@ -989,10 +1014,27 @@ parse_type:
     mov rsi, rcx
     call struct_lookup
     test rax, rax
+    jnz .Lpt_ident_struct
+    mov rdi, rdx
+    mov rsi, rcx
+    call protocol_lookup
+    test rax, rax
     jz .Lpt_unknown
+    mov rdi, rax
+    cmp qword ptr [suppress_proto_use], 0
+    jne .Lpt_proto_nouse
+    push rdi
+    call protocol_use
+    pop rdi
+.Lpt_proto_nouse:
+    call protocol_type_id
+    mov rbx, rax
+    jmp .Lpt_adv
+.Lpt_ident_struct:
     mov rdi, rax
     call struct_type_id
     mov rbx, rax
+    jmp .Lpt_adv
 .Lpt_adv:
     call advance_tok
     mov rax, rbx
@@ -1090,6 +1132,472 @@ emit_struct_promote_helper:
     pop rbx
     ret
 
+# parse_protocol_decl() -> parses
+#   'niyam bhai Name { kaam bhai m(params): type; ... }'
+parse_protocol_decl:
+    push rbx
+    push r12
+    push r13
+    push r14
+    push r15
+    sub rsp, 40
+
+    call advance_tok          # consume 'niyam bhai'
+    call peek_tok
+    cmp rax, TOK_IDENT
+    jne .Lppd_name_err
+    mov r12, rdx              # name ptr
+    mov r13, rcx              # name len
+
+    # Name must be unique across structs, protocols, functions and values.
+    mov rdi, r12
+    mov rsi, r13
+    call struct_lookup
+    test rax, rax
+    jnz .Lppd_collide
+    mov rdi, r12
+    mov rsi, r13
+    call protocol_lookup
+    test rax, rax
+    jnz .Lppd_dup
+    mov rdi, r12
+    mov rsi, r13
+    call fn_lookup
+    test rax, rax
+    jnz .Lppd_collide
+
+    mov rdi, r12
+    mov rsi, r13
+    call protocol_add
+    mov rbx, rax              # protocol ptr
+    mov qword ptr [rsp], rbx
+    mov rdi, rax
+    call protocol_type_id
+    mov qword ptr [rsp + 8], rax   # protocol type id
+
+    call advance_tok          # consume name
+    mov rdi, TOK_LBRACE
+    lea rsi, [err_expect_lbrace]
+    call expect_tok
+
+    xor r14, r14              # method index
+
+.Lppd_method_loop:
+    call peek_tok
+    cmp rax, TOK_RBRACE
+    je .Lppd_methods_done
+    cmp rax, TOK_EOF
+    je .Lppd_methods_done
+
+    mov rdi, rbx
+    mov rsi, r14
+    call protocol_method_entry
+    mov r15, rax              # method entry ptr
+
+    mov rdi, TOK_KAAM_BHAI
+    lea rsi, [err_expect_ident]
+    call expect_tok
+    call peek_tok
+    cmp rax, TOK_IDENT
+    jne .Lppd_name_err
+    mov qword ptr [rsp + 16], rdx    # method name ptr
+    mov qword ptr [rsp + 24], rcx    # method name len
+
+    # Reject a duplicate method name in this protocol.
+    mov rdi, rbx
+    mov rsi, rdx
+    mov rdx, rcx
+    call protocol_method_lookup
+    test rax, rax
+    jnz .Lppd_method_dup
+
+    # Copy the name bytes inline into the method entry.
+    mov rdi, r15
+    mov rsi, qword ptr [rsp + 16]
+    mov rdx, qword ptr [rsp + 24]
+    call memcpy_bytes
+    mov rcx, qword ptr [rsp + 24]
+    mov byte ptr [r15 + rcx], 0
+    mov qword ptr [r15 + 64], rcx
+    mov rax, r14
+    inc rax
+    mov qword ptr [rbx + 72], rax    # visible to duplicate lookup
+    call advance_tok          # consume method name
+
+    mov rdi, TOK_LPAREN
+    lea rsi, [err_expect_lparen]
+    call expect_tok
+    mov qword ptr [suppress_proto_use], 1
+    call parse_arg_types
+    mov qword ptr [r15 + 72], rax   # param_count
+    # Copy the parsed parameter types into the protocol method entry.
+    xor rcx, rcx
+.Lppd_copy_ptypes:
+    cmp rcx, rax
+    jge .Lppd_copy_ptypes_done
+    mov rdx, qword ptr [fn_param_types_buf + rcx * 8]
+    mov qword ptr [r15 + 88 + rcx * 8], rdx
+    inc rcx
+    jmp .Lppd_copy_ptypes
+.Lppd_copy_ptypes_done:
+    mov rdi, TOK_RPAREN
+    lea rsi, [err_expect_rparen]
+    call expect_tok
+
+    mov qword ptr [r15 + 80], 0     # ret_type = dynamic
+    call peek_tok
+    cmp rax, TOK_COLON
+    jne .Lppd_sig_no_ret
+    call advance_tok
+    call parse_type
+    mov qword ptr [r15 + 80], rax
+.Lppd_sig_no_ret:
+    mov qword ptr [suppress_proto_use], 0
+
+    # Reject protocol types in the signature (v1).
+    mov rdi, qword ptr [r15 + 80]
+    call type_is_protocol
+    test rax, rax
+    jnz .Lppd_sig_proto
+    xor rcx, rcx
+.Lppd_sig_param_chk:
+    cmp rcx, qword ptr [r15 + 72]
+    jge .Lppd_sig_ok
+    mov rdi, qword ptr [fn_param_types_buf + rcx * 8]
+    call type_is_protocol
+    test rax, rax
+    jnz .Lppd_sig_proto
+    inc rcx
+    jmp .Lppd_sig_param_chk
+.Lppd_sig_ok:
+
+    mov rdi, TOK_SEMICOLON
+    lea rsi, [err_expect_semi]
+    call expect_tok
+
+    inc r14
+    cmp r14, MAX_PROTO_METHODS
+    jg .Lppd_too_many
+    jmp .Lppd_method_loop
+
+.Lppd_methods_done:
+    call advance_tok          # consume '}'
+    mov rdi, rbx
+    mov qword ptr [rdi + 72], r14
+    test r14, r14
+    jz .Lppd_empty
+
+    add rsp, 40
+    pop r15
+    pop r14
+    pop r13
+    pop r12
+    pop rbx
+    ret
+
+.Lppd_name_err:
+    lea rdi, [err_expect_ident]
+    call parse_error
+.Lppd_dup:
+    lea rdi, [err_proto_dup]
+    call parse_error
+.Lppd_collide:
+    lea rdi, [err_struct_collide]
+    call parse_error
+.Lppd_method_dup:
+    lea rdi, [err_proto_methoddup]
+    call parse_error
+.Lppd_too_many:
+    lea rdi, [err_proto_methodmax]
+    call parse_error
+.Lppd_empty:
+    lea rdi, [err_proto_nomethods]
+    call parse_error
+.Lppd_sig_proto:
+    lea rdi, [err_proto_sigtype]
+    call parse_error
+
+# emit_proto_table_label(rdi: protocol_ptr, rsi: struct_type_id)
+# Emits the dispatch table label text (no trailing colon).
+emit_proto_table_label:
+    push rbx
+    push r12
+    mov rbx, rdi
+    mov r12, rsi
+    lea rdi, [ins_proto_tbl_pfx]
+    call emit_cstr
+    lea rax, [protocol_buf]
+    mov rcx, rbx
+    sub rcx, rax
+    mov rax, rcx
+    xor rdx, rdx
+    mov rcx, PROTO_ENTRY_SIZE
+    div rcx
+    mov rdi, rax
+    call emit_int
+    lea rdi, [cg_underscore]
+    call emit_cstr
+    mov rdi, rbx
+    mov rsi, r12
+    call protocol_impl_index
+    mov rdi, rax
+    call emit_int
+    pop r12
+    pop rbx
+    ret
+
+# emit_dispatch_table(rdi: protocol_ptr, rsi: implementor_type_id)
+# Emits into helper_fns_buf:
+#   __bhai_proto_tbl_<protoId>_<implIndex>:
+#       .quad <struct_type_id>, <payload_size>, <promote_fn>, <method fn labels...>
+emit_dispatch_table:
+    push rbx
+    push r12
+    push r13
+    push r14
+    push r15
+    sub rsp, 24
+
+    mov r12, rdi              # protocol ptr
+    mov r13, rsi              # impl type id
+    mov rdi, r12
+    mov rsi, r13
+    call protocol_impl_index
+    mov qword ptr [rsp], rax  # impl index
+    mov qword ptr [rsp + 8], r13
+
+    # Switch emit target to helper_fns_buf.
+    push qword ptr [emit_buf_ptr]
+    push qword ptr [emit_len_ptr]
+    lea rax, [helper_fns_buf]
+    mov qword ptr [emit_buf_ptr], rax
+    lea rax, [helper_fns_len]
+    mov qword ptr [emit_len_ptr], rax
+
+    lea rdi, [ins_proto_tbl_align]
+    call emit_cstr
+    lea rdi, [ins_proto_tbl_pfx]
+    call emit_cstr
+    # protocol index = (r12 - protocol_buf) / PROTO_ENTRY_SIZE
+    lea rax, [protocol_buf]
+    mov rcx, r12
+    sub rcx, rax
+    mov rax, rcx
+    xor rdx, rdx
+    mov rcx, PROTO_ENTRY_SIZE
+    div rcx
+    mov rdi, rax
+    call emit_int
+    lea rdi, [cg_underscore]
+    call emit_cstr
+    mov rdi, qword ptr [rsp + 16]
+    call emit_int
+    lea rdi, [ins_colon_nl2]
+    call emit_cstr
+
+    # .quad struct_type_id
+    lea rdi, [ins_proto_tbl_type]
+    call emit_cstr
+    mov rdi, r13
+    call emit_int
+    lea rdi, [ins_proto_nl]
+    call emit_cstr
+    # .quad payload_size
+    lea rdi, [ins_proto_tbl_type]
+    call emit_cstr
+    mov rdi, r13
+    call struct_ptr_for_id
+    mov rdi, qword ptr [rax + 80]
+    call emit_int
+    lea rdi, [ins_proto_nl]
+    call emit_cstr
+    # .quad promote_fn
+    lea rdi, [ins_proto_tbl_type]
+    call emit_cstr
+    lea rdi, [ins_prom_label_pfx]
+    call emit_cstr
+    mov rdi, r13
+    call emit_int
+    lea rdi, [ins_proto_nl]
+    call emit_cstr
+
+    # .quad method fn label per slot
+    xor r14, r14
+.Lpdt_method_loop:
+    cmp r14, qword ptr [r12 + 72]
+    jge .Lpdt_done
+    mov rdi, r12
+    mov rsi, r14
+    call protocol_method_entry
+    mov rbx, rax
+    # method name is inline at [rbx], name len at [rbx + 64]
+    mov rdi, r13
+    mov rsi, rbx
+    mov rdx, qword ptr [rbx + 64]
+    call method_lookup
+    test rax, rax
+    jz .Lpdt_no_fn
+    mov r15, rax
+    mov qword ptr [rbx + 224], rax    # cache fn ptr for codegen
+    lea rdi, [ins_proto_tbl_type]
+    call emit_cstr
+    mov rdi, r15
+    call emit_fn_label
+    lea rdi, [ins_proto_nl]
+    call emit_cstr
+    jmp .Lpdt_next
+.Lpdt_no_fn:
+    lea rdi, [err_proto_nofn]
+    call print_cstr_stderr
+    mov rax, SYS_EXIT
+    mov rdi, 1
+    syscall
+.Lpdt_next:
+    inc r14
+    jmp .Lpdt_method_loop
+.Lpdt_done:
+    lea rdi, [cg_nl]
+    call emit_cstr
+    lea rdi, [ins_proto_text]
+    call emit_cstr
+
+    # Restore emit state.
+    pop rax
+    mov qword ptr [emit_len_ptr], rax
+    pop rax
+    mov qword ptr [emit_buf_ptr], rax
+
+    add rsp, 24
+    pop r15
+    pop r14
+    pop r13
+    pop r12
+    pop rbx
+    ret
+
+
+# protocol_use(rdi: protocol_ptr) -> rax: frozen total value size
+# Called at the protocol's first use as a type. Validates every implementor,
+# computes the maximum payload, freezes the protocol, and emits one dispatch
+# table per implementor.
+protocol_use:
+    push rbx
+    push r12
+    push r13
+    push r14
+    push r15
+    sub rsp, 40
+
+    mov r12, rdi
+    cmp qword ptr [r12 + 80], 0
+    jne .Lpu_frozen
+
+    mov rax, qword ptr [r12 + 104]
+    test rax, rax
+    jz .Lpu_noimpl
+    mov qword ptr [rsp], rax          # implementor count
+
+    xor r13, r13                      # implementor index
+    xor r14, r14                      # max payload
+.Lpu_impl_loop:
+    cmp r13, qword ptr [rsp]
+    jge .Lpu_impls_done
+    mov rax, r13
+    shl rax, 3
+    lea rcx, [r12 + 112]
+    mov r15, qword ptr [rcx + rax]    # struct type id
+    mov rdi, r15
+    call struct_ptr_for_id
+    test rax, rax
+    jz .Lpu_badimpl
+    mov qword ptr [rsp + 8], rax      # struct ptr
+    mov rax, qword ptr [rax + 80]
+    cmp rax, r14
+    jbe .Lpu_size_ok
+    mov r14, rax
+.Lpu_size_ok:
+    xor rbx, rbx                      # method index
+.Lpu_m_loop:
+    cmp rbx, qword ptr [r12 + 72]
+    jge .Lpu_m_done
+    mov rdi, r12
+    mov rsi, rbx
+    call protocol_method_entry
+    mov qword ptr [rsp + 16], rax     # proto method entry
+    mov rdi, r15                      # struct type id
+    mov rsi, rax                      # method name ptr (inline)
+    mov rdx, qword ptr [rax + 64]     # method name len
+    call method_lookup
+    test rax, rax
+    jz .Lpu_missing
+    mov rcx, qword ptr [rsp + 16]
+    mov qword ptr [rcx + 224], rax    # cache implementation fn ptr
+
+    mov rdx, qword ptr [rax + 80]
+    cmp rdx, qword ptr [rcx + 80]
+    jne .Lpu_sig
+    mov rdx, qword ptr [rax + 72]
+    cmp rdx, qword ptr [rcx + 72]
+    jne .Lpu_sig
+    xor rdx, rdx
+.Lpu_p_loop:
+    cmp rdx, qword ptr [rcx + 72]
+    jge .Lpu_m_next
+    mov r8, qword ptr [rax + 88 + rdx * 8]
+    cmp r8, qword ptr [rcx + 88 + rdx * 8]
+    jne .Lpu_sig
+    inc rdx
+    jmp .Lpu_p_loop
+.Lpu_m_next:
+    inc rbx
+    jmp .Lpu_m_loop
+.Lpu_m_done:
+    inc r13
+    jmp .Lpu_impl_loop
+
+.Lpu_impls_done:
+    # Round the payload up to 8, then freeze total = payload + 8.
+    mov rdx, r14
+    add rdx, 7
+    and rdx, -8
+    mov rdi, r12
+    call protocol_freeze
+
+    xor r13, r13
+.Lpu_emit_loop:
+    cmp r13, qword ptr [rsp]
+    jge .Lpu_frozen
+    mov rax, r13
+    shl rax, 3
+    lea rcx, [r12 + 112]
+    mov rsi, qword ptr [rcx + rax]    # struct type id
+    mov rdi, r12
+    call emit_dispatch_table
+    inc r13
+    jmp .Lpu_emit_loop
+
+.Lpu_frozen:
+    mov rax, qword ptr [r12 + 96]
+    add rsp, 40
+    pop r15
+    pop r14
+    pop r13
+    pop r12
+    pop rbx
+    ret
+.Lpu_noimpl:
+    lea rdi, [err_proto_noimpl]
+    call parse_error
+.Lpu_badimpl:
+    lea rdi, [err_proto_missing]
+    call parse_error
+.Lpu_missing:
+    lea rdi, [err_proto_missing]
+    call parse_error
+.Lpu_sig:
+    lea rdi, [err_proto_sig]
+    call parse_error
+
 # parse_struct_decl()
 parse_struct_decl:
     push rbx
@@ -1097,7 +1605,7 @@ parse_struct_decl:
     push r13
     push r14
     push r15
-    sub rsp, 64
+    sub rsp, 160
 
     call advance_tok          # consume 'dhancha bhai'
     call peek_tok
@@ -1122,7 +1630,43 @@ parse_struct_decl:
     test rax, rax
     jnz .Lpsd_collide
 
+    call advance_tok          # consume struct name
+
+    # Optional 'niyam bhai P1, P2, ...' clause.
+    mov qword ptr [rsp + 88], 0      # protocol count
+.Lpsd_proto_clause:
+    call peek_tok
+    cmp rax, TOK_NIYAM_BHAI
+    jne .Lpsd_clause_done
+    call advance_tok          # consume 'niyam bhai'
+.Lpsd_proto_name:
+    call peek_tok
+    cmp rax, TOK_IDENT
+    jne .Lpsd_name_err
+    mov rdi, rdx
+    mov rsi, rcx
+    call protocol_lookup
+    test rax, rax
+    jz .Lpsd_unknown_proto
+    mov rcx, qword ptr [rsp + 88]
+    cmp rcx, MAX_PROTO_IMPLS
+    jge .Lpsd_too_many_protos
+    mov rdx, rcx
+    shl rdx, 3
+    mov qword ptr [rsp + 96 + rdx], rax
+    inc rcx
+    mov qword ptr [rsp + 88], rcx
+    call advance_tok          # consume protocol name
+    call peek_tok
+    cmp rax, TOK_COMMA
+    jne .Lpsd_clause_done
     call advance_tok
+    jmp .Lpsd_proto_name
+.Lpsd_clause_done:
+    call peek_tok
+    cmp rax, TOK_NIYAM_BHAI
+    je .Lpsd_proto_clause
+
     mov rdi, TOK_LBRACE
     lea rsi, [err_expect_lbrace]
     call expect_tok
@@ -1154,16 +1698,22 @@ parse_struct_decl:
     test rax, rax
     jnz .Lpsd_dup_field
 
+    mov qword ptr [suppress_proto_use], 1
     call parse_type
-    mov qword ptr [rsp + 16], rax
+    mov qword ptr [suppress_proto_use], 0
+    mov qword ptr [rsp + 48], rax
     mov rdi, rax
+    call type_is_protocol
+    test rax, rax
+    jnz .Lpsd_proto_field
+    mov rdi, qword ptr [rsp + 48]
     call type_size
     test rax, rax
     jz .Lpsd_bad_field
-    mov qword ptr [rsp + 24], rax
-    mov rdi, qword ptr [rsp + 16]
+    mov qword ptr [rsp + 56], rax
+    mov rdi, qword ptr [rsp + 48]
     call type_align
-    mov qword ptr [rsp + 32], rax
+    mov qword ptr [rsp + 64], rax
 
     cmp rax, rbx
     jle .Lpsd_align_ok
@@ -1171,35 +1721,35 @@ parse_struct_decl:
 .Lpsd_align_ok:
     # offset = align_up(size, field_align)
     mov rax, r15
-    mov rcx, qword ptr [rsp + 32]
+    mov rcx, qword ptr [rsp + 64]
     dec rcx
     add rax, rcx
-    mov rcx, qword ptr [rsp + 32]
+    mov rcx, qword ptr [rsp + 64]
     neg rcx
     and rax, rcx
-    mov qword ptr [rsp + 40], rax
+    mov qword ptr [rsp + 72], rax
 
     mov rdi, r14
     call struct_new_field_ptr
-    mov qword ptr [rsp + 48], rax
+    mov qword ptr [rsp + 40], rax
     mov rdi, rax
     mov rsi, qword ptr [rsp]
     mov rdx, qword ptr [rsp + 8]
     call memcpy_bytes
 
-    mov rax, qword ptr [rsp + 48]
+    mov rax, qword ptr [rsp + 40]
     mov rcx, qword ptr [rsp + 8]
     mov byte ptr [rax + rcx], 0
     mov qword ptr [rax + 64], rcx
-    mov rcx, qword ptr [rsp + 40]
+    mov rcx, qword ptr [rsp + 72]
     mov qword ptr [rax + 72], rcx
-    mov rcx, qword ptr [rsp + 16]
+    mov rcx, qword ptr [rsp + 48]
     mov qword ptr [rax + 80], rcx
-    mov rcx, qword ptr [rsp + 24]
+    mov rcx, qword ptr [rsp + 56]
     mov qword ptr [rax + 88], rcx
 
-    mov rax, qword ptr [rsp + 40]
-    add rax, qword ptr [rsp + 24]
+    mov rax, qword ptr [rsp + 72]
+    add rax, qword ptr [rsp + 56]
     mov r15, rax
     inc r14
     cmp r14, MAX_FIELDS
@@ -1232,10 +1782,32 @@ parse_struct_decl:
     mov rcx, r15
     mov r8, rbx
     call struct_add
+    mov rbx, rax              # struct ptr
     mov rdi, rax
     call emit_struct_promote_helper
 
-    add rsp, 64
+    # Register this struct as an implementor of each claimed protocol. Method
+    # validation and payload freezing happen at the protocol's first type use.
+    xor r14, r14
+.Lpsd_proto_register:
+    cmp r14, qword ptr [rsp + 88]
+    jge .Lpsd_proto_registered
+    mov rax, r14
+    shl rax, 3
+    mov rdi, rbx
+    call struct_type_id
+    mov rsi, rax
+    mov rax, r14
+    shl rax, 3
+    mov rdi, qword ptr [rsp + 96 + rax]
+    call protocol_add_impl
+    test rax, rax
+    jz .Lpsd_proto_order
+    inc r14
+    jmp .Lpsd_proto_register
+.Lpsd_proto_registered:
+
+    add rsp, 160
     pop r15
     pop r14
     pop r13
@@ -1243,8 +1815,17 @@ parse_struct_decl:
     pop rbx
     ret
 
+.Lpsd_proto_order:
+    lea rdi, [err_proto_order]
+    call parse_error
 .Lpsd_name_err:
     lea rdi, [err_expect_ident]
+    call parse_error
+.Lpsd_unknown_proto:
+    lea rdi, [err_proto_unknown]
+    call parse_error
+.Lpsd_too_many_protos:
+    lea rdi, [err_proto_structmax]
     call parse_error
 .Lpsd_dup:
     lea rdi, [err_struct_dup]
@@ -1257,6 +1838,9 @@ parse_struct_decl:
     call parse_error
 .Lpsd_bad_field:
     lea rdi, [err_struct_field_ty]
+    call parse_error
+.Lpsd_proto_field:
+    lea rdi, [err_proto_field]
     call parse_error
 .Lpsd_too_many_fields:
     lea rdi, [err_struct_fields]
@@ -1355,6 +1939,7 @@ parse_program:
     mov qword ptr [in_function], 0
     call sym_init
     call struct_reset
+    call protocol_reset
 
     mov rdi, TOK_HI_BHAI
     lea rsi, [err_expect_hi]
@@ -1370,6 +1955,8 @@ parse_program:
     je .Lpp_fn_def
     cmp rax, TOK_DHANCHA_BHAI
     je .Lpp_struct
+    cmp rax, TOK_NIYAM_BHAI
+    je .Lpp_proto
     call parse_stmt
     jmp .Lpp_loop
 
@@ -1381,6 +1968,10 @@ parse_program:
     call parse_struct_decl
     jmp .Lpp_loop
 
+.Lpp_proto:
+    call parse_protocol_decl
+    jmp .Lpp_loop
+
 .Lpp_missing_bye:
     lea rdi, [err_expect_bye]
     call parse_error
@@ -1388,6 +1979,59 @@ parse_program:
 .Lpp_done:
     call advance_tok
     ret
+
+# parse_arg_types() -> rax: arg_count, fills fn_param_types_buf and fn_params_buf.
+# Parses zero or more comma-separated `name [: type]` parameters. Assumes the
+# opening '(' has already been consumed and stops before the closing ')'.
+parse_arg_types:
+    push rbx
+    push r12
+    push r13
+    push r14
+    push r15
+    xor r14, r14              # param_count
+    call peek_tok
+    cmp rax, TOK_RPAREN
+    je .Lpat_done
+.Lpat_loop:
+    cmp r14, MAX_PARAMS
+    jge .Lpat_too_many
+    call peek_tok
+    cmp rax, TOK_IDENT
+    jne .Lpat_err_id
+    mov r15, r14
+    shl r15, 4
+    mov qword ptr [fn_params_buf + r15], rdx
+    mov qword ptr [fn_params_buf + r15 + 8], rcx
+    mov qword ptr [fn_param_types_buf + r14 * 8], 0
+    call advance_tok
+    call peek_tok
+    cmp rax, TOK_COLON
+    jne .Lpat_no_type
+    call advance_tok
+    call parse_type
+    mov qword ptr [fn_param_types_buf + r14 * 8], rax
+.Lpat_no_type:
+    inc r14
+    call peek_tok
+    cmp rax, TOK_COMMA
+    jne .Lpat_done
+    call advance_tok
+    jmp .Lpat_loop
+.Lpat_done:
+    mov rax, r14
+    pop r15
+    pop r14
+    pop r13
+    pop r12
+    pop rbx
+    ret
+.Lpat_too_many:
+    lea rdi, [err_too_many_params]
+    call parse_error
+.Lpat_err_id:
+    lea rdi, [err_expect_ident]
+    call parse_error
 
 # parse_fn_def() -> parses 'kaam bhai name(p1, p2, ...) { ... }'
 parse_fn_def:
@@ -1469,37 +2113,9 @@ parse_fn_def:
     lea rsi, [err_expect_lparen]
     call expect_tok
 
-    xor r14, r14              # param_count
-    call peek_tok
-    cmp rax, TOK_RPAREN
-    je .Lpfd_params_done
-.Lpfd_param_loop:
-    cmp r14, MAX_PARAMS
-    jge .Lpfd_too_many_params
-    call peek_tok
-    cmp rax, TOK_IDENT
-    jne .Lpfd_err_id
-    mov rax, r14
-    shl rax, 4
-    mov qword ptr [fn_params_buf + rax], rdx
-    mov qword ptr [fn_params_buf + rax + 8], rcx
-    mov qword ptr [fn_param_types_buf + r14 * 8], 0
-    call advance_tok
-    call peek_tok
-    cmp rax, TOK_COLON
-    jne .Lpfd_param_no_type
-    call advance_tok
-    call parse_type
-    mov qword ptr [fn_param_types_buf + r14 * 8], rax
-.Lpfd_param_no_type:
-    inc r14
-    call peek_tok
-    cmp rax, TOK_COMMA
-    jne .Lpfd_params_done
-    call advance_tok
-    jmp .Lpfd_param_loop
+    call parse_arg_types       # rax = param_count
+    mov r14, rax
 
-.Lpfd_params_done:
     mov rdi, TOK_RPAREN
     lea rsi, [err_expect_rparen]
     call expect_tok
@@ -2078,6 +2694,12 @@ emit_region_cleanup:
 
     call parse_expr
 
+    # Protocol return?
+    mov rdi, qword ptr [cur_fn_ret_type]
+    call type_is_protocol
+    test rax, rax
+    jnz .Lps_ret_proto
+
     # Struct return?
     mov rax, qword ptr [cur_fn_ret_type]
     cmp rax, TYPE_STRUCT_BASE
@@ -2086,6 +2708,177 @@ emit_region_cleanup:
     mov rdi, rax
     call emit_type_cast
     jmp .Lps_ret_scalar_emit
+
+.Lps_ret_proto:
+    mov rbx, qword ptr [cur_fn_ret_type]   # protocol type id
+    mov rax, qword ptr [expr_type]
+    cmp rax, rbx
+    je .Lps_ret_proto_copy
+    # A struct that implements the protocol is boxed into the return slot.
+    mov rdi, rax
+    call type_is_struct
+    test rax, rax
+    jz .Lps_ret_type_err
+    mov rdi, rbx
+    call protocol_ptr_for_id
+    mov rdi, rax
+    mov rsi, qword ptr [expr_type]
+    call protocol_impl_index
+    cmp rax, -1
+    je .Lps_ret_proto_impl_err
+    jmp .Lps_ret_proto_box
+
+.Lps_ret_proto_copy:
+    # dst = saved return pointer, src = rdx, capacity = protocol size
+    mov rdi, rbx
+    call type_size
+    mov r15, rax              # capacity
+    lea rdi, [ins_mov_rdi_neg]
+    call emit_cstr
+    mov rdi, qword ptr [cur_fn_ret_ptr_off]
+    call emit_int
+    lea rdi, [ins_brk_nl]
+    call emit_cstr
+    lea rdi, [ins_mov_rsi_rdx]
+    call emit_cstr
+    lea rdi, [ins_mov_rdx_imm]
+    call emit_cstr
+    mov rdi, r15
+    call emit_int
+    lea rdi, [cg_nl]
+    call emit_cstr
+    lea rdi, [ins_call_proto_copy]
+    call emit_cstr
+    jmp .Lps_ret_proto_promote
+
+.Lps_ret_proto_box:
+    # dst = saved return pointer; write the dispatch table, copy the struct
+    # payload, then zero the unused tail.
+    mov rdi, rbx
+    call type_size
+    mov r15, rax              # capacity
+    mov rdi, qword ptr [expr_type]
+    call struct_ptr_for_id
+    mov r14, qword ptr [rax + 80]   # struct size
+
+    lea rdi, [ins_mov_rdi_neg]
+    call emit_cstr
+    mov rdi, qword ptr [cur_fn_ret_ptr_off]
+    call emit_int
+    lea rdi, [ins_brk_nl]
+    call emit_cstr
+    lea rdi, [ins_lea_rax_rip]
+    call emit_cstr
+    mov rdi, rbx
+    call protocol_ptr_for_id
+    mov rdi, rax
+    mov rsi, qword ptr [expr_type]
+    call emit_proto_table_label
+    lea rdi, [ins_brk_nl]
+    call emit_cstr
+    lea rdi, [ins_store_rax_rdi]
+    call emit_cstr
+
+    # Copy the struct bytes into the payload area (ret_ptr + 8).
+    lea rdi, [ins_mov_rdi_neg]
+    call emit_cstr
+    mov rdi, qword ptr [cur_fn_ret_ptr_off]
+    call emit_int
+    lea rdi, [ins_brk_nl]
+    call emit_cstr
+    lea rdi, [ins_add_rdi_imm]
+    call emit_cstr
+    mov rdi, 8
+    call emit_int
+    lea rdi, [cg_nl]
+    call emit_cstr
+    lea rdi, [ins_mov_rsi_rdx]
+    call emit_cstr
+    lea rdi, [ins_mov_rdx_imm]
+    call emit_cstr
+    mov rdi, r14
+    call emit_int
+    lea rdi, [cg_nl]
+    call emit_cstr
+    lea rdi, [ins_call_mem_copy]
+    call emit_cstr
+
+    # Zero the unused tail.
+    lea rdi, [ins_mov_rdi_neg]
+    call emit_cstr
+    mov rdi, qword ptr [cur_fn_ret_ptr_off]
+    call emit_int
+    lea rdi, [ins_brk_nl]
+    call emit_cstr
+    lea rdi, [ins_add_rdi_imm]
+    call emit_cstr
+    mov rdi, r14
+    add rdi, 8
+    call emit_int
+    lea rdi, [cg_nl]
+    call emit_cstr
+    lea rdi, [ins_mov_rsi_imm]
+    call emit_cstr
+    mov rdi, r15
+    sub rdi, 8
+    sub rdi, r14
+    call emit_int
+    lea rdi, [cg_nl]
+    call emit_cstr
+    lea rdi, [ins_call_mem_zero]
+    call emit_cstr
+
+.Lps_ret_proto_promote:
+    mov rax, qword ptr [region_depth]
+    test rax, rax
+    jz .Lps_ret_proto_done
+
+    # Switch to the caller's arena before promoting strings.
+    mov rdi, qword ptr [region_stack + 16]
+    call emit_load_var
+    lea rdi, [ins_mov_unary_args]
+    call emit_cstr
+    lea rdi, [ins_call_bi_arena_use]
+    call emit_cstr
+
+    # Promote string fields inside the protocol payload.
+    lea rdi, [ins_mov_rdi_neg]
+    call emit_cstr
+    mov rdi, qword ptr [cur_fn_ret_ptr_off]
+    call emit_int
+    lea rdi, [ins_brk_nl]
+    call emit_cstr
+    lea rdi, [ins_call_proto_promote]
+    call emit_cstr
+
+    push rbx
+    mov rbx, qword ptr [region_depth]
+    dec rbx
+.Lps_ret_proto_free:
+    cmp rbx, 0
+    jl .Lps_ret_proto_free_done
+    mov rax, rbx
+    shl rax, 5
+    mov rdi, qword ptr [region_stack + rax + 8]
+    call emit_load_var
+    lea rdi, [ins_mov_unary_args]
+    call emit_cstr
+    lea rdi, [ins_call_bi_arena_free]
+    call emit_cstr
+    dec rbx
+    jmp .Lps_ret_proto_free
+.Lps_ret_proto_free_done:
+    pop rbx
+
+.Lps_ret_proto_done:
+    lea rdi, [ins_mov_rax_tag_nalla]
+    call emit_cstr
+    mov rdi, TOK_SEMICOLON
+    lea rsi, [err_expect_semi]
+    call expect_tok
+    lea rdi, [ins_ret_epi]
+    call emit_cstr
+    ret
 
 .Lps_ret_struct:
     cmp qword ptr [expr_type], rax
@@ -2239,6 +3032,9 @@ emit_region_cleanup:
 .Lps_ret_type_err:
     lea rdi, [err_struct_assign]
     call parse_error
+.Lps_ret_proto_impl_err:
+    lea rdi, [err_proto_impl]
+    call parse_error
 .Lps_ret_void_struct_err:
     lea rdi, [err_struct_init]
     call parse_error
@@ -2285,6 +3081,10 @@ emit_region_cleanup:
     mov rbx, qword ptr [expr_type]
 .Lps_vd_have_type:
     mov rdi, rbx
+    call type_is_protocol
+    test rax, rax
+    jnz .Lps_vd_proto_init
+    mov rdi, rbx
     call type_is_struct
     test rax, rax
     jnz .Lps_vd_struct_init
@@ -2316,10 +3116,141 @@ emit_region_cleanup:
     call emit_copy_value_to_local
     jmp .Lps_vd_finish
 
+.Lps_vd_proto_init:
+    mov rax, qword ptr [expr_type]
+    cmp rax, rbx
+    je .Lps_vd_proto_copy
+    mov rdi, rax
+    call type_is_struct
+    test rax, rax
+    jnz .Lps_vd_proto_impl_chk
+    cmp qword ptr [expr_type], 0
+    je .Lps_vd_proto_nalla_err
+    jmp .Lps_vd_type_err
+.Lps_vd_proto_impl_chk:
+    mov rdi, rbx
+    call protocol_ptr_for_id
+    mov rdi, rax
+    mov rsi, qword ptr [expr_type]
+    call protocol_impl_index
+    cmp rax, -1
+    je .Lps_vd_proto_impl_err
+    jmp .Lps_vd_proto_box
+
+.Lps_vd_proto_copy:
+    lea rdi, [ins_mov_r15_rdx]        # runtime: save source address
+    call emit_cstr
+    mov rdi, rbx
+    call type_size
+    mov qword ptr [tmp_proto_off], rax   # capacity
+    mov rdi, r12
+    mov rsi, r13
+    mov rdx, rbx
+    mov rcx, rax
+    call sym_add_sized
+    mov qword ptr [tmp_proto_slot], rax  # local offset
+    lea rdi, [ins_lea_rdi_neg]
+    call emit_cstr
+    mov rdi, qword ptr [tmp_proto_slot]
+    call emit_int
+    lea rdi, [ins_brk_nl]
+    call emit_cstr
+    lea rdi, [ins_mov_rsi_r15]
+    call emit_cstr
+    lea rdi, [ins_mov_rdx_imm]
+    call emit_cstr
+    mov rdi, qword ptr [tmp_proto_off]
+    call emit_int
+    lea rdi, [cg_nl]
+    call emit_cstr
+    lea rdi, [ins_call_proto_copy]
+    call emit_cstr
+    jmp .Lps_vd_finish
+
+.Lps_vd_proto_box:
+    lea rdi, [ins_mov_r15_rdx]        # runtime: save source address
+    call emit_cstr
+    mov rdi, rbx
+    call type_size
+    mov qword ptr [tmp_proto_off], rax   # capacity
+    mov rdi, r12
+    mov rsi, r13
+    mov rdx, rbx
+    mov rcx, rax
+    call sym_add_sized
+    mov qword ptr [tmp_proto_slot], rax  # local offset
+    mov rax, qword ptr [expr_type]
+    mov qword ptr [tmp_struct_type], rax # struct type id
+
+    # Store the dispatch table pointer at the start of the local.
+    lea rdi, [ins_lea_rax_rip]
+    call emit_cstr
+    mov rdi, rbx
+    call protocol_ptr_for_id
+    mov rdi, rax
+    mov rsi, qword ptr [tmp_struct_type]
+    call emit_proto_table_label
+    lea rdi, [ins_brk_nl]
+    call emit_cstr
+    lea rdi, [ins_store_rax_neg]
+    call emit_cstr
+    mov rdi, qword ptr [tmp_proto_slot]
+    call emit_int
+    lea rdi, [ins_store_rax_tail]
+    call emit_cstr
+
+    # Copy the struct bytes into the payload area.
+    mov rdi, qword ptr [tmp_struct_type]
+    call struct_ptr_for_id
+    mov rax, qword ptr [rax + 80]        # struct size
+    mov qword ptr [tmp_recv_off], rax
+    lea rdi, [ins_lea_rdi_neg]
+    call emit_cstr
+    mov rdi, qword ptr [tmp_proto_slot]
+    sub rdi, 8
+    call emit_int
+    lea rdi, [ins_brk_nl]
+    call emit_cstr
+    lea rdi, [ins_mov_rsi_r15]
+    call emit_cstr
+    lea rdi, [ins_mov_rdx_imm]
+    call emit_cstr
+    mov rdi, qword ptr [tmp_recv_off]
+    call emit_int
+    lea rdi, [cg_nl]
+    call emit_cstr
+    lea rdi, [ins_call_mem_copy]
+    call emit_cstr
+
+    # Zero the unused tail.
+    lea rdi, [ins_lea_rdi_neg]
+    call emit_cstr
+    mov rdi, qword ptr [tmp_proto_slot]
+    sub rdi, 8
+    sub rdi, qword ptr [tmp_recv_off]
+    call emit_int
+    lea rdi, [ins_brk_nl]
+    call emit_cstr
+    lea rdi, [ins_mov_rsi_imm]
+    call emit_cstr
+    mov rdi, qword ptr [tmp_proto_off]
+    sub rdi, 8
+    sub rdi, qword ptr [tmp_recv_off]
+    call emit_int
+    lea rdi, [cg_nl]
+    call emit_cstr
+    lea rdi, [ins_call_mem_zero]
+    call emit_cstr
+    jmp .Lps_vd_finish
+
 .Lps_vd_no_init:
     # Struct/protocol locals must be initialized.
     mov rdi, rbx
     call type_is_struct
+    test rax, rax
+    jnz .Lps_vd_uninit_err
+    mov rdi, rbx
+    call type_is_protocol
     test rax, rax
     jnz .Lps_vd_uninit_err
     lea rdi, [ins_mov_rax_tag_nalla]
@@ -2349,6 +3280,12 @@ emit_region_cleanup:
     call parse_error
 .Lps_vd_type_err:
     lea rdi, [err_struct_assign]
+    call parse_error
+.Lps_vd_proto_impl_err:
+    lea rdi, [err_proto_impl]
+    call parse_error
+.Lps_vd_proto_nalla_err:
+    lea rdi, [err_proto_nalla]
     call parse_error
 .Lps_vd_uninit_err:
     lea rdi, [err_uninit_local]
@@ -2486,6 +3423,10 @@ emit_region_cleanup:
 
     # Whole-struct assignment is a value copy, not a scalar store.
     mov rdi, r12
+    call type_is_protocol
+    test rax, rax
+    jnz .Lps_assign_proto
+    mov rdi, r12
     call type_is_struct
     test rax, rax
     jnz .Lps_assign_struct
@@ -2536,6 +3477,118 @@ emit_region_cleanup:
     call emit_cstr
     jmp .Lps_assign_store
 
+.Lps_assign_proto:
+    cmp rcx, TOK_ASSIGN
+    jne .Lps_assign_type_err
+    lea rdi, [ins_mov_r15_rdx]
+    call emit_cstr
+    mov rax, qword ptr [expr_type]
+    cmp rax, r12
+    je .Lps_assign_proto_copy
+    mov rdi, rax
+    call type_is_struct
+    test rax, rax
+    jnz .Lps_assign_proto_impl_chk
+    cmp qword ptr [expr_type], 0
+    je .Lps_assign_proto_nalla_err
+    jmp .Lps_assign_type_err
+.Lps_assign_proto_impl_chk:
+    mov rdi, r12
+    call protocol_ptr_for_id
+    mov rdi, rax
+    mov rsi, qword ptr [expr_type]
+    call protocol_impl_index
+    cmp rax, -1
+    je .Lps_assign_proto_impl_err
+    jmp .Lps_assign_proto_box
+
+.Lps_assign_proto_copy:
+    mov rdi, r12
+    call type_size
+    mov qword ptr [tmp_proto_off], rax
+    lea rdi, [ins_lea_rdi_neg]
+    call emit_cstr
+    mov rdi, rbx
+    call emit_int
+    lea rdi, [ins_brk_nl]
+    call emit_cstr
+    lea rdi, [ins_mov_rsi_r15]
+    call emit_cstr
+    lea rdi, [ins_mov_rdx_imm]
+    call emit_cstr
+    mov rdi, qword ptr [tmp_proto_off]
+    call emit_int
+    lea rdi, [cg_nl]
+    call emit_cstr
+    lea rdi, [ins_call_proto_copy]
+    call emit_cstr
+    jmp .Lps_assign_finish
+
+.Lps_assign_proto_box:
+    mov rdi, r12
+    call type_size
+    mov qword ptr [tmp_proto_off], rax
+    mov rax, qword ptr [expr_type]
+    mov qword ptr [tmp_struct_type], rax
+
+    lea rdi, [ins_lea_rax_rip]
+    call emit_cstr
+    mov rdi, r12
+    call protocol_ptr_for_id
+    mov rdi, rax
+    mov rsi, qword ptr [tmp_struct_type]
+    call emit_proto_table_label
+    lea rdi, [ins_brk_nl]
+    call emit_cstr
+    lea rdi, [ins_store_rax_neg]
+    call emit_cstr
+    mov rdi, rbx
+    call emit_int
+    lea rdi, [ins_store_rax_tail]
+    call emit_cstr
+
+    mov rdi, qword ptr [tmp_struct_type]
+    call struct_ptr_for_id
+    mov rax, qword ptr [rax + 80]
+    mov qword ptr [tmp_recv_off], rax
+    lea rdi, [ins_lea_rdi_neg]
+    call emit_cstr
+    mov rdi, rbx
+    sub rdi, 8
+    call emit_int
+    lea rdi, [ins_brk_nl]
+    call emit_cstr
+    lea rdi, [ins_mov_rsi_r15]
+    call emit_cstr
+    lea rdi, [ins_mov_rdx_imm]
+    call emit_cstr
+    mov rdi, qword ptr [tmp_recv_off]
+    call emit_int
+    lea rdi, [cg_nl]
+    call emit_cstr
+    lea rdi, [ins_call_mem_copy]
+    call emit_cstr
+
+    lea rdi, [ins_lea_rdi_neg]
+    call emit_cstr
+    mov rdi, rbx
+    sub rdi, 8
+    sub rdi, qword ptr [tmp_recv_off]
+    call emit_int
+    lea rdi, [ins_brk_nl]
+    call emit_cstr
+    lea rdi, [ins_mov_rsi_imm]
+    call emit_cstr
+    mov rdi, qword ptr [tmp_proto_off]
+    sub rdi, 8
+    sub rdi, qword ptr [tmp_recv_off]
+    call emit_int
+    lea rdi, [cg_nl]
+    call emit_cstr
+    lea rdi, [ins_call_mem_zero]
+    call emit_cstr
+    jmp .Lps_assign_finish
+
 .Lps_assign_struct:
     # Only plain '=' is allowed for structs.
     cmp rcx, TOK_ASSIGN
@@ -2580,6 +3633,12 @@ emit_region_cleanup:
 
 .Lps_assign_type_err:
     lea rdi, [err_struct_assign]
+    call parse_error
+.Lps_assign_proto_impl_err:
+    lea rdi, [err_proto_impl]
+    call parse_error
+.Lps_assign_proto_nalla_err:
+    lea rdi, [err_proto_nalla]
     call parse_error
 
 .Lps_use_after_free:
@@ -3448,6 +4507,10 @@ parse_postfix:
     mov r14, rdx
     mov r15, qword ptr [expr_type]
     mov rdi, r15
+    call type_is_protocol
+    test rax, rax
+    jnz .Lppf_proto_method
+    mov rdi, r15
     mov rsi, r12
     mov rdx, r13
     call method_lookup
@@ -3465,7 +4528,11 @@ parse_postfix:
     call emit_cstr
 
     call advance_tok          # consume '('
+    push qword ptr [tmp_call_fn]
+    push qword ptr [tmp_recv_off]
     call parse_call_args      # rax = arg_count, arg_types_buf filled
+    pop qword ptr [tmp_recv_off]
+    pop qword ptr [tmp_call_fn]
     mov r12, rax
     mov rdi, qword ptr [tmp_call_fn]
     mov rdx, qword ptr [rdi + 72]
@@ -3473,6 +4540,9 @@ parse_postfix:
     jne .Lppf_arg_err
     mov rsi, r12
     call validate_call_args
+    mov rdi, qword ptr [tmp_call_fn]
+    mov rsi, r12
+    call emit_box_call_args
 
     mov rdi, qword ptr [tmp_call_fn]
     mov rax, qword ptr [rdi + 80]
@@ -3506,6 +4576,108 @@ parse_postfix:
     mov rdi, r12
     call emit_cleanup_args
 
+    mov rax, qword ptr [tmp_call_ret_off]
+    test rax, rax
+    jz .Lppf_loop
+    mov rdi, 0
+    mov rsi, rax
+    call emit_addr_stack
+    lea rdi, [ins_mov_rax_ref]
+    call emit_cstr
+    jmp .Lppf_loop
+
+.Lppf_proto_method:
+    mov rdi, r15
+    call protocol_ptr_for_id
+    mov qword ptr [tmp_proto_off], rax
+    mov rdi, rax
+    mov rsi, r12
+    mov rdx, r13
+    call protocol_method_lookup
+    test rax, rax
+    jz .Lppf_unknown_method
+    mov qword ptr [tmp_call_fn], rax
+    mov rdi, qword ptr [tmp_proto_off]
+    mov rsi, rax
+    call protocol_method_index
+    mov qword ptr [tmp_proto_slot], rax
+
+    call sym_alloc_hidden
+    mov qword ptr [tmp_recv_off], rax
+    lea rdi, [ins_store_rdx_neg]
+    call emit_cstr
+    mov rdi, qword ptr [tmp_recv_off]
+    call emit_int
+    lea rdi, [ins_store_rdx_tail]
+    call emit_cstr
+
+    call advance_tok          # consume '('
+    push qword ptr [tmp_proto_off]
+    push qword ptr [tmp_call_fn]
+    push qword ptr [tmp_proto_slot]
+    push qword ptr [tmp_recv_off]
+    call parse_call_args
+    pop qword ptr [tmp_recv_off]
+    pop qword ptr [tmp_proto_slot]
+    pop qword ptr [tmp_call_fn]
+    pop qword ptr [tmp_proto_off]
+    mov r12, rax
+    mov rdi, qword ptr [tmp_call_fn]
+    mov rdx, qword ptr [rdi + 72]
+    cmp r12, rdx
+    jne .Lppf_arg_err
+    mov rsi, r12
+    call validate_call_args
+
+    mov rdi, qword ptr [tmp_call_fn]
+    mov rax, qword ptr [rdi + 80]
+    mov qword ptr [expr_type], rax
+    mov qword ptr [tmp_call_ret_off], 0
+    cmp rax, TYPE_STRUCT_BASE
+    jl .Lppf_proto_call
+    mov rdi, rax
+    call type_size
+    mov rdi, rax
+    call sym_alloc_hidden_sized
+    mov qword ptr [tmp_call_ret_off], rax
+    mov rdi, 4
+    mov rsi, rax
+    call emit_addr_stack
+
+.Lppf_proto_call:
+    lea rdi, [ins_mov_rdi_neg]
+    call emit_cstr
+    mov rdi, qword ptr [tmp_recv_off]
+    call emit_int
+    lea rdi, [ins_brk_nl]
+    call emit_cstr
+    lea rdi, [ins_mov_rax_rdi_ptr]
+    call emit_cstr
+    call new_label
+    mov r15, rax
+    lea rdi, [ins_test_rax_jnz]
+    call emit_cstr
+    mov rdi, r15
+    call emit_label_ref
+    lea rdi, [cg_nl]
+    call emit_cstr
+    lea rdi, [ins_call_proto_nil]
+    call emit_cstr
+    mov rdi, r15
+    call emit_label_def
+    lea rdi, [ins_lea_r10_rdi_8]
+    call emit_cstr
+    lea rdi, [ins_call_rax_off_pfx]
+    call emit_cstr
+    mov rdi, qword ptr [tmp_proto_slot]
+    shl rdi, 3
+    add rdi, 24
+    call emit_int
+    lea rdi, [ins_brk_nl]
+    call emit_cstr
+
+    mov rdi, r12
+    call emit_cleanup_args
     mov rax, qword ptr [tmp_call_ret_off]
     test rax, rax
     jz .Lppf_loop
@@ -3589,6 +4761,150 @@ parse_call_args:
     lea rdi, [err_arg_count]
     call parse_error
 
+# emit_box_call_args(rdi: fn_ptr, rsi: argc)
+# Rewrites pushed (tag,payload) argument pairs in place so a struct argument
+# passed to a protocol-typed parameter is boxed into a protocol value.
+emit_box_call_args:
+    push rbx
+    push r12
+    push r13
+    push r14
+    push r15
+    sub rsp, 32
+    mov r12, rdi
+    mov r13, rsi
+
+    xor r14, r14
+.Lbca_scan:
+    cmp r14, r13
+    jge .Lbca_done
+    mov rdi, qword ptr [r12 + 88 + r14 * 8]
+    call type_is_protocol
+    test rax, rax
+    jnz .Lbca_rewrite
+    inc r14
+    jmp .Lbca_scan
+
+.Lbca_rewrite:
+    mov r14, r13
+.Lbca_loop:
+    test r14, r14
+    jz .Lbca_done
+    dec r14
+    lea rdi, [ins_pop_arg_pair]
+    call emit_cstr
+    mov rbx, qword ptr [r12 + 88 + r14 * 8]      # expected type
+    mov rdi, rbx
+    call type_is_protocol
+    test rax, rax
+    jz .Lbca_push
+    mov rcx, qword ptr [arg_types_buf + r14 * 8] # actual type
+    cmp rcx, rbx
+    je .Lbca_push
+    mov rdi, rcx
+    call type_is_struct
+    test rax, rax
+    jz .Lbca_err
+    mov rdi, rbx
+    call protocol_ptr_for_id
+    mov rdi, rax
+    mov rsi, qword ptr [arg_types_buf + r14 * 8]
+    call protocol_impl_index
+    cmp rax, -1
+    je .Lbca_err
+
+    mov qword ptr [rsp], rbx                     # expected protocol id
+    mov rdi, rbx
+    call type_size
+    mov qword ptr [rsp + 8], rax                 # capacity
+    mov rdi, rax
+    call sym_alloc_hidden_sized
+    mov qword ptr [rsp + 16], rax                # local offset
+    mov rax, qword ptr [arg_types_buf + r14 * 8]
+    mov qword ptr [rsp + 24], rax                # struct type id
+
+    lea rdi, [ins_mov_r15_rdx]
+    call emit_cstr
+    lea rdi, [ins_lea_rax_rip]
+    call emit_cstr
+    mov rdi, qword ptr [rsp]
+    call protocol_ptr_for_id
+    mov rdi, rax
+    mov rsi, qword ptr [rsp + 24]
+    call emit_proto_table_label
+    lea rdi, [ins_brk_nl]
+    call emit_cstr
+    lea rdi, [ins_store_rax_neg]
+    call emit_cstr
+    mov rdi, qword ptr [rsp + 16]
+    call emit_int
+    lea rdi, [ins_store_rax_tail]
+    call emit_cstr
+
+    mov rdi, qword ptr [rsp + 24]
+    call struct_ptr_for_id
+    mov rax, qword ptr [rax + 80]
+    mov qword ptr [rsp + 24], rax                # struct size
+    lea rdi, [ins_lea_rdi_neg]
+    call emit_cstr
+    mov rdi, qword ptr [rsp + 16]
+    sub rdi, 8
+    call emit_int
+    lea rdi, [ins_brk_nl]
+    call emit_cstr
+    lea rdi, [ins_mov_rsi_r15]
+    call emit_cstr
+    lea rdi, [ins_mov_rdx_imm]
+    call emit_cstr
+    mov rdi, qword ptr [rsp + 24]
+    call emit_int
+    lea rdi, [cg_nl]
+    call emit_cstr
+    lea rdi, [ins_call_mem_copy]
+    call emit_cstr
+
+    lea rdi, [ins_lea_rdi_neg]
+    call emit_cstr
+    mov rdi, qword ptr [rsp + 16]
+    sub rdi, 8
+    sub rdi, qword ptr [rsp + 24]
+    call emit_int
+    lea rdi, [ins_brk_nl]
+    call emit_cstr
+    lea rdi, [ins_mov_rsi_imm]
+    call emit_cstr
+    mov rdi, qword ptr [rsp + 8]
+    sub rdi, 8
+    sub rdi, qword ptr [rsp + 24]
+    call emit_int
+    lea rdi, [cg_nl]
+    call emit_cstr
+    lea rdi, [ins_call_mem_zero]
+    call emit_cstr
+
+    mov rdi, 0
+    mov rsi, qword ptr [rsp + 16]
+    call emit_addr_stack
+    lea rdi, [ins_mov_rax_ref]
+    call emit_cstr
+
+.Lbca_push:
+    lea rdi, [ins_push_arg_pair]
+    call emit_cstr
+    jmp .Lbca_loop
+
+.Lbca_done:
+    add rsp, 32
+    pop r15
+    pop r14
+    pop r13
+    pop r12
+    pop rbx
+    ret
+.Lbca_err:
+    lea rdi, [err_struct_assign]
+    call parse_error
+
 # validate_call_args(rdi: fn_ptr, rsi: arg_count) -> type-check arguments
 # against the declared parameter types. Untyped parameters (type 0) accept
 # anything; struct/protocol parameters require an exact type match.
@@ -3596,28 +4912,56 @@ validate_call_args:
     push rbx
     push r12
     push r13
+    push r14
+    push r15
     mov rbx, rdi
     mov r12, rsi
     xor r13, r13
 .Lvca_loop:
     cmp r13, r12
     jge .Lvca_done
-    mov rax, qword ptr [rbx + 88 + r13 * 8]
+    mov r14, qword ptr [rbx + 88 + r13 * 8]   # expected
+    mov r15, qword ptr [arg_types_buf + r13 * 8] # actual
+    test r14, r14
+    jz .Lvca_dynamic
+    mov rdi, r14
+    call type_is_protocol
     test rax, rax
-    jz .Lvca_next
-    mov rcx, qword ptr [arg_types_buf + r13 * 8]
-    cmp rax, TYPE_STRUCT_BASE
+    jnz .Lvca_proto
+    cmp r14, TYPE_STRUCT_BASE
     jl .Lvca_scalar
-    cmp rcx, rax
+    cmp r15, r14
     jne .Lvca_err
     jmp .Lvca_next
+.Lvca_dynamic:
+    # An untyped (dynamic) parameter may not receive a struct or protocol.
+    cmp r15, TYPE_STRUCT_BASE
+    jge .Lvca_err
+    jmp .Lvca_next
+.Lvca_proto:
+    cmp r15, r14
+    je .Lvca_next
+    mov rdi, r15
+    call type_is_struct
+    test rax, rax
+    jz .Lvca_err
+    mov rdi, r14
+    call protocol_ptr_for_id
+    mov rdi, rax
+    mov rsi, r15
+    call protocol_impl_index
+    cmp rax, -1
+    je .Lvca_err
+    jmp .Lvca_next
 .Lvca_scalar:
-    cmp rcx, TYPE_STRUCT_BASE
+    cmp r15, TYPE_STRUCT_BASE
     jge .Lvca_err
 .Lvca_next:
     inc r13
     jmp .Lvca_loop
 .Lvca_done:
+    pop r15
+    pop r14
     pop r13
     pop r12
     pop rbx
@@ -4153,6 +5497,9 @@ parse_primary:
     mov rdi, rax
     mov rsi, rbx
     call validate_call_args
+    mov rdi, qword ptr [tmp_call_fn]
+    mov rsi, rbx
+    call emit_box_call_args
     mov rax, qword ptr [tmp_call_fn]
     mov rcx, qword ptr [rax + 80]
     mov qword ptr [expr_type], rcx

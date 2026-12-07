@@ -13,6 +13,7 @@ SRCS = src/main.s \
        src/f64_literal.s \
        src/symtab.s \
        src/structs.s \
+       src/protocols.s \
        src/lexer.s \
        src/parser.s \
        src/runtime_emit.s

@@ -124,7 +124,7 @@ program         = &quot;hi bhai&quot; , { top_level } , &quot;bye bhai&quot; , e
 
 end_of_input    = (* end of source *) ;
 
-top_level       = struct_decl | function | statement ;
+top_level       = struct_decl | protocol_decl | function | statement ;
 
 (* Whitespace and comments may appear between any two tokens; the lexer
  * discards both. They are shown as separate rules for clarity. *)
@@ -212,13 +212,14 @@ kw_kaam_bhai     = &quot;kaam bhai&quot; ;
 kw_wapas_bhai    = &quot;wapas bhai&quot; ;
 kw_jagah_bhai    = &quot;jagah bhai&quot; ;
 kw_dhancha_bhai  = &quot;dhancha bhai&quot; ;
+kw_niyam_bhai    = &quot;niyam bhai&quot; ;
 
 (* ------------------------------------------------------------------ *)
 (* Types                                                               *)
 (* ------------------------------------------------------------------ *)
 
 type            = sized_type | float_type | bool_type | string_type
-                | struct_type ;
+                | struct_type | protocol_type ;
 sized_type      = &quot;i8&quot; | &quot;i16&quot; | &quot;i32&quot; | &quot;i64&quot;
                 | &quot;ank8&quot; | &quot;ank16&quot; | &quot;ank32&quot; | &quot;ank64&quot; | &quot;ank&quot; ;
 float_type      = &quot;f64&quot; ;
@@ -227,6 +228,10 @@ bool_type       = &quot;sach&quot; ;
 string_type     = &quot;shabd&quot; ;
 struct_type     = identifier ;
                   (* resolves to a struct declared earlier in the program *)
+protocol_type   = identifier ;
+                  (* resolves to a protocol declared earlier in the program;
+                     valid as a variable, parameter, or return type, but not
+                     as a struct field or inside a protocol method signature *)
 
 (* ------------------------------------------------------------------ *)
 (* Statements                                                          *)
@@ -278,10 +283,19 @@ callable_name   = identifier
 param_list      = parameter , { &quot;,&quot; , parameter } ;
 parameter       = identifier , [ &quot;:&quot; , type ] ;
 
-struct_decl     = &quot;dhancha bhai&quot; , identifier , &quot;{&quot; , field , { field } , &quot;}&quot; ;
+struct_decl     = &quot;dhancha bhai&quot; , identifier ,
+                  [ &quot;niyam bhai&quot; , identifier , { &quot;,&quot; , identifier } ] ,
+                  &quot;{&quot; , field , { field } , &quot;}&quot; ;
 field           = identifier , &quot;:&quot; , type , &quot;;&quot; ;
                   (* at least one field; fields may not repeat; a struct may
-                     not contain itself, directly or indirectly *)
+                     not contain itself, directly or indirectly; protocol
+                     types are not allowed as fields *)
+
+protocol_decl   = &quot;niyam bhai&quot; , identifier , &quot;{&quot; , method_sig , { method_sig } , &quot;}&quot; ;
+method_sig      = &quot;kaam bhai&quot; , identifier , &quot;(&quot; , [ param_list ] , &quot;)&quot; ,
+                  [ &quot;:&quot; , type ] , &quot;;&quot; ;
+                  (* 1..16 methods; parameter and return types may be scalar
+                     or an already-declared struct, but not a protocol type *)
 
 (* ------------------------------------------------------------------ *)
 (* Expressions, lowest to highest precedence                           *)

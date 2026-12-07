@@ -127,6 +127,13 @@
 .equ MAX_STRUCT_SIZE, 256
 .equ MAX_USER_METHODS, 256
 
+.equ MAX_PROTOCOLS, 32
+.equ MAX_PROTO_METHODS, 16
+.equ PROTO_ENTRY_SIZE, 144     # name(64) + name_len(8) + method_count(8) + frozen(8) + payload(8) + total(8) + impl_count(8) + impl_ids[8] + pad
+.equ PROTO_METHOD_SIZE, 240    # same layout as a user function entry
+.equ PROTO_MAX_PAYLOAD, 256
+.equ MAX_PROTO_IMPLS, 8
+
 # Buffer & Table Capacities
 .equ SRC_BUF_SIZE, 1048576        # 1 MB source buffer
 .equ MAX_TOKENS, 65536            # 64K tokens

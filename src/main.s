@@ -55,6 +55,10 @@ struct_buf:         .skip (MAX_STRUCTS * STRUCT_ENTRY_SIZE)
 struct_count:       .quad 0
 struct_fields:      .skip (MAX_STRUCTS * MAX_FIELDS * FIELD_ENTRY_SIZE)
 .align 16
+protocol_buf:       .skip (MAX_PROTOCOLS * PROTO_ENTRY_SIZE)
+protocol_count:     .quad 0
+protocol_methods:   .skip (MAX_PROTOCOLS * MAX_PROTO_METHODS * PROTO_METHOD_SIZE)
+.align 16
 helper_fns_buf:     .skip OUT_BUF_SIZE
 helper_fns_len:     .quad 0
 
@@ -92,6 +96,10 @@ last_call_arg_tok:  .quad 0
 tmp_call_fn:        .quad 0
 tmp_call_ret_off:   .quad 0
 tmp_recv_off:       .quad 0
+tmp_proto_off:      .quad 0
+tmp_proto_slot:     .quad 0
+tmp_struct_type:    .quad 0
+suppress_proto_use: .quad 0
 
 .align 16
 break_label_stack:    .skip (MAX_LOOP_DEPTH * 8)
@@ -132,6 +140,7 @@ err_ld_fail:        .asciz "Error: linker (/usr/bin/ld) failed\n"
 .include "src/f64_literal.s"
 .include "src/symtab.s"
 .include "src/structs.s"
+.include "src/protocols.s"
 .include "src/lexer.s"
 .include "src/parser.s"
 .include "src/runtime_emit.s"

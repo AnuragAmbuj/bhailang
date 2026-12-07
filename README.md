@@ -31,6 +31,10 @@ Hello, Bhailang!
   built with named-field literals, and given methods through `khud`. They are
   copied on assignment, argument passing, and return, and are never allocated
   on the heap themselves.
+- **Protocols:** explicit nominal contracts declared with `niyam bhai` and
+  implemented by structs with a `niyam bhai` clause. Protocol values are inline
+  `[table][payload]` boxes with O(1) dispatch, copied by value and never
+  heap-allocated.
 - **Real systems access:** file I/O, CLI arguments, raw syscalls, and TCP or
   UNIX-domain sockets.
 - **Compile-time memory checks:** use-after-free and scoped-arena escape

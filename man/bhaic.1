@@ -114,6 +114,9 @@ and
 name the boolean and string types.  A previously declared struct name may also
 be used as a type; see
 .BR STRUCTS .
+A previously declared protocol name may be used as a protocol-typed variable,
+parameter, or return type; see
+.BR PROTOCOLS .
 .PP
 Values are dynamically tagged.  The runtime distinguishes
 .BR nalla ,
@@ -316,6 +319,32 @@ A direct method call may mutate the receiver through
 .BR khud .
 Struct values may not be printed, used in a condition or arithmetic, or passed
 where a scalar is required.
+.SS Protocols
+A protocol is an explicit, nominal contract declared with
+.BI "niyam bhai " Name " { " "kaam bhai " method "(params): type;" " ... }" .
+A protocol has between 1 and 16 methods; the declaration order is the dispatch
+order.  Method signatures may use scalar types or already-declared structs, but
+not protocol types.
+.PP
+A struct implements one or more protocols by listing them after its name:
+.BI "dhancha bhai " Name " niyam bhai " P1 ", " P2 " { ... }"
+(or by repeating
+.BR "niyam bhai" ).
+The struct must define every claimed method with an exactly matching signature
+before the protocol is first used as a type.  A protocol must have at least one
+implementor at that point, and later implementors are rejected, because the
+first use freezes the maximum payload size.  Implementation is explicit: having
+a matching method without the clause does not implement the protocol.
+.PP
+A protocol value is stored inline as a dispatch-table pointer followed by a
+byte-for-byte copy of the concrete struct.  It is at most 264 bytes (8 plus a
+256-byte payload), never heap-allocated, and copied on assignment, parameter
+passing, and return.  A protocol-typed variable must be initialised;
+.B nalla
+may not be assigned to it.  Protocol values may not be printed, compared, used
+in arithmetic, indexed, cast, stored as a struct field, or converted back to
+their concrete struct.  A method call on a protocol value is one indirect call
+through the table.
 .SS Built-in functions
 The following built-ins are available.  Hinglish aliases are shown in
 parentheses.
@@ -511,6 +540,30 @@ bye bhai
 .PP
 prints
 .BR 7 .
+.PP
+A protocol with two implementors:
+.PP
+.RS 4
+.nf
+hi bhai
+    niyam bhai Shape { kaam bhai area(): f64; }
+    dhancha bhai Circle niyam bhai Shape { r: f64; }
+    dhancha bhai Rect niyam bhai Shape { w: f64; h: f64; }
+    kaam bhai Circle.area(): f64 { wapas bhai 3.14 * khud.r * khud.r; }
+    kaam bhai Rect.area(): f64 { wapas bhai khud.w * khud.h; }
+    kaam bhai show(s: Shape) { bol bhai s.area(); }
+    bhai ye hai c = Circle(r: 2.0);
+    bhai ye hai r = Rect(w: 3.0, h: 4.0);
+    show(c);
+    show(r);
+bye bhai
+.fi
+.RE
+.PP
+prints
+.BR "12.56" ,
+then
+.BR 12 .
 .SH EXIT STATUS
 .TP
 .B 0
@@ -560,7 +613,8 @@ The source buffer is limited to 1 MiB, the token stream to 65536 tokens,
 the generated assembly to 4 MiB, and the read-only data to 512 KiB.
 Programs are limited to 1024 local variables, 256 functions and methods, 16
 parameters per function, 64 structs, 32 fields per struct, 256 bytes per
-struct, 64 nested scopes, 64 nested
+struct, 32 protocols, 16 methods per protocol, 8 implementors per protocol,
+64 nested scopes, 64 nested
 .B jagah bhai
 regions, and 64 nested loops.
 .SH BUGS

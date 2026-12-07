@@ -210,11 +210,22 @@ The runtime is emitted into every program. It defines the tag constants:
 | 8 | arena |
 | 9 | `f64` |
 | 10 | `f32` (reserved) |
+| 11 | struct / protocol reference (internal) |
 
 An `f64` value stores its IEEE-754 bits directly in the payload, so floats are
 never heap-allocated. The runtime converts integers and booleans to `f64` on
 demand with `__rt_to_f64`, compares with `__rt_cmp_f64`, and formats with
 `__rt_f64_to_str`.
+
+Structs and protocol values use internal tag 11 and carry the address of the
+value in the payload. A struct is laid out inline with no header. A protocol
+value is `[dispatch-table pointer][payload]`, where the payload is a byte-for-byte
+copy of the concrete struct. Protocol method calls load the table pointer and
+perform one indirect call at `[table + 24 + slot * 8]`; table offset 0 holds the
+concrete struct id, 8 the payload size, and 16 a promotion hook. Runtime helpers
+`__bhai_mem_copy`, `__bhai_mem_zero`, `__bhai_proto_copy`,
+`__bhai_proto_size`, and `__bhai_proto_promote` support boxing, copying, and
+string promotion across arenas.
 
 Runtime helpers include:
 
@@ -289,6 +300,11 @@ The capacities are compile-time constants in `src/constants.s`:
 | `MAX_SYMBOLS` | 1,024 | locals in a scope/function |
 | `MAX_USER_FNS` | 256 | functions |
 | `MAX_PARAMS` | 16 | parameters per function |
+| `MAX_STRUCTS` | 64 | struct types |
+| `MAX_STRUCT_SIZE` | 256 | bytes per struct |
+| `MAX_PROTOCOLS` | 32 | protocol types |
+| `MAX_PROTO_METHODS` | 16 | methods per protocol |
+| `MAX_PROTO_IMPLS` | 8 | implementors per protocol |
 | `MAX_SCOPES` | 64 | nested lexical scopes |
 | `MAX_REGIONS` | 64 | nested `jagah bhai` regions |
 | `MAX_LOOP_DEPTH` | 64 | nested loops |

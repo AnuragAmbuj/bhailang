@@ -139,36 +139,37 @@ LANGUAGE OVERVIEW
 
        The  type  names  sach  and shabd name the boolean and string types.  A
        previously declared struct name  may  also  be  used  as  a  type;  see
-       STRUCTS.
+       STRUCTS.   A  previously declared protocol name may be used as a proto‐
+       col-typed variable, parameter, or return type; see PROTOCOLS.
 
-       Values  are dynamically tagged.  The runtime distinguishes nalla, inte‐
-       gers, booleans (sahi and galat), strings,  byte  buffers,  arenas,  and
+       Values are dynamically tagged.  The runtime distinguishes nalla,  inte‐
+       gers,  booleans  (sahi  and  galat), strings, byte buffers, arenas, and
        f64.
 
    Operators
-       Arithmetic  operators  are +, -, *, /, and %.  The + operator also con‐
-       catenates strings; if either operand is a  string,  both  operands  are
+       Arithmetic operators are +, -, *, /, and %.  The + operator  also  con‐
+       catenates  strings;  if  either  operand is a string, both operands are
        converted to text.
 
        If either operand of +, -, *, or / is an f64, the other operand is con‐
-       verted to f64 and the result is f64.  Float  division  by  zero  yields
+       verted  to  f64  and  the result is f64.  Float division by zero yields
        inf, -inf, or nan.  The remainder operator % is integer-only.
 
        Compound assignments are +=, -=, *=, /=, and %=.
 
-       Comparison  operators  are  ==,  !=, &lt;, &lt;=, &gt;, and &gt;=.  String equality
-       compares contents, not addresses.  Only == and !=  are  meaningful  for
-       strings.   f64  values  compare numerically with integers and booleans;
-       comparing a float with nalla, a string, buffer, or arena is  false  for
-       ==  and  true  for !=.  NaN is not equal to itself.  Ordered comparison
+       Comparison operators are ==, !=, &lt;, &lt;=, &gt;,  and  &gt;=.   String  equality
+       compares  contents,  not  addresses.  Only == and != are meaningful for
+       strings.  f64 values compare numerically with  integers  and  booleans;
+       comparing  a  float with nalla, a string, buffer, or arena is false for
+       == and true for !=.  NaN is not equal to  itself.   Ordered  comparison
        with a non-numeric value is a runtime type error.
 
        Logical operators are &amp;&amp; and ||, which short-circuit, and !.  In a con‐
-       dition,  nalla  is  false,  the integer zero is false, the float 0.0 or
+       dition, nalla is false, the integer zero is false,  the  float  0.0  or
        -0.0 is false, an empty string is false, and galat is false; everything
        else, including nan, is true.
 
-       Bitwise  operators  are &amp;, |, ^, ~, &lt;&lt; , and &gt;&gt;.  Shifts are arithmetic
+       Bitwise operators are &amp;, |, ^, ~, &lt;&lt; , and &gt;&gt;.  Shifts  are  arithmetic
        (sign-preserving) and use the low six bits of the shift count.  Bitwise
        operators reject f64 operands with a runtime type error.
 
@@ -176,62 +177,87 @@ LANGUAGE OVERVIEW
        ing is bounds checked at runtime.
 
    Floating point
-       The cast f64( expression) accepts an f64, an  integer,  or  a  boolean.
+       The  cast  f64(  expression)  accepts an f64, an integer, or a boolean.
        Casting an f64 to a sized integer truncates toward zero; NaN or an out-
        of-range value raises `Runtime error: invalid float conversion'.
 
-       A typed declaration bhai ye hai name: f64 = expression; casts the  ini‐
+       A  typed declaration bhai ye hai name: f64 = expression; casts the ini‐
        tialiser.  A declaration without an initialiser stores nalla; assigning
        nalla to an f64 variable is a runtime error.
 
-       Floats print in fixed-point form when the magnitude is  at  least  1e-6
+       Floats  print  in  fixed-point form when the magnitude is at least 1e-6
        and less than 1e15, with up to six fractional digits and trailing zeros
-       removed.  Otherwise they print in scientific notation.  nan,  inf,  and
-       -inf  print  by  name, and negative zero prints as 0.  Where a built-in
-       expects an integer or byte, an f64 argument is a  runtime  type  error;
+       removed.   Otherwise  they print in scientific notation.  nan, inf, and
+       -inf print by name, and negative zero prints as 0.   Where  a  built-in
+       expects  an  integer  or byte, an f64 argument is a runtime type error;
        cast it explicitly with i64(x).
 
    Control flow
-       agar  bhai (condition) { ... } runs a block when the condition is true.
-       It may be followed by nahi to bhai (condition) {  ...  }  and  a  final
+       agar bhai (condition) { ... } runs a block when the condition is  true.
+       It  may  be  followed  by  nahi to bhai (condition) { ... } and a final
        warna bhai { ... } block.
 
        jab tak bhai (condition) { ... } is a while loop.  bas kar bhai; breaks
-       out of the innermost loop and agla dekh bhai; continues with  the  next
+       out  of  the innermost loop and agla dekh bhai; continues with the next
        iteration.
 
        A bare { ... } block introduces a new lexical scope.  The special block
-       jagah bhai { ... } opens a scoped arena: values  allocated  inside  are
+       jagah  bhai  {  ... } opens a scoped arena: values allocated inside are
        freed automatically when the block exits, and a value returned from the
        block is copied into the caller's arena first.
 
    Functions
-       Functions are declared with kaam bhai name(params) { ... }  and  return
-       with  wapas  bhai expression; or wapas bhai;.  Parameters are passed by
+       Functions  are  declared with kaam bhai name(params) { ... } and return
+       with wapas bhai expression; or wapas bhai;.  Parameters are  passed  by
        value, there are at most 16 of them, and functions may recurse.  Nested
-       function  declarations are not allowed.  Functions do not capture vari‐
+       function declarations are not allowed.  Functions do not capture  vari‐
        ables from the caller.
 
    Structs
-       A struct is a fixed-size value type declared with dhancha bhai  Name  {
-       field:  type;... }.  Fields may be sized integers, f64, sach, shabd, or
-       another already-declared struct.  A  struct  must  have  at  least  one
-       field,  at  most  32 fields, and at most 256 bytes.  It may not contain
+       A  struct  is a fixed-size value type declared with dhancha bhai Name {
+       field: type;... }.  Fields may be sized integers, f64, sach, shabd,  or
+       another  already-declared  struct.   A  struct  must  have at least one
+       field, at most 32 fields, and at most 256 bytes.  It  may  not  contain
        itself.
 
-       Values are built with a named-field literal such as Point(x: 1,  y:  2)
-       and  read  or  written with a dot: p.x.  A struct variable must be ini‐
-       tialised.  Assignment, parameter passing, and  return  copy  the  whole
+       Values  are  built with a named-field literal such as Point(x: 1, y: 2)
+       and read or written with a dot: p.x.  A struct variable  must  be  ini‐
+       tialised.   Assignment,  parameter  passing,  and return copy the whole
        value; the struct itself is stored inline and is never allocated on the
        heap.
 
-       Methods are declared with a dotted name and receive the value as  khud:
+       Methods  are declared with a dotted name and receive the value as khud:
        kaam bhai Type.method(params) { ... }.  A direct method call may mutate
        the receiver through khud.  Struct values may not be printed, used in a
        condition or arithmetic, or passed where a scalar is required.
 
+   Protocols
+       A protocol is an explicit, nominal contract declared  with  niyam  bhai
+       Name { kaam bhai method(params): type; ... }.  A protocol has between 1
+       and 16 methods; the declaration order is the  dispatch  order.   Method
+       signatures  may  use  scalar types or already-declared structs, but not
+       protocol types.
+
+       A struct implements one or more protocols by  listing  them  after  its
+       name:  dhancha  bhai  Name  niyam  bhai P1, P2 { ... } (or by repeating
+       niyam bhai).  The struct must define every claimed method with  an  ex‐
+       actly  matching  signature before the protocol is first used as a type.
+       A protocol must have at least one implementor at that point, and  later
+       implementors  are  rejected,  because the first use freezes the maximum
+       payload size.  Implementation is explicit:  having  a  matching  method
+       without the clause does not implement the protocol.
+
+       A  protocol value is stored inline as a dispatch-table pointer followed
+       by a byte-for-byte copy of the concrete struct.   It  is  at  most  264
+       bytes  (8 plus a 256-byte payload), never heap-allocated, and copied on
+       assignment, parameter passing, and return.  A  protocol-typed  variable
+       must  be initialised; nalla may not be assigned to it.  Protocol values
+       may not be printed, compared, used in arithmetic, indexed, cast, stored
+       as  a  struct  field,  or  converted  back to their concrete struct.  A
+       method call on a protocol value is one indirect call through the table.
+
    Built-in functions
-       The  following  built-ins are available.  Hinglish aliases are shown in
+       The following built-ins are available.  Hinglish aliases are  shown  in
        parentheses.
 
        len(value)
@@ -245,7 +271,7 @@ LANGUAGE OVERVIEW
               range.
 
        buf_new(capacity)
-              (dabba_banao) Create a byte buffer.  The capacity is rounded  up
+              (dabba_banao)  Create a byte buffer.  The capacity is rounded up
               to at least 16 bytes.
 
        buf_push(buffer, byte)
@@ -255,16 +281,16 @@ LANGUAGE OVERVIEW
               (dabba_se_shabd) Copy a buffer into a new string.
 
        file_open(path, flags, mode)
-              (panna_kholo)  Open  a file and return a file descriptor.  Flags
-              and mode are the raw Linux values, for  example  O_RDONLY=0  and
+              (panna_kholo) Open a file and return a file  descriptor.   Flags
+              and  mode  are  the raw Linux values, for example O_RDONLY=0 and
               O_CREAT|O_TRUNC=576.
 
        file_read(fd, buffer, count)
-              (panna_padho)  Read at most count bytes into a buffer and return
+              (panna_padho) Read at most count bytes into a buffer and  return
               the byte count.
 
        file_write(fd, data, count)
-              (panna_likho) Write count bytes from a string or buffer and  re‐
+              (panna_likho)  Write count bytes from a string or buffer and re‐
               turn the byte count.
 
        file_close(fd)
@@ -274,7 +300,7 @@ LANGUAGE OVERVIEW
               (pura_padho) Read an entire file into a string.
 
        file_write_all(path, data)
-              (pura_likho)  Create  or truncate a file, write a string or buf‐
+              (pura_likho) Create or truncate a file, write a string  or  buf‐
               fer, and return the byte count.
 
        net_socket(domain, type, protocol)
@@ -299,19 +325,19 @@ LANGUAGE OVERVIEW
               (jaal_lo) Receive bytes into a buffer.
 
        arena_new(bytes)
-              (jagah_banao) Create an arena.  The size is  rounded  up  to  at
+              (jagah_banao)  Create  an  arena.   The size is rounded up to at
               least 4096 bytes.
 
        arena_use(arena)
-              (jagah_chun)  Make an arena current and return the previous cur‐
+              (jagah_chun) Make an arena current and return the previous  cur‐
               rent arena.
 
        arena_alloc(arena, bytes)
-              (jagah_me_banao) Allocate a zeroed buffer  of  bytes  inside  an
+              (jagah_me_banao)  Allocate  a  zeroed  buffer of bytes inside an
               arena, temporarily switching the current arena.
 
        arena_used(arena)
-              (jagah_kitni)  Number  of bytes allocated in an arena, including
+              (jagah_kitni) Number of bytes allocated in an  arena,  including
               chained chunks.
 
        arena_reset(arena)
@@ -321,7 +347,7 @@ LANGUAGE OVERVIEW
               (jagah_chhodo) Unmap an arena and all of its chained chunks.
 
        syscall(number, ...)
-              (hukum) Invoke a raw Linux x86-64 syscall with up to  six  argu‐
+              (hukum)  Invoke  a raw Linux x86-64 syscall with up to six argu‐
               ments.
 
        exit_bhai(status)
@@ -373,15 +399,32 @@ EXAMPLES
 
        prints 7.
 
+       A protocol with two implementors:
+
+           hi bhai
+               niyam bhai Shape { kaam bhai area(): f64; }
+               dhancha bhai Circle niyam bhai Shape { r: f64; }
+               dhancha bhai Rect niyam bhai Shape { w: f64; h: f64; }
+               kaam bhai Circle.area(): f64 { wapas bhai 3.14 * khud.r * khud.r; }
+               kaam bhai Rect.area(): f64 { wapas bhai khud.w * khud.h; }
+               kaam bhai show(s: Shape) { bol bhai s.area(); }
+               bhai ye hai c = Circle(r: 2.0);
+               bhai ye hai r = Rect(w: 3.0, h: 4.0);
+               show(c);
+               show(r);
+           bye bhai
+
+       prints 12.56, then 12.
+
 EXIT STATUS
        0      Compilation succeeded, or the program exited successfully.
 
-       1      Usage  error, unreadable input, unwritable output, syntax error,
+       1      Usage error, unreadable input, unwritable output, syntax  error,
               compile-time memory-safety error, or failure of the assembler or
               linker.
 
-       A  compiled  program's  exit status is controlled by exit_bhai; falling
-       off the end of main exits with status 0.   An  uncaught  runtime  error
+       A compiled program's exit status is controlled  by  exit_bhai;  falling
+       off  the  end  of  main exits with status 0.  An uncaught runtime error
        prints a message on standard error and exits with status 1.
 
 FILES
@@ -402,18 +445,19 @@ FILES
        out.s  Default assembly output name when -S is used.
 
 NOTES
-       The  compiler  targets  Linux x86-64 only.  It expects the GNU binutils
+       The compiler targets Linux x86-64 only.  It expects  the  GNU  binutils
        assembler and linker at the paths listed above.
 
-       Because the temporary file names are fixed, do not run  multiple  bhaic
-       compilations  in  the  same  working directory at the same time.  Use a
+       Because  the  temporary file names are fixed, do not run multiple bhaic
+       compilations in the same working directory at the  same  time.   Use  a
        separate output directory or serialize the builds.
 
-       The source buffer is limited to 1 MiB, the token stream  to  65536  to‐
-       kens,  the  generated  assembly to 4 MiB, and the read-only data to 512
-       KiB.  Programs are limited to 1024 local variables, 256  functions  and
-       methods,  16 parameters per function, 64 structs, 32 fields per struct,
-       256 bytes per struct, 64 nested scopes, 64 nested jagah  bhai  regions,
+       The  source  buffer  is limited to 1 MiB, the token stream to 65536 to‐
+       kens, the generated assembly to 4 MiB, and the read-only  data  to  512
+       KiB.   Programs  are limited to 1024 local variables, 256 functions and
+       methods, 16 parameters per function, 64 structs, 32 fields per  struct,
+       256  bytes  per struct, 32 protocols, 16 methods per protocol, 8 imple‐
+       mentors per protocol, 64 nested scopes, 64 nested jagah  bhai  regions,
        and 64 nested loops.
 
 BUGS

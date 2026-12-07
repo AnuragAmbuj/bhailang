@@ -115,7 +115,7 @@ hi bye bhai ye hai bol agar nahi to warna
 jab tak bas kar agla dekh
 sahi galat nalla
 kaam wapas jagah
-dhancha khud
+dhancha niyam khud
 i8 i16 i32 i64 ank ank8 ank16 ank32 ank64
 f64 sach shabd
 ```
@@ -127,8 +127,8 @@ valid as field types in a struct.
 The multi-word forms are recognised as sequences of word tokens, so
 `hi bhai`, `bhai ye hai`, `agar bhai`, `nahi to bhai`, `warna bhai`,
 `jab tak bhai`, `bas kar bhai`, `agla dekh bhai`, `kaam bhai`,
-`wapas bhai`, `jagah bhai`, and `dhancha bhai` must be written with whitespace
-between the words. Line breaks between the words are allowed.
+`wapas bhai`, `jagah bhai`, `dhancha bhai`, and `niyam bhai` must be written
+with whitespace between the words. Line breaks between the words are allowed.
 
 ## Program structure
 
@@ -164,15 +164,16 @@ Bhailang is dynamically tagged. The runtime value tags are:
 | `f64` | 9 | `1.5`, `f64(42)`, `: f64` | IEEE-754 binary64 |
 | `f32` | 10 | — | reserved; rejected by this release |
 | struct | 11 | `Point(...)`, `: Point` | inline value; no heap allocation |
+| protocol | 11 | `: Shape` | inline boxed value; table pointer + payload |
 
 `i64`/`ank64`/`ank` use the ordinary integer tag (1). Arithmetic always
 produces an ordinary 64-bit integer; sized types are enforced when a value is
 stored into a typed variable or produced by an explicit cast.
 
 `sach` is the type spelling for a boolean value (tag 2) and `shabd` is the type
-spelling for a string value (tag 3). The struct tag is internal: struct values
-are only valid in the positions listed under [Structs](#structs), and using one
-as a scalar is a compile-time error.
+spelling for a string value (tag 3). The struct and protocol tags are internal:
+those values are only valid in the positions listed under [Structs](#structs)
+and [Protocols](#protocols), and using one as a scalar is a compile-time error.
 
 An `f64` value carries its IEEE-754 bits in the payload and is not allocated
 per value. A typed `f64` declaration without an initialiser stores `nalla`.
@@ -610,6 +611,151 @@ Using a struct where a scalar is required — printing it, a condition, an
 arithmetic or comparison operand, a cast, an index, or a scalar parameter — is a
 compile error (`struct value not allowed here` or `struct types do not match`).
 
+## Protocols
+
+A protocol is an explicit, nominal contract: a named set of method signatures
+that a struct may promise to implement. Protocol-typed variables, parameters,
+and return values hold any struct that implements the protocol, and method
+calls dispatch through a per-`(protocol, struct)` table in O(1).
+
+### Declaration
+
+```bhai
+niyam bhai Shape {
+    kaam bhai area(): f64;
+    kaam bhai name(): shabd;
+}
+```
+
+- A protocol must declare between **1 and 16** methods.
+- Method order in the declaration defines the dispatch slot order; it is part of
+  the contract.
+- Method parameter and return types may be scalars or already-declared structs.
+  They may **not** mention a protocol type in v1.
+- A protocol must be declared before any struct that implements it, and the
+  protocol name shares the type namespace with structs, functions, and values.
+
+### Implementation
+
+A struct claims one or more protocols with a `niyam bhai` clause after its name.
+It may use a comma-separated list or repeat the keyword:
+
+```bhai
+dhancha bhai Circle niyam bhai Shape {
+    r: f64;
+}
+
+dhancha bhai Rect niyam bhai Shape, Printable {
+    w: f64;
+    h: f64;
+}
+```
+
+The methods themselves are ordinary struct methods:
+
+```bhai
+kaam bhai Circle.area(): f64 {
+    wapas bhai 3.14 * khud.r * khud.r;
+}
+
+kaam bhai Circle.name(): shabd {
+    wapas bhai "circle";
+}
+```
+
+Implementation is explicit. A struct that happens to have matching methods but
+does not list the protocol does **not** implement it. A claimed protocol must
+have every method with an exactly matching signature: name, parameter count,
+parameter types, and return type (parameter names may differ). A missing method,
+a signature mismatch, or a duplicate method is a compile error.
+
+### Ordering rule
+
+All implementors of a protocol, and all methods those structs need for the
+protocol, must be declared **before the protocol is first used as a type** — for
+example, before the first `bhai ye hai s: Shape = ...`, protocol-typed
+parameter, or protocol-typed return.
+
+The first use freezes the protocol's maximum payload size and emits its
+dispatch tables, so the compiler never needs a second pass. At that point the
+protocol must have at least one implementor. A struct declared later is rejected
+even if it would fit, which keeps sizing deterministic.
+
+```bhai
+niyam bhai Shape { kaam bhai area(): f64; }
+
+dhancha bhai Circle niyam bhai Shape { r: f64; }
+kaam bhai Circle.area(): f64 { wapas bhai 3.14 * khud.r * khud.r; }
+
+// First use: from here Shape's payload is frozen.
+kaam bhai show(s: Shape) { bol bhai s.area(); }
+
+dhancha bhai Rect niyam bhai Shape { w: f64; h: f64; }   // error: too late
+```
+
+### Values, boxing, and copies
+
+A protocol-typed value is stored inline as:
+
+```text
+offset 0    dispatch-table pointer (never null in a well-formed program)
+offset 8    payload: a byte-for-byte copy of the concrete struct
+```
+
+The total size is `8 + max_implementor_size`, rounded to 8, and never exceeds
+`8 + 256 = 264` bytes. Assigning a struct to a protocol variable **boxes** a
+copy of the struct. Assigning or returning an existing protocol value copies the
+table pointer and the payload and zeroes the unused tail. No protocol value
+stores a pointer to the source struct, so there is no aliasing.
+
+```bhai
+bhai ye hai c = Circle(r: 2.0);
+bhai ye hai s: Shape = c;   // s holds an independent copy of c
+c.r = 10.0;                 // s is unchanged
+bol bhai describe(s);       // uses the copy
+```
+
+Protocol values may be:
+
+- initialised from a struct that implements the protocol, or from another value
+  of the same protocol type;
+- passed to a protocol-typed parameter;
+- returned from a protocol-returning function (a struct return is boxed; a
+  protocol return is copied);
+- used as the receiver of a protocol method call.
+
+### Restrictions
+
+In v1 a protocol value may **not** be:
+
+- a struct field (`protocol fields are not supported`);
+- initialised or assigned `nalla` (`protocol value cannot be nalla`) — every
+  protocol value must be initialised;
+- printed, compared, used in arithmetic or conditions, indexed, or cast
+  (`struct value not allowed here`);
+- converted back to its concrete struct (there is no downcast; keep the original
+  struct if you need its fields);
+- assigned to a different protocol type, even if the concrete struct implements
+  both.
+
+### Memory advice
+
+Protocol values are compact and heap-free, but they are still copies. To keep
+memory and copying predictable:
+
+- Keep implementor structs small; the protocol's size is the largest
+  implementor's size plus 8 bytes, and every assignment copies that much.
+- Prefer passing protocol values by value only when the payload is small. For
+  large read-only data, store a handle (an index or a small descriptor struct)
+  in the struct instead of embedding the data.
+- A protocol value lives on the stack or inside another value, so it is
+  reclaimed automatically when the scope ends. Strings inside the payload still
+  live in arenas; returning a protocol from a `jagah bhai` region promotes its
+  string fields to the caller's arena before the region is freed.
+- Do not build long-lived protocol values inside a short-lived region unless
+  they are returned (which promotes them) — a copy that outlives the region
+  would otherwise reference freed arena memory.
+
 ## Grammar
 
 The complete, canonical EBNF grammar lives on the [Grammar](grammar.html) page
@@ -631,6 +777,7 @@ these cases:
 | `Runtime error: invalid operand types` | an operation received a value of the wrong kind, including a float where an integer or byte is required |
 | `Runtime error: invalid float conversion` | casting `nan` or an out-of-range `f64` to an integer |
 | `Runtime error: index out of bounds` | negative index or index `>= len` |
+| `Runtime error: nil protocol value` | a protocol value with a null dispatch-table pointer (only reachable through a compiler bug or hand-written assembly) |
 
 ## Implementation limits
 
@@ -646,6 +793,10 @@ these cases:
 | Structs per program | 64 |
 | Fields per struct | 32 |
 | Struct size | 256 bytes |
+| Protocols per program | 32 |
+| Methods per protocol | 16 |
+| Implementors per protocol | 8 |
+| Protocol payload | 256 bytes (value at most 264 bytes) |
 | Nested lexical scopes | 64 |
 | Nested `jagah bhai` regions | 64 |
 | Nested loops | 64 |

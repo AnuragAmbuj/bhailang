@@ -346,11 +346,24 @@ is deeper than the left-hand one and rejects the escape.</li>
 <td align="right">10</td>
 <td><code>f32</code> (reserved)</td>
 </tr>
+<tr>
+<td align="right">11</td>
+<td>struct / protocol reference (internal)</td>
+</tr>
 </tbody></table></div>
 <p>An <code>f64</code> value stores its IEEE-754 bits directly in the payload, so floats are
 never heap-allocated. The runtime converts integers and booleans to <code>f64</code> on
 demand with <code>__rt_to_f64</code>, compares with <code>__rt_cmp_f64</code>, and formats with
 <code>__rt_f64_to_str</code>.</p>
+<p>Structs and protocol values use internal tag 11 and carry the address of the
+value in the payload. A struct is laid out inline with no header. A protocol
+value is <code>[dispatch-table pointer][payload]</code>, where the payload is a byte-for-byte
+copy of the concrete struct. Protocol method calls load the table pointer and
+perform one indirect call at <code>[table + 24 + slot * 8]</code>; table offset 0 holds the
+concrete struct id, 8 the payload size, and 16 a promotion hook. Runtime helpers
+<code>__bhai_mem_copy</code>, <code>__bhai_mem_zero</code>, <code>__bhai_proto_copy</code>,
+<code>__bhai_proto_size</code>, and <code>__bhai_proto_promote</code> support boxing, copying, and
+string promotion across arenas.</p>
 <p>Runtime helpers include:</p>
 <ul>
 <li>value printing and conversion (<code>__bhai_print_val</code>, <code>__bhai_val_to_str</code>,
@@ -441,6 +454,31 @@ error recovery; it stops at the first error.</p>
 <td><code>MAX_PARAMS</code></td>
 <td align="right">16</td>
 <td>parameters per function</td>
+</tr>
+<tr>
+<td><code>MAX_STRUCTS</code></td>
+<td align="right">64</td>
+<td>struct types</td>
+</tr>
+<tr>
+<td><code>MAX_STRUCT_SIZE</code></td>
+<td align="right">256</td>
+<td>bytes per struct</td>
+</tr>
+<tr>
+<td><code>MAX_PROTOCOLS</code></td>
+<td align="right">32</td>
+<td>protocol types</td>
+</tr>
+<tr>
+<td><code>MAX_PROTO_METHODS</code></td>
+<td align="right">16</td>
+<td>methods per protocol</td>
+</tr>
+<tr>
+<td><code>MAX_PROTO_IMPLS</code></td>
+<td align="right">8</td>
+<td>implementors per protocol</td>
 </tr>
 <tr>
 <td><code>MAX_SCOPES</code></td>

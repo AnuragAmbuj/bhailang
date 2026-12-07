@@ -1,0 +1,84 @@
+hi bhai
+    // Protocols are explicit contracts. A protocol value is an inline
+    // [dispatch-table][payload] box, so boxing, passing and assigning never
+    // allocate the value on the heap and never alias the source struct.
+    niyam bhai Shape {
+        kaam bhai area(): f64;
+        kaam bhai scaled(f: f64): f64;
+        kaam bhai name(): shabd;
+    }
+
+    dhancha bhai Circle niyam bhai Shape {
+        r: f64;
+    }
+
+    dhancha bhai Rect niyam bhai Shape {
+        w: f64;
+        h: f64;
+    }
+
+    kaam bhai Circle.area(): f64 {
+        wapas bhai 3.14 * khud.r * khud.r;
+    }
+
+    kaam bhai Circle.scaled(f: f64): f64 {
+        wapas bhai 3.14 * khud.r * khud.r * f;
+    }
+
+    kaam bhai Circle.name(): shabd {
+        wapas bhai "circle";
+    }
+
+    kaam bhai Rect.area(): f64 {
+        wapas bhai khud.w * khud.h;
+    }
+
+    kaam bhai Rect.scaled(f: f64): f64 {
+        wapas bhai khud.w * khud.h * f;
+    }
+
+    kaam bhai Rect.name(): shabd {
+        wapas bhai "rect";
+    }
+
+    // A protocol-typed parameter accepts any implementor. A struct argument is
+    // boxed into a temporary protocol slot; a protocol argument is copied.
+    kaam bhai describe(s: Shape) {
+        bol bhai s.name(), s.area();
+    }
+
+    // Returning a struct where a protocol is expected boxes it into the
+    // caller-provided return slot.
+    kaam bhai make_circle(r: f64): Shape {
+        wapas bhai Circle(r: r);
+    }
+
+    bhai ye hai c = Circle(r: 2.0);
+    bhai ye hai s: Shape = c;
+    c.r = 10.0;                 // s keeps its own copy of the payload
+    bol bhai "boxed copy:";
+    describe(s);
+    bol bhai "source struct:";
+    describe(c);
+
+    bhai ye hai r = Rect(w: 3.0, h: 4.0);
+    bhai ye hai t: Shape = r;
+    bol bhai "rect:";
+    describe(t);
+
+    s = r;                      // protocol assignment copies the payload
+    bol bhai "after protocol assignment:";
+    describe(s);
+
+    bhai ye hai made = make_circle(1.0);
+    bol bhai "returned from function:";
+    describe(made);
+
+    bhai ye hai copy = s;       // copying a protocol value is independent
+    bol bhai "independent copy:";
+    describe(copy);
+
+    // Protocol methods may take typed parameters and return scalars.
+    bol bhai "scaled rect:";
+    bol bhai s.scaled(2.0);
+bye bhai

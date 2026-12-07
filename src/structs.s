@@ -255,13 +255,21 @@ type_size:
     cmp rdi, TYPE_STRUCT_BASE
     jl .Lts0
     cmp rdi, TYPE_PROTO_BASE
-    jge .Lts0
+    jge .Lts_proto
     push rdi
     call struct_ptr_for_id
     pop rdi
     test rax, rax
     jz .Lts0
     mov rax, qword ptr [rax + 80]
+    ret
+.Lts_proto:
+    push rdi
+    call protocol_ptr_for_id
+    pop rdi
+    test rax, rax
+    jz .Lts0
+    mov rax, qword ptr [rax + 96]
     ret
 .Lts1:
     mov rax, 1
