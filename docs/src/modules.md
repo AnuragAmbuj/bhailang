@@ -243,3 +243,37 @@ Functions:
 - `prakriya.pipe_padho(fd: i64, max_bytes: i64): prakriya.ReadNatija`
 - `prakriya.exec_argv(path: shabd, argv_ptr: i64)` (exits with status `127` if `execve` fails)
 - `prakriya.exec_cmd(path: shabd, arg1: shabd, arg2: shabd)` (builds `argv` via `str_ptr` and calls `exec_argv`)
+
+## `dns` module
+
+Pure-Bhailang IPv4 DNS resolution (`/etc/hosts`, `/etc/resolv.conf`, RFC 1035 UDP A-record queries with `0xC0` pointer compression and a 16-hop loop guard).
+
+Struct:
+
+- `dns.DnsNatija`: `{ ok: sach; ip: shabd; err: i32; }`
+
+Functions:
+
+- `dns.is_ipv4(s: shabd): sach` — validates dotted-quad IPv4 addresses (rejects leading zeros, out-of-range octets, and malformed inputs)
+- `dns.resolve_hosts(host: shabd): dns.DnsNatija` — case-insensitive lookup in `/etc/hosts`
+- `dns.resolv_nameserver(): shabd` — reads the first valid IPv4 `nameserver` from `/etc/resolv.conf` (falls back to `"127.0.0.1"`)
+- `dns.resolve_with_server(host: shabd, dns_ip: shabd, port: i64): dns.DnsNatija` — sends an RFC 1035 UDP `A` query to `dns_ip:port` with a 3s receive timeout
+- `dns.resolve(host: shabd): dns.DnsNatija` — checks `is_ipv4`, then `resolve_hosts`, then `resolve_with_server(host, resolv_nameserver(), 53)`
+
+## `tls` module
+
+TLS client stream over `/usr/bin/openssl s_client -quiet -no_ign_eof -connect` via `pipe2` + `fork` + `dup2` + `execve`.
+
+Structs:
+
+- `tls.TlsConn`: `{ pid: i64; in_fd: i64; out_fd: i64; }`
+- `tls.TlsConnNatija`: `{ ok: sach; conn: TlsConn; err: i32; }`
+- `tls.TlsSendNatija`: `{ ok: sach; bheje: i64; err: i32; }`
+- `tls.TlsRecvNatija`: `{ ok: sach; data: shabd; n: i64; eof: sach; err: i32; }`
+
+Functions & methods:
+
+- `tls.connect(host: shabd, port: i64): tls.TlsConnNatija`
+- `TlsConn.bhejo(data: shabd): tls.TlsSendNatija`
+- `TlsConn.lo(max_bytes: i64): tls.TlsRecvNatija`
+- `TlsConn.band(): i32` (closes pipes and reaps the child `openssl` process)

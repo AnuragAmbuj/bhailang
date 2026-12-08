@@ -312,5 +312,23 @@ printf '%s\n' $'hi bhai\n    mangao bhai "prakriya";\n    bhai ye hai p = prakri
 run_test "prakriya_process_pipe_exec" "/tmp/bhai_prakriya_exec.bhai" $'sahi 11 sahi sahi 0\nsahi sahi 0'
 rm -f /tmp/bhai_prakriya_exec.bhai
 
+# PR11: dns & tls modules
+run_test "22_dns_tls" "examples/22_dns_tls.bhai" $'is_ipv4 127.0.0.1: sahi\nis_ipv4 256.1.1.1: galat\nis_ipv4 example.com: galat\nresolve ip: sahi 127.0.0.1\nresolve localhost: sahi 127.0.0.1\nnameserver valid: sahi\nmock dns: sahi 93.184.216.34 0\ntls bad host: galat 22'
+
+printf '%s\n' $'hi bhai\n    mangao bhai "dns";\n    mangao bhai "tls";\n    bol bhai dns.is_ipv4(""), dns.is_ipv4("01.1.1.1"), dns.is_ipv4("1.2.3"), dns.is_ipv4("0.0.0.0"), dns.is_ipv4("255.255.255.255"), dns.is_ipv4("1.2.3.4.");\n    bhai ye hai h1 = dns.resolve_hosts("");\n    bhai ye hai h2 = dns.resolve_hosts("nonexistent.invalid.bhai.test");\n    bol bhai h1.ok, h1.err, h2.ok, h2.err;\n    bhai ye hai s1 = dns.resolve_with_server("", "127.0.0.1", 53);\n    bhai ye hai s2 = dns.resolve_with_server("example.com", "not_an_ip", 53);\n    bhai ye hai s3 = dns.resolve_with_server("example.com", "127.0.0.1", 70000);\n    bol bhai s1.ok, s1.err, s2.ok, s2.err, s3.ok, s3.err;\n    bhai ye hai t1 = tls.connect("example.com", 0);\n    bol bhai t1.ok, t1.err;\nbye bhai' > /tmp/bhai_dns_tls_edges.bhai
+run_test "dns_tls_edge_cases" "/tmp/bhai_dns_tls_edges.bhai" $'galat galat galat sahi sahi galat\ngalat 22 galat 2\ngalat 22 galat 22 galat 22\ngalat 22'
+rm -f /tmp/bhai_dns_tls_edges.bhai
+
+printf '%s\n' $'hi bhai\n    mangao bhai "dns";\n    bol bhai dns.is_ipv4("127.0.0.1");\nbye bhai' > /tmp/bhai_dns_only.bhai
+./bhaic /tmp/bhai_dns_only.bhai -S -o /tmp/bhai_dns_only.s
+if grep -q "__bhai_mod_dns_" /tmp/bhai_dns_only.s && ! grep -q "__bhai_mod_tls_" /tmp/bhai_dns_only.s; then
+    echo "[PASS] mod_selective_emit_dns"
+    pass=$((pass + 1))
+else
+    echo "[FAIL] mod_selective_emit_dns"
+    fail=$((fail + 1))
+fi
+rm -f /tmp/bhai_dns_only.bhai /tmp/bhai_dns_only.s
+
 echo "Summary: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

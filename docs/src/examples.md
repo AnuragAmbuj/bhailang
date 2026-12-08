@@ -974,6 +974,24 @@ pipe: sahi Namaste from child 18
 wait: sahi sahi 42
 ```
 
+## 22. DNS & TLS (`22_dns_tls.bhai`)
+
+Exercises IPv4 validation, `/etc/hosts` and `/etc/resolv.conf` lookup, an offline
+loopback UDP mock DNS server testing RFC 1035 `A`-record parsing and `0xC0`
+name compression, and `tls.connect` argument validation (see
+[examples/22_dns_tls.bhai](https://github.com/AnuragAmbuj/bhailang/blob/mainline/examples/22_dns_tls.bhai)):
+
+```text
+is_ipv4 127.0.0.1: sahi
+is_ipv4 256.1.1.1: galat
+is_ipv4 example.com: galat
+resolve ip: sahi 127.0.0.1
+resolve localhost: sahi 127.0.0.1
+nameserver valid: sahi
+mock dns: sahi 93.184.216.34 0
+tls bad host: galat 22
+```
+
 ## What to try next
 
 - Change the FizzBuzz limit and add a `Buzz` branch.
