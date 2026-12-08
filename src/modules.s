@@ -9,11 +9,39 @@ mod_io_end:
 mod_paath_name:     .ascii "paath"
 mod_paath_src:      .incbin "lib/paath.bhai"
 mod_paath_end:
+mod_soochi_name:    .ascii "soochi"
+mod_soochi_src:     .incbin "lib/soochi.bhai"
+mod_soochi_end:
+mod_katara_name:    .ascii "katara"
+mod_katara_src:     .incbin "lib/katara.bhai"
+mod_katara_end:
+mod_naksha_name:    .ascii "naksha"
+mod_naksha_src:     .incbin "lib/naksha.bhai"
+mod_naksha_end:
+mod_samuh_name:     .ascii "samuh"
+mod_samuh_src:      .incbin "lib/samuh.bhai"
+mod_samuh_end:
+mod_jaal_name:      .ascii "jaal"
+mod_jaal_src:       .incbin "lib/jaal.bhai"
+mod_jaal_end:
+mod_tcp_name:       .ascii "tcp"
+mod_tcp_src:        .incbin "lib/tcp.bhai"
+mod_tcp_end:
+mod_udp_name:       .ascii "udp"
+mod_udp_src:        .incbin "lib/udp.bhai"
+mod_udp_end:
 
 .align 8
 module_table:
     .quad mod_io_name, 2, mod_io_src, mod_io_end - mod_io_src
     .quad mod_paath_name, 5, mod_paath_src, mod_paath_end - mod_paath_src
+    .quad mod_soochi_name, 6, mod_soochi_src, mod_soochi_end - mod_soochi_src
+    .quad mod_katara_name, 6, mod_katara_src, mod_katara_end - mod_katara_src
+    .quad mod_naksha_name, 6, mod_naksha_src, mod_naksha_end - mod_naksha_src
+    .quad mod_samuh_name, 5, mod_samuh_src, mod_samuh_end - mod_samuh_src
+    .quad mod_jaal_name, 4, mod_jaal_src, mod_jaal_end - mod_jaal_src
+    .quad mod_tcp_name, 3, mod_tcp_src, mod_tcp_end - mod_tcp_src
+    .quad mod_udp_name, 3, mod_udp_src, mod_udp_end - mod_udp_src
 
 err_expect_module_name: .asciz ": expected module name string\n"
 err_import_order:       .asciz ": imports must appear immediately after 'hi bhai'\n"
