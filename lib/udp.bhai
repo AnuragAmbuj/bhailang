@@ -1,0 +1,153 @@
+dhancha bhai UdpSocket {
+    fd: i64;
+    port: i64;
+}
+
+dhancha bhai UdpSocketNatija {
+    ok: sach;
+    sock: UdpSocket;
+    err: i32;
+}
+
+dhancha bhai UdpSendNatija {
+    ok: sach;
+    bheje: i64;
+    err: i32;
+}
+
+dhancha bhai UdpRecvNatija {
+    ok: sach;
+    data: shabd;
+    n: i64;
+    peer_ip: shabd;
+    peer_port: i64;
+    err: i32;
+}
+
+kaam bhai _write_i32(b, off: i64, v: i64) {
+    b[off] = v & 255;
+    b[off + 1] = (v >> 8) & 255;
+    b[off + 2] = (v >> 16) & 255;
+    b[off + 3] = (v >> 24) & 255;
+}
+
+kaam bhai _write_i64(b, off: i64, v: i64) {
+    b[off] = v & 255;
+    b[off + 1] = (v >> 8) & 255;
+    b[off + 2] = (v >> 16) & 255;
+    b[off + 3] = (v >> 24) & 255;
+    b[off + 4] = (v >> 32) & 255;
+    b[off + 5] = (v >> 40) & 255;
+    b[off + 6] = (v >> 48) & 255;
+    b[off + 7] = (v >> 56) & 255;
+}
+
+kaam bhai _setsockopt_int(fd: i64, optname: i64, val: i64): i32 {
+    bhai ye hai opt = buf_new(4);
+    _write_i32(opt, 0, val);
+    bhai ye hai r = syscall(54, fd, 1, optname, opt, 4);
+    agar bhai (r < 0) {
+        wapas bhai -r;
+    }
+    wapas bhai 0;
+}
+
+kaam bhai _set_timeval(fd: i64, optname: i64, ms: i64): i32 {
+    bhai ye hai tv = buf_new(16);
+    _write_i64(tv, 0, ms / 1000);
+    _write_i64(tv, 8, (ms % 1000) * 1000);
+    bhai ye hai r = syscall(54, fd, 1, optname, tv, 16);
+    agar bhai (r < 0) {
+        wapas bhai -r;
+    }
+    wapas bhai 0;
+}
+
+kaam bhai _fmt_ip(abuf): shabd {
+    wapas bhai "" + abuf[0] + "." + abuf[1] + "." + abuf[2] + "." + abuf[3];
+}
+
+kaam bhai _fmt_port(abuf): i64 {
+    wapas bhai (abuf[4] << 8) | abuf[5];
+}
+
+kaam bhai bind(ip: shabd, port: i64): UdpSocketNatija {
+    bhai ye hai fd = net_socket(2, 2, 0);
+    agar bhai (fd < 0) {
+        wapas bhai UdpSocketNatija(ok: galat, sock: UdpSocket(fd: -1, port: 0), err: -fd);
+    }
+    _setsockopt_int(fd, 2, 1);
+    bhai ye hai bres = net_bind(fd, ip, port);
+    agar bhai (bres < 0) {
+        file_close(fd);
+        wapas bhai UdpSocketNatija(ok: galat, sock: UdpSocket(fd: -1, port: 0), err: -bres);
+    }
+    wapas bhai UdpSocketNatija(ok: sahi, sock: UdpSocket(fd: fd, port: port), err: 0);
+}
+
+kaam bhai client(): UdpSocketNatija {
+    bhai ye hai fd = net_socket(2, 2, 0);
+    agar bhai (fd < 0) {
+        wapas bhai UdpSocketNatija(ok: galat, sock: UdpSocket(fd: -1, port: 0), err: -fd);
+    }
+    wapas bhai UdpSocketNatija(ok: sahi, sock: UdpSocket(fd: fd, port: 0), err: 0);
+}
+
+kaam bhai UdpSocket.bhejo_ko(ip: shabd, port: i64, data: shabd): UdpSendNatija {
+    bhai ye hai n = net_sendto(khud.fd, data, len(data), ip, port);
+    agar bhai (n < 0) {
+        wapas bhai UdpSendNatija(ok: galat, bheje: 0, err: -n);
+    }
+    wapas bhai UdpSendNatija(ok: sahi, bheje: n, err: 0);
+}
+
+kaam bhai UdpSocket.lo_se(max_bytes: i64): UdpRecvNatija {
+    agar bhai (max_bytes <= 0) {
+        wapas bhai UdpRecvNatija(ok: sahi, data: "", n: 0, peer_ip: "", peer_port: 0, err: 0);
+    }
+    bhai ye hai rbuf = buf_new(max_bytes);
+    bhai ye hai abuf = buf_new(6);
+    bhai ye hai n = net_recvfrom(khud.fd, rbuf, max_bytes, abuf);
+    agar bhai (n < 0) {
+        wapas bhai UdpRecvNatija(ok: galat, data: "", n: 0, peer_ip: "", peer_port: 0, err: -n);
+    }
+    buf_set_len(rbuf, n);
+    bhai ye hai s = buf_slice_to_str(rbuf, 0, n);
+    wapas bhai UdpRecvNatija(ok: sahi, data: s, n: n, peer_ip: _fmt_ip(abuf), peer_port: _fmt_port(abuf), err: 0);
+}
+
+kaam bhai UdpSocket.set_timeout(recv_ms: i64, send_ms: i64): i32 {
+    agar bhai (recv_ms >= 0) {
+        bhai ye hai e1 = _set_timeval(khud.fd, 20, recv_ms);
+        agar bhai (e1 != 0) {
+            wapas bhai e1;
+        }
+    }
+    agar bhai (send_ms >= 0) {
+        bhai ye hai e2 = _set_timeval(khud.fd, 21, send_ms);
+        agar bhai (e2 != 0) {
+            wapas bhai e2;
+        }
+    }
+    wapas bhai 0;
+}
+
+kaam bhai UdpSocket.set_broadcast(on: sach): i32 {
+    bhai ye hai v = 0;
+    agar bhai (on) {
+        v = 1;
+    }
+    wapas bhai _setsockopt_int(khud.fd, 6, v);
+}
+
+kaam bhai UdpSocket.band(): i32 {
+    agar bhai (khud.fd < 0) {
+        wapas bhai 0;
+    }
+    bhai ye hai r = file_close(khud.fd);
+    khud.fd = -1;
+    agar bhai (r < 0) {
+        wapas bhai -r;
+    }
+    wapas bhai 0;
+}

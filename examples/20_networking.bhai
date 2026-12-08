@@ -1,0 +1,88 @@
+hi bhai
+    mangao bhai "jaal";
+    mangao bhai "tcp";
+    mangao bhai "udp";
+
+    // --- TCP loopback ---
+    bhai ye hai srv_res = tcp.listen("127.0.0.1", 19881, 4);
+    agar bhai (!srv_res.ok) {
+        bol bhai "tcp listen failed:", srv_res.err;
+        exit_bhai(1);
+    }
+    bhai ye hai srv = srv_res.server;
+
+    bhai ye hai cli_res = tcp.connect("127.0.0.1", 19881);
+    agar bhai (!cli_res.ok) {
+        bol bhai "tcp connect failed:", cli_res.err;
+        exit_bhai(1);
+    }
+    bhai ye hai cli = cli_res.conn;
+
+    bhai ye hai acc_res = srv.accept();
+    agar bhai (!acc_res.ok) {
+        bol bhai "tcp accept failed:", acc_res.err;
+        exit_bhai(1);
+    }
+    bhai ye hai acc = acc_res.conn;
+    bol bhai "tcp accept:", acc.peer_ip, acc.peer_port > 0;
+
+    bhai ye hai nd = jaal.set_nodelay(cli.fd, sahi);
+    bhai ye hai to_res = acc.set_timeout(500, 500);
+    bol bhai "tcp opts:", nd.ok, to_res == 0;
+
+    bhai ye hai pr0 = jaal.poll_read(acc.fd, 10);
+    bhai ye hai sres = cli.bhejo("HelloTCP!");
+    bhai ye hai pr1 = jaal.poll_read(acc.fd, 500);
+    bol bhai "tcp poll:", pr0.ok, pr0.val, pr1.ok, pr1.val;
+
+    bhai ye hai r1 = acc.lo_exact(9);
+    bol bhai "tcp recv1:", r1.ok, r1.data, r1.n, r1.eof;
+
+    bhai ye hai sres2 = acc.bhejo("PongTCP");
+    bhai ye hai r2 = cli.lo(64);
+    bol bhai "tcp recv2:", sres2.ok, r2.ok, r2.data, r2.n;
+
+    bhai ye hai sh = cli.shutdown(1);
+    bhai ye hai r_eof = acc.lo(64);
+    bol bhai "tcp eof:", sh == 0, r_eof.ok, r_eof.eof, r_eof.n;
+
+    cli.band();
+    acc.band();
+    srv.band();
+
+    // --- UDP loopback ---
+    bhai ye hai us_res = udp.bind("127.0.0.1", 19882);
+    agar bhai (!us_res.ok) {
+        bol bhai "udp bind failed:", us_res.err;
+        exit_bhai(1);
+    }
+    bhai ye hai us = us_res.sock;
+
+    bhai ye hai uc_res = udp.client();
+    agar bhai (!uc_res.ok) {
+        bol bhai "udp client failed:", uc_res.err;
+        exit_bhai(1);
+    }
+    bhai ye hai uc = uc_res.sock;
+
+    bhai ye hai bc = uc.set_broadcast(sahi);
+    bhai ye hai uto = us.set_timeout(50, 50);
+    bhai ye hai tr = us.lo_se(64);
+    bol bhai "udp timeout:", bc == 0, uto == 0, tr.ok, tr.err > 0;
+
+    bhai ye hai nb1 = jaal.set_nonblocking(uc.fd, sahi);
+    bhai ye hai nb2 = jaal.set_nonblocking(uc.fd, galat);
+    bol bhai "udp nonblock:", nb1.ok, nb2.ok;
+
+    bhai ye hai usend = uc.bhejo_ko("127.0.0.1", 19882, "PingUDP");
+    bhai ye hai upr = jaal.poll_read(us.fd, 500);
+    bhai ye hai ur1 = us.lo_se(64);
+    bol bhai "udp recv1:", usend.ok, upr.ok, upr.val, ur1.ok, ur1.data, ur1.n, ur1.peer_ip, ur1.peer_port > 0;
+
+    bhai ye hai usend2 = us.bhejo_ko(ur1.peer_ip, ur1.peer_port, "PongUDP");
+    bhai ye hai ur2 = uc.lo_se(64);
+    bol bhai "udp recv2:", usend2.ok, ur2.ok, ur2.data, ur2.n, ur2.peer_ip, ur2.peer_port;
+
+    uc.band();
+    us.band();
+bye bhai

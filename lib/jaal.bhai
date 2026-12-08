@@ -1,0 +1,120 @@
+dhancha bhai JaalNatija {
+    ok: sach;
+    val: i64;
+    err: i32;
+}
+
+kaam bhai _write_i32(b, off: i64, v: i64) {
+    b[off] = v & 255;
+    b[off + 1] = (v >> 8) & 255;
+    b[off + 2] = (v >> 16) & 255;
+    b[off + 3] = (v >> 24) & 255;
+}
+
+kaam bhai _write_i64(b, off: i64, v: i64) {
+    b[off] = v & 255;
+    b[off + 1] = (v >> 8) & 255;
+    b[off + 2] = (v >> 16) & 255;
+    b[off + 3] = (v >> 24) & 255;
+    b[off + 4] = (v >> 32) & 255;
+    b[off + 5] = (v >> 40) & 255;
+    b[off + 6] = (v >> 48) & 255;
+    b[off + 7] = (v >> 56) & 255;
+}
+
+kaam bhai _setsockopt_int(fd: i64, level: i64, optname: i64, val: i64): JaalNatija {
+    bhai ye hai opt = buf_new(4);
+    _write_i32(opt, 0, val);
+    bhai ye hai r = syscall(54, fd, level, optname, opt, 4);
+    agar bhai (r < 0) {
+        wapas bhai JaalNatija(ok: galat, val: 0, err: -r);
+    }
+    wapas bhai JaalNatija(ok: sahi, val: r, err: 0);
+}
+
+kaam bhai _setsockopt_timeval(fd: i64, optname: i64, ms: i64): JaalNatija {
+    bhai ye hai tv = buf_new(16);
+    bhai ye hai sec = ms / 1000;
+    bhai ye hai usec = (ms % 1000) * 1000;
+    _write_i64(tv, 0, sec);
+    _write_i64(tv, 8, usec);
+    bhai ye hai r = syscall(54, fd, 1, optname, tv, 16);
+    agar bhai (r < 0) {
+        wapas bhai JaalNatija(ok: galat, val: 0, err: -r);
+    }
+    wapas bhai JaalNatija(ok: sahi, val: r, err: 0);
+}
+
+kaam bhai set_reuseaddr(fd: i64, on: sach): JaalNatija {
+    bhai ye hai v = 0;
+    agar bhai (on) {
+        v = 1;
+    }
+    wapas bhai _setsockopt_int(fd, 1, 2, v);
+}
+
+kaam bhai set_timeout(fd: i64, recv_ms: i64, send_ms: i64): JaalNatija {
+    agar bhai (recv_ms >= 0) {
+        bhai ye hai r1 = _setsockopt_timeval(fd, 20, recv_ms);
+        agar bhai (!r1.ok) {
+            wapas bhai r1;
+        }
+    }
+    agar bhai (send_ms >= 0) {
+        bhai ye hai r2 = _setsockopt_timeval(fd, 21, send_ms);
+        agar bhai (!r2.ok) {
+            wapas bhai r2;
+        }
+    }
+    wapas bhai JaalNatija(ok: sahi, val: 0, err: 0);
+}
+
+kaam bhai set_nonblocking(fd: i64, on: sach): JaalNatija {
+    bhai ye hai flags = syscall(72, fd, 3, 0);
+    agar bhai (flags < 0) {
+        wapas bhai JaalNatija(ok: galat, val: 0, err: -flags);
+    }
+    bhai ye hai new_flags = flags;
+    agar bhai (on) {
+        new_flags = flags | 2048;
+    } warna bhai {
+        agar bhai ((flags & 2048) != 0) {
+            new_flags = flags - 2048;
+        }
+    }
+    bhai ye hai r = syscall(72, fd, 4, new_flags);
+    agar bhai (r < 0) {
+        wapas bhai JaalNatija(ok: galat, val: 0, err: -r);
+    }
+    wapas bhai JaalNatija(ok: sahi, val: new_flags, err: 0);
+}
+
+kaam bhai set_nodelay(fd: i64, on: sach): JaalNatija {
+    bhai ye hai v = 0;
+    agar bhai (on) {
+        v = 1;
+    }
+    wapas bhai _setsockopt_int(fd, 6, 1, v);
+}
+
+kaam bhai poll_read(fd: i64, timeout_ms: i64): JaalNatija {
+    bhai ye hai pfd = buf_new(8);
+    _write_i32(pfd, 0, fd);
+    pfd[4] = 1;
+    pfd[5] = 0;
+    pfd[6] = 0;
+    pfd[7] = 0;
+    bhai ye hai r = syscall(7, pfd, 1, timeout_ms);
+    agar bhai (r < 0) {
+        wapas bhai JaalNatija(ok: galat, val: 0, err: -r);
+    }
+    wapas bhai JaalNatija(ok: sahi, val: r, err: 0);
+}
+
+kaam bhai close_fd(fd: i64): JaalNatija {
+    bhai ye hai r = file_close(fd);
+    agar bhai (r < 0) {
+        wapas bhai JaalNatija(ok: galat, val: 0, err: -r);
+    }
+    wapas bhai JaalNatija(ok: sahi, val: 0, err: 0);
+}
