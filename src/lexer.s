@@ -105,7 +105,8 @@ add_token:
     jge .Lat_overflow
     mov rcx, TOKEN_SIZE
     imul rcx, rax
-    lea r8, [tokens_buf + rcx]
+    mov r8, qword ptr [cur_token_buf]
+    add r8, rcx
     mov qword ptr [r8], rdi
     mov qword ptr [r8 + 8], rsi
     mov qword ptr [r8 + 16], rdx
@@ -211,6 +212,19 @@ peek_next_word:
 
 # tokenize() - tokenizes src_buffer[0..src_len] into tokens_buf
 tokenize:
+    lea rax, [tokens_buf]
+    mov qword ptr [cur_token_buf], rax
+    lea rdi, [src_buffer]
+    mov rsi, qword ptr [src_len]
+    jmp tokenize_source
+
+# tokenize_into(rdi: source_ptr, rsi: length, rdx: token_buffer)
+tokenize_into:
+    mov qword ptr [cur_token_buf], rdx
+    jmp tokenize_source
+
+# tokenize_source(rdi: source_ptr, rsi: length)
+tokenize_source:
     push rbx
     push r12
     push r13
@@ -220,9 +234,8 @@ tokenize:
     mov qword ptr [tok_count], 0
     mov qword ptr [cur_line], 1
 
-    lea r12, [src_buffer]     # cur ptr
-    mov rax, qword ptr [src_len]
-    lea r13, [r12 + rax]      # end ptr
+    mov r12, rdi              # cur ptr
+    lea r13, [rdi + rsi]      # end ptr
 
 .Llex_loop:
     cmp r12, r13

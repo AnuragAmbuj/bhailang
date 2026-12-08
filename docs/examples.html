@@ -54,6 +54,10 @@
 <a href="grammar.html" data-nav-link><span>Grammar</span></a>
 <a href="builtins.html" data-nav-link><span>Built-ins</span></a>
 <a href="memory-and-arenas.html" data-nav-link><span>Memory and arenas</span></a>
+<a href="structs.html" data-nav-link><span>Value structs</span></a>
+<a href="protocols.html" data-nav-link><span>Protocols</span></a>
+<a href="modules.html" data-nav-link><span>Modules</span></a>
+<a href="best-practices.html" data-nav-link><span>Best practices</span></a>
 <a href="manpage.html" data-nav-link><span>Man page</span></a>
 </div>
 <div class="nav-group" data-nav-group>
@@ -90,6 +94,7 @@
 <li class="toc-level-2"><a href="#13--floating-point">13 — Floating point</a></li>
 <li class="toc-level-2"><a href="#14--structs">14 — Structs</a></li>
 <li class="toc-level-2"><a href="#15--protocols">15 — Protocols</a></li>
+<li class="toc-level-2"><a href="#16-embedded-modules-16_modulesbhai">16. Embedded modules (16_modules.bhai)</a></li>
 <li class="toc-level-2"><a href="#what-to-try-next">What to try next</a></li></ul>
 </nav>
         <h1 id="examples-cookbook">Examples cookbook</h1>
@@ -786,6 +791,55 @@ scaled rect:
 it. A protocol value stores its own copy of the payload, so assignment and
 passing never alias the original struct. The protocol&#39;s payload is fixed at its
 first use, which is why every implementor must be declared before that point.</p>
+<h2 id="16-embedded-modules-16_modulesbhai">16. Embedded modules (<code>16_modules.bhai</code>)</h2>
+<p>Importing the embedded <code>io</code> and <code>paath</code> modules, using typed result structs, and
+handling missing files or out-of-range slices without raw file descriptors:</p>
+<pre><code class="language-bhai">hi bhai
+    mangao bhai &quot;io&quot;;
+    mangao bhai &quot;paath&quot;;
+
+    bhai ye hai path = &quot;/tmp/bhailang_mod_example.txt&quot;;
+    bhai ye hai text = paath.jodo(&quot;Namaste &quot;, &quot;Bhailang!&quot;);
+
+    bhai ye hai wr = io.likho(path, text);
+    bol bhai &quot;write:&quot;, wr.ok, wr.likhe, wr.err;
+
+    bhai ye hai rd: io.PadhoNatija = io.padho(path);
+    bol bhai &quot;read:&quot;, rd.ok, rd.data, rd.err;
+
+    bhai ye hai missing = io.padho(&quot;/tmp/bhailang_no_such_file_xyz.txt&quot;);
+    bol bhai &quot;missing:&quot;, missing.ok, missing.err;
+
+    bhai ye hai printed = io.chhapo(&quot;chhapo: ok\n&quot;);
+    bol bhai &quot;stdout:&quot;, printed.ok, printed.likhe;
+
+    bol bhai &quot;len:&quot;, paath.lambai(rd.data);
+    bol bhai &quot;eq:&quot;, paath.barabar(rd.data, &quot;Namaste Bhailang!&quot;), paath.barabar(rd.data, &quot;other&quot;);
+
+    bhai ye hai sub = paath.kaato(rd.data, 8, 8);
+    bol bhai &quot;slice:&quot;, sub.ok, sub.data, sub.err;
+
+    bhai ye hai bad = paath.kaato(rd.data, 50, 4);
+    bol bhai &quot;bad_slice:&quot;, bad.ok, bad.err;
+
+    bhai ye hai manual = io.PadhoNatija(ok: sahi, data: &quot;manual&quot;, err: 0);
+    bol bhai &quot;manual:&quot;, manual.ok, manual.data;
+
+    syscall(87, path);
+bye bhai
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">write: sahi 17 0
+read: sahi Namaste Bhailang! 0
+missing: galat -1
+chhapo: ok
+stdout: sahi 11
+len: 17
+eq: sahi galat
+slice: sahi Bhailang 0
+bad_slice: galat 1
+manual: sahi manual
+</code></pre>
 <h2 id="what-to-try-next">What to try next</h2>
 <ul>
 <li>Change the FizzBuzz limit and add a <code>Buzz</code> branch.</li>
@@ -800,7 +854,7 @@ first use, which is why every implementor must be declared before that point.</p
           <a class="edit-link" href="https://github.com/AnuragAmbuj/bhailang/edit/mainline/docs/src/examples.md" target="_blank" rel="noopener noreferrer">Edit this page on GitHub ↗</a>
         </footer>
       </article>
-      <nav class="page-nav" aria-label="Previous and next pages"><a class="page-nav-link prev" href="memory-and-arenas.html"><span>Previous</span><strong>← Memory and arenas</strong></a>
+      <nav class="page-nav" aria-label="Previous and next pages"><a class="page-nav-link prev" href="best-practices.html"><span>Previous</span><strong>← Best practices</strong></a>
 <a class="page-nav-link next" href="compiler-internals.html"><span>Next</span><strong>Compiler internals →</strong></a></nav>
       <footer class="site-footer">
         <p>Bhailang is an experimental language and compiler. Documentation is generated from <code>docs/src</code>.</p>

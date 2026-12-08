@@ -60,6 +60,9 @@ waiting. There is no C runtime, allocator, or libc.
 | `src/lexer.s` | Tokenizer and keyword recognition |
 | `src/f64_literal.s` | Compile-time decimal-text to IEEE-754 binary64 conversion |
 | `src/parser.s` | Recursive-descent parser and code emission |
+| `src/structs.s` | Struct table, field lookup, layout, and type-size helpers |
+| `src/protocols.s` | Protocol table, method lookup, payload freezing, and implementor tracking |
+| `src/modules.s` | Embedded module descriptors (`lib/*.bhai`), import parsing, and prefix mangling |
 | `src/runtime_emit.s` | Runtime support blob embedded into every output |
 
 `main.s` `.include`s the other files, so the build is a single `as` invocation:
@@ -101,7 +104,9 @@ TOK_EOF 0, TOK_INT 1, TOK_IDENT 2, TOK_STR 3, TOK_FLOAT 4
 TOK_HI_BHAI 10 ... TOK_JAGAH_BHAI 29
 TOK_I8 25 ... TOK_I64 28
 TOK_PLUS 30 ... TOK_SHR 64
-TOK_F64 65, TOK_F32 66
+TOK_F64 65, TOK_F32 66, TOK_SACH 67, TOK_SHABD 68
+TOK_KHUD 69, TOK_DHANCHA_BHAI 70, TOK_NIYAM_BHAI 71
+TOK_MANGAO_BHAI 72, TOK_DOT 73
 ```
 
 `TOK_FLOAT` stores a pointer to the literal text rather than a pre-parsed

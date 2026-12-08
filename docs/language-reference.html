@@ -54,6 +54,10 @@
 <a href="grammar.html" data-nav-link><span>Grammar</span></a>
 <a href="builtins.html" data-nav-link><span>Built-ins</span></a>
 <a href="memory-and-arenas.html" data-nav-link><span>Memory and arenas</span></a>
+<a href="structs.html" data-nav-link><span>Value structs</span></a>
+<a href="protocols.html" data-nav-link><span>Protocols</span></a>
+<a href="modules.html" data-nav-link><span>Modules</span></a>
+<a href="best-practices.html" data-nav-link><span>Best practices</span></a>
 <a href="manpage.html" data-nav-link><span>Man page</span></a>
 </div>
 <div class="nav-group" data-nav-group>
@@ -117,6 +121,7 @@
 <li class="toc-level-3"><a href="#values-boxing-and-copies">Values, boxing, and copies</a></li>
 <li class="toc-level-3"><a href="#restrictions">Restrictions</a></li>
 <li class="toc-level-3"><a href="#memory-advice">Memory advice</a></li>
+<li class="toc-level-2"><a href="#modules">Modules</a></li>
 <li class="toc-level-2"><a href="#grammar">Grammar</a></li>
 <li class="toc-level-2"><a href="#runtime-errors">Runtime errors</a></li>
 <li class="toc-level-2"><a href="#implementation-limits">Implementation limits</a></li></ul>
@@ -233,7 +238,7 @@ character may occupy several bytes and indexing returns one byte.</p>
 jab tak bas kar agla dekh
 sahi galat nalla
 kaam wapas jagah
-dhancha niyam khud
+dhancha niyam mangao khud
 i8 i16 i32 i64 ank ank8 ank16 ank32 ank64
 f64 sach shabd
 </code></pre>
@@ -243,7 +248,7 @@ valid as field types in a struct.</p>
 <p>The multi-word forms are recognised as sequences of word tokens, so
 <code>hi bhai</code>, <code>bhai ye hai</code>, <code>agar bhai</code>, <code>nahi to bhai</code>, <code>warna bhai</code>,
 <code>jab tak bhai</code>, <code>bas kar bhai</code>, <code>agla dekh bhai</code>, <code>kaam bhai</code>,
-<code>wapas bhai</code>, <code>jagah bhai</code>, <code>dhancha bhai</code>, and <code>niyam bhai</code> must be written
+<code>wapas bhai</code>, <code>jagah bhai</code>, <code>dhancha bhai</code>, <code>niyam bhai</code>, and <code>mangao bhai</code> must be written
 with whitespace between the words. Line breaks between the words are allowed.</p>
 <h2 id="program-structure">Program structure</h2>
 <p>Every program has exactly one top-level body:</p>
@@ -882,6 +887,28 @@ string fields to the caller&#39;s arena before the region is freed.</li>
 <li>Do not build long-lived protocol values inside a short-lived region unless
 they are returned (which promotes them) — a copy that outlives the region
 would otherwise reference freed arena memory.</li>
+</ul>
+<h2 id="modules">Modules</h2>
+<p>Embedded standard library modules are imported immediately after <code>hi bhai</code>
+with <code>mangao bhai &quot;name&quot;;</code> before any declarations or statements:</p>
+<pre><code class="language-bhai">hi bhai
+    mangao bhai &quot;io&quot;;
+    mangao bhai &quot;paath&quot;;
+
+    bhai ye hai r: io.PadhoNatija = io.padho(&quot;notes.txt&quot;);
+    agar bhai (r.ok) {
+        bol bhai paath.lambai(r.data);
+    }
+bye bhai
+</code></pre>
+<ul>
+<li>Only imported modules are parsed and emitted into the output binary.</li>
+<li>Duplicate imports are idempotent.</li>
+<li>Imported module names occupy the top-level namespace; declaring a variable,
+function, struct, or protocol with the same name is a compile error.</li>
+<li>Exported functions and structs are accessed through <code>module.member</code>, and
+module struct types are written <code>module.StructName</code>. See the
+<a href="modules.html">Modules page</a> for the <code>io</code> and <code>paath</code> APIs.</li>
 </ul>
 <h2 id="grammar">Grammar</h2>
 <p>The complete, canonical EBNF grammar lives on the <a href="grammar.html">Grammar</a> page

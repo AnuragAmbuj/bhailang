@@ -54,6 +54,10 @@
 <a href="grammar.html" data-nav-link><span>Grammar</span></a>
 <a href="builtins.html" data-nav-link><span>Built-ins</span></a>
 <a href="memory-and-arenas.html" data-nav-link><span>Memory and arenas</span></a>
+<a href="structs.html" data-nav-link><span>Value structs</span></a>
+<a href="protocols.html" data-nav-link><span>Protocols</span></a>
+<a href="modules.html" data-nav-link><span>Modules</span></a>
+<a href="best-practices.html" data-nav-link><span>Best practices</span></a>
 <a href="manpage.html" data-nav-link><span>Man page</span></a>
 </div>
 <div class="nav-group" data-nav-group>
@@ -181,6 +185,18 @@ waiting. There is no C runtime, allocator, or libc.</p>
 <td>Recursive-descent parser and code emission</td>
 </tr>
 <tr>
+<td><code>src/structs.s</code></td>
+<td>Struct table, field lookup, layout, and type-size helpers</td>
+</tr>
+<tr>
+<td><code>src/protocols.s</code></td>
+<td>Protocol table, method lookup, payload freezing, and implementor tracking</td>
+</tr>
+<tr>
+<td><code>src/modules.s</code></td>
+<td>Embedded module descriptors (<code>lib/*.bhai</code>), import parsing, and prefix mangling</td>
+</tr>
+<tr>
 <td><code>src/runtime_emit.s</code></td>
 <td>Runtime support blob embedded into every output</td>
 </tr>
@@ -214,7 +230,9 @@ and <code>nahi to bhai</code> can be split across lines.</p>
 TOK_HI_BHAI 10 ... TOK_JAGAH_BHAI 29
 TOK_I8 25 ... TOK_I64 28
 TOK_PLUS 30 ... TOK_SHR 64
-TOK_F64 65, TOK_F32 66
+TOK_F64 65, TOK_F32 66, TOK_SACH 67, TOK_SHABD 68
+TOK_KHUD 69, TOK_DHANCHA_BHAI 70, TOK_NIYAM_BHAI 71
+TOK_MANGAO_BHAI 72, TOK_DOT 73
 </code></pre>
 <p><code>TOK_FLOAT</code> stores a pointer to the literal text rather than a pre-parsed
 value. The parser calls <code>f64_parse_literal</code> to turn the decimal text into

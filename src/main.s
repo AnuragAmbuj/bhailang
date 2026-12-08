@@ -12,6 +12,14 @@ tokens_buf:         .skip (MAX_TOKENS * TOKEN_SIZE)
 tok_count:          .quad 0
 cur_tok_idx:        .quad 0
 cur_line:           .quad 0
+tokens_base:        .quad 0
+cur_token_buf:      .quad 0
+
+.align 16
+module_tokens_buf:  .skip (MAX_TOKENS * TOKEN_SIZE)
+module_imports:     .skip (MAX_IMPORTS * 8)
+module_import_count:.quad 0
+cur_module_id:      .quad 0
 
 .align 16
 out_buffer:         .skip OUT_BUF_SIZE
@@ -141,6 +149,7 @@ err_ld_fail:        .asciz "Error: linker (/usr/bin/ld) failed\n"
 .include "src/symtab.s"
 .include "src/structs.s"
 .include "src/protocols.s"
+.include "src/modules.s"
 .include "src/lexer.s"
 .include "src/parser.s"
 .include "src/runtime_emit.s"

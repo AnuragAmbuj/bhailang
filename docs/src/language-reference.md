@@ -115,7 +115,7 @@ hi bye bhai ye hai bol agar nahi to warna
 jab tak bas kar agla dekh
 sahi galat nalla
 kaam wapas jagah
-dhancha niyam khud
+dhancha niyam mangao khud
 i8 i16 i32 i64 ank ank8 ank16 ank32 ank64
 f64 sach shabd
 ```
@@ -127,7 +127,7 @@ valid as field types in a struct.
 The multi-word forms are recognised as sequences of word tokens, so
 `hi bhai`, `bhai ye hai`, `agar bhai`, `nahi to bhai`, `warna bhai`,
 `jab tak bhai`, `bas kar bhai`, `agla dekh bhai`, `kaam bhai`,
-`wapas bhai`, `jagah bhai`, `dhancha bhai`, and `niyam bhai` must be written
+`wapas bhai`, `jagah bhai`, `dhancha bhai`, `niyam bhai`, and `mangao bhai` must be written
 with whitespace between the words. Line breaks between the words are allowed.
 
 ## Program structure
@@ -755,6 +755,31 @@ memory and copying predictable:
 - Do not build long-lived protocol values inside a short-lived region unless
   they are returned (which promotes them) — a copy that outlives the region
   would otherwise reference freed arena memory.
+
+## Modules
+
+Embedded standard library modules are imported immediately after `hi bhai`
+with `mangao bhai "name";` before any declarations or statements:
+
+```bhai
+hi bhai
+    mangao bhai "io";
+    mangao bhai "paath";
+
+    bhai ye hai r: io.PadhoNatija = io.padho("notes.txt");
+    agar bhai (r.ok) {
+        bol bhai paath.lambai(r.data);
+    }
+bye bhai
+```
+
+- Only imported modules are parsed and emitted into the output binary.
+- Duplicate imports are idempotent.
+- Imported module names occupy the top-level namespace; declaring a variable,
+  function, struct, or protocol with the same name is a compile error.
+- Exported functions and structs are accessed through `module.member`, and
+  module struct types are written `module.StructName`. See the
+  [Modules page](modules.html) for the `io` and `paath` APIs.
 
 ## Grammar
 

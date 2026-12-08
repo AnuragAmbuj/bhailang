@@ -43,7 +43,14 @@ Hello, Bhailang!</code></pre>
   <div class="card">
     <h3>Hinglish syntax</h3>
     <p><code>hi bhai</code>, <code>agar bhai</code>, <code>jab tak bhai</code>,
-    <code>kaam bhai</code>, <code>wapas bhai</code>, <code>jagah bhai</code>.</p>
+    <code>kaam bhai</code>, <code>wapas bhai</code>, <code>jagah bhai</code>,
+    <code>dhancha bhai</code>, <code>niyam bhai</code>, <code>khud</code>.</p>
+  </div>
+  <div class="card">
+    <h3>Value structs &amp; protocols</h3>
+    <p>Inline <code>dhancha bhai</code> structs with methods and
+    <code>khud</code>, plus nominal <code>niyam bhai</code> protocols with O(1)
+    dispatch.</p>
   </div>
   <div class="card">
     <h3>Real systems access</h3>
@@ -52,8 +59,8 @@ Hello, Bhailang!</code></pre>
   </div>
   <div class="card">
     <h3>Compile-time safety</h3>
-    <p>Use-after-free and scoped-arena escape mistakes are rejected before any
-    code is emitted.</p>
+    <p>Use-after-free, scoped-arena escapes, and struct or protocol contract
+    violations are rejected before any code is emitted.</p>
   </div>
   <div class="card">
     <h3>Runtime checks</h3>
@@ -70,7 +77,7 @@ Hello, Bhailang!</code></pre>
 | **Output** | static ELF executable, or Intel-syntax assembly with `-S` |
 | **Compiler** | pure x86-64 assembly, no libc |
 | **Dependencies** | GNU `as` and `ld` at `/usr/bin` |
-| **Value model** | dynamically tagged: `nalla`, bool, int, sized int, string, buffer, arena |
+| **Value model** | dynamically tagged: `nalla`, bool, int, sized int, string, buffer, arena, inline value struct, protocol value |
 | **Memory** | mmap-backed bump arenas; scoped `jagah bhai` regions |
 | **Concurrency** | none in the language; raw `fork`/`syscall` are available |
 
@@ -115,7 +122,7 @@ Hello, Bhailang!</code></pre>
   <a class="doc-link" href="examples.html">
     <span class="doc-kicker">Cookbook</span>
     <strong>Examples</strong>
-    <span>All thirteen sample programs with output and commentary.</span>
+    <span>All fifteen sample programs with output and commentary.</span>
   </a>
   <a class="doc-link" href="testing-and-troubleshooting.html">
     <span class="doc-kicker">Help</span>

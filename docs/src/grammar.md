@@ -84,6 +84,7 @@ From lowest to highest:
 | 10 | `*` `/` `%` | left |
 | 11 | unary `-` `+` `!` `~` | right |
 | 12 | call `()` and index `[]` | postfix |
+| 13 | `.` field access and `.method()` call | postfix |
 
 Parentheses override precedence anywhere an expression is allowed.
 
@@ -98,6 +99,13 @@ The grammar has no fixed size, but the implementation does:
 | Identifier length | 63 bytes |
 | Parameters per function | 16 |
 | Functions | 256 |
+| Structs per program | 64 |
+| Fields per struct | 32 |
+| Struct size | 256 bytes |
+| Protocols per program | 32 |
+| Methods per protocol | 16 |
+| Implementors per protocol | 8 |
+| Protocol payload | 256 bytes (value at most 264 bytes) |
 | Nested lexical scopes | 64 |
 | Nested `jagah bhai` regions | 64 |
 | Nested loops | 64 |

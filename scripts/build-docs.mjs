@@ -106,6 +106,42 @@ const pages = [
     group: "Reference",
   },
   {
+    slug: "structs",
+    nav: "Value structs",
+    title: "Value structs",
+    description:
+      "Inline dhancha bhai structs, compact field layout, value-copy semantics, and methods with khud.",
+    file: "structs.md",
+    group: "Reference",
+  },
+  {
+    slug: "protocols",
+    nav: "Protocols",
+    title: "Protocols",
+    description:
+      "Nominal niyam bhai contracts, explicit struct implementation, and O(1) inline dispatch.",
+    file: "protocols.md",
+    group: "Reference",
+  },
+  {
+    slug: "modules",
+    nav: "Modules",
+    title: "Modules & standard library",
+    description:
+      "Explicit mangao bhai imports, embedded io and paath modules, and result structs.",
+    file: "modules.md",
+    group: "Reference",
+  },
+  {
+    slug: "best-practices",
+    nav: "Best practices",
+    title: "Best practices",
+    description:
+      "Memory-use recommendations for structs, protocols, strings, and jagah bhai arenas.",
+    file: "best-practices.md",
+    group: "Reference",
+  },
+  {
     slug: "examples",
     nav: "Examples",
     title: "Examples cookbook",

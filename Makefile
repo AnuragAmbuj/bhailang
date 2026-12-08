@@ -14,16 +14,20 @@ SRCS = src/main.s \
        src/symtab.s \
        src/structs.s \
        src/protocols.s \
+       src/modules.s \
        src/lexer.s \
        src/parser.s \
        src/runtime_emit.s
+
+LIBS = lib/io.bhai \
+       lib/paath.bhai
 
 TARGET = bhaic
 
 all: $(TARGET)
 	@echo "Build complete: $(TARGET) (pure x86-64 assembly Bhailang compiler)"
 
-$(TARGET): $(SRCS)
+$(TARGET): $(SRCS) $(LIBS)
 	$(AS) src/main.s -o bhaic.o
 	$(LD) bhaic.o -o $(TARGET)
 	rm -f bhaic.o

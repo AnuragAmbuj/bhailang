@@ -193,8 +193,8 @@ make test
 ```
 
 The suite compiles and runs every example, checks exact stdout, verifies the
-`-S` assembly path, and exercises compile-time memory-safety and float failures
-plus float runtime errors.
+`-S` assembly path, and exercises compile-time memory-safety, float, struct,
+protocol, and module failures plus float runtime errors.
 
 ## Repository layout
 

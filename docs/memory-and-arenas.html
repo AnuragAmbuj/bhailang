@@ -54,6 +54,10 @@
 <a href="grammar.html" data-nav-link><span>Grammar</span></a>
 <a href="builtins.html" data-nav-link><span>Built-ins</span></a>
 <a href="memory-and-arenas.html" data-nav-link aria-current="page"><span>Memory and arenas</span></a>
+<a href="structs.html" data-nav-link><span>Value structs</span></a>
+<a href="protocols.html" data-nav-link><span>Protocols</span></a>
+<a href="modules.html" data-nav-link><span>Modules</span></a>
+<a href="best-practices.html" data-nav-link><span>Best practices</span></a>
 <a href="manpage.html" data-nav-link><span>Man page</span></a>
 </div>
 <div class="nav-group" data-nav-group>
@@ -264,12 +268,21 @@ caller&#39;s arena before the temporary arena is freed.</li>
 <li><code>bas kar bhai</code> (break) and <code>agla dekh bhai</code> (continue) also restore and free
 any regions opened inside the loop.</li>
 </ol>
-<p>Promotion applies to strings and buffers:</p>
+<p>Promotion applies to strings, buffers, and <code>shabd</code> fields inside structs or
+protocols:</p>
 <ul>
 <li>a string is copied byte-for-byte,</li>
 <li>a buffer&#39;s logical bytes are copied into a new buffer,</li>
-<li>other values (<code>nalla</code>, integers, booleans, sized integers) pass through.</li>
+<li>a struct or protocol returned with <code>wapas bhai</code> has its <code>shabd</code> fields (and
+nested struct <code>shabd</code> fields) promoted into the caller&#39;s arena before the
+temporary arena is freed,</li>
+<li>other values (<code>nalla</code>, integers, booleans, sized integers, <code>f64</code>) pass through.</li>
 </ul>
+<p>Structs and protocols themselves live on the stack (never heap-allocated), so
+returning them copies their bytes and promotes any <code>shabd</code> pointers they hold.
+Do not assign a struct or protocol containing a region-allocated <code>shabd</code> to an
+outer variable directly inside a <code>jagah bhai</code> block without returning it via
+<code>wapas bhai</code>.</p>
 <h2 id="compile-time-safety-checks">Compile-time safety checks</h2>
 <p>The parser tracks which region each variable belongs to.</p>
 <h3 id="use-after-free">Use after free</h3>
@@ -343,7 +356,7 @@ allocations.</li>
         </footer>
       </article>
       <nav class="page-nav" aria-label="Previous and next pages"><a class="page-nav-link prev" href="builtins.html"><span>Previous</span><strong>← Built-ins</strong></a>
-<a class="page-nav-link next" href="examples.html"><span>Next</span><strong>Examples →</strong></a></nav>
+<a class="page-nav-link next" href="structs.html"><span>Next</span><strong>Value structs →</strong></a></nav>
       <footer class="site-footer">
         <p>Bhailang is an experimental language and compiler. Documentation is generated from <code>docs/src</code>.</p>
         <p><a href="https://github.com/AnuragAmbuj/bhailang" target="_blank" rel="noopener noreferrer">Source</a> · <a href="https://github.com/AnuragAmbuj/bhailang/issues" target="_blank" rel="noopener noreferrer">Issues</a> · <a href="manpage.html">Manual</a></p>

@@ -315,6 +315,9 @@ fn_add:
     mov rax, qword ptr [rbx + 216]
     cmp rax, qword ptr [rsp + 8]
     jne .Lfa_dup_next
+    mov rax, qword ptr [cur_module_id]
+    cmp qword ptr [rbx + 224], rax
+    jne .Lfa_dup_next
     mov rdi, rbx
     mov rsi, qword ptr [rbx + 64]
     mov rdx, r12
@@ -343,6 +346,8 @@ fn_add:
     mov qword ptr [rbx + 80], rax
     mov rax, qword ptr [rsp + 8]
     mov qword ptr [rbx + 216], rax
+    mov rax, qword ptr [cur_module_id]
+    mov qword ptr [rbx + 224], rax
 
     # Copy parameter types.
     xor rcx, rcx
@@ -377,12 +382,17 @@ fn_add:
 
 # fn_lookup(rdi: name_ptr, rsi: name_len) -> rax: fn_ptr or 0 (plain functions only)
 fn_lookup:
+    mov rdx, qword ptr [cur_module_id]
+# fn_lookup_in_module(rdi: name_ptr, rsi: name_len, rdx: module_id) -> rax: fn_ptr or 0
+fn_lookup_in_module:
     push rbx
     push r12
     push r13
     push r14
+    push r15
     mov r12, rdi
     mov r13, rsi
+    mov r15, rdx
     xor r14, r14
 .Lfl_loop:
     cmp r14, qword ptr [user_fn_count]
@@ -391,6 +401,8 @@ fn_lookup:
     imul rax, USER_FN_SIZE
     lea rbx, [user_fn_buf + rax]
     cmp qword ptr [rbx + 216], 0
+    jne .Lfl_next
+    cmp qword ptr [rbx + 224], r15
     jne .Lfl_next
     mov rdi, rbx
     mov rsi, qword ptr [rbx + 64]
@@ -404,6 +416,7 @@ fn_lookup:
     jmp .Lfl_loop
 .Lfl_found:
     mov rax, rbx
+    pop r15
     pop r14
     pop r13
     pop r12
@@ -411,6 +424,7 @@ fn_lookup:
     ret
 .Lfl_not_found:
     xor rax, rax
+    pop r15
     pop r14
     pop r13
     pop r12

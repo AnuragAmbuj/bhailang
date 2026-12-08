@@ -41,6 +41,9 @@ protocol_lookup:
     mov rax, r14
     imul rax, PROTO_ENTRY_SIZE
     lea rbx, [protocol_buf + rax]
+    mov rax, qword ptr [cur_module_id]
+    cmp qword ptr [rbx + 176], rax
+    jne .Lptl_next
     mov rdi, rbx
     mov rsi, qword ptr [rbx + 64]
     mov rdx, r12
@@ -48,6 +51,7 @@ protocol_lookup:
     call streq_len
     test rax, rax
     jnz .Lptl_found
+.Lptl_next:
     inc r14
     jmp .Lptl_loop
 .Lptl_found:
@@ -192,6 +196,8 @@ protocol_add:
     mov qword ptr [rbx + 88], 0
     mov qword ptr [rbx + 96], 0
     mov qword ptr [rbx + 104], 0
+    mov rax, qword ptr [cur_module_id]
+    mov qword ptr [rbx + 176], rax
     inc qword ptr [protocol_count]
     mov rax, rbx
     pop r14

@@ -24,7 +24,12 @@
 (* Lexical structure                                                   *)
 (* ------------------------------------------------------------------ *)
 
-program         = "hi bhai" , { top_level } , "bye bhai" , end_of_input ;
+program         = "hi bhai" , { import } , { top_level } , "bye bhai" , end_of_input ;
+
+module          = { module_item } , end_of_input ;
+module_item     = struct_decl | protocol_decl | function ;
+
+import          = "mangao bhai" , string_literal , ";" ;
 
 end_of_input    = (* end of source *) ;
 
@@ -117,6 +122,7 @@ kw_wapas_bhai    = "wapas bhai" ;
 kw_jagah_bhai    = "jagah bhai" ;
 kw_dhancha_bhai  = "dhancha bhai" ;
 kw_niyam_bhai    = "niyam bhai" ;
+kw_mangao_bhai   = "mangao bhai" ;
 
 (* ------------------------------------------------------------------ *)
 (* Types                                                               *)
@@ -130,8 +136,9 @@ float_type      = "f64" ;
                   (* "f32" is reserved and rejected until a later release *)
 bool_type       = "sach" ;
 string_type     = "shabd" ;
-struct_type     = identifier ;
-                  (* resolves to a struct declared earlier in the program *)
+struct_type     = identifier , [ "." , identifier ] ;
+                  (* resolves to a struct declared earlier in the program or
+                     exported by an imported module *)
 protocol_type   = identifier ;
                   (* resolves to a protocol declared earlier in the program;
                      valid as a variable, parameter, or return type, but not
@@ -241,9 +248,9 @@ primary         = integer_literal
                 | "(" , expression , ")" ;
 
 cast            = type , "(" , expression , ")" ;
-call            = identifier , "(" , [ arg_list ] , ")" ;
+call            = identifier , [ "." , identifier ] , "(" , [ arg_list ] , ")" ;
 arg_list        = expression , { "," , expression } ;
 
-struct_literal  = identifier , "(" , [ field_init , { "," , field_init } ] , ")" ;
+struct_literal  = identifier , [ "." , identifier ] , "(" , [ field_init , { "," , field_init } ] , ")" ;
 field_init      = identifier , ":" , expression ;
                   (* every field must be named exactly once *)

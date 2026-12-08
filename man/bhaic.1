@@ -345,6 +345,29 @@ may not be assigned to it.  Protocol values may not be printed, compared, used
 in arithmetic, indexed, cast, stored as a struct field, or converted back to
 their concrete struct.  A method call on a protocol value is one indirect call
 through the table.
+.SS Modules and standard library
+Embedded standard library modules are imported immediately after
+.B hi bhai
+with
+.BI "mangao bhai " """name"";" .
+Only imported modules are parsed and emitted into the output binary.
+The v1 embedded modules are
+.B io
+.RI ( padho ,
+.IR likho ,
+.IR chhapo ,
+returning
+.I PadhoNatija
+and
+.IR LikhoNatija )
+and
+.B paath
+.RI ( lambai ,
+.IR jodo ,
+.IR barabar ,
+.IR kaato ,
+returning
+.IR KaatNatija ).
 .SS Built-in functions
 The following built-ins are available.  Hinglish aliases are shown in
 parentheses.

@@ -1,0 +1,31 @@
+dhancha bhai KaatNatija {
+    ok: sach;
+    data: shabd;
+    err: i32;
+}
+
+kaam bhai lambai(s: shabd): i64 {
+    wapas bhai len(s);
+}
+
+kaam bhai jodo(a: shabd, b: shabd): shabd {
+    wapas bhai a + b;
+}
+
+kaam bhai barabar(a: shabd, b: shabd): sach {
+    wapas bhai a == b;
+}
+
+kaam bhai kaato(s: shabd, shuru: i64, lambai: i64): KaatNatija {
+    bhai ye hai n = len(s);
+    agar bhai (shuru < 0 || lambai < 0 || lambai > n || shuru > n - lambai) {
+        wapas bhai KaatNatija(ok: galat, data: "", err: 1);
+    }
+    bhai ye hai b = buf_new(lambai);
+    bhai ye hai i = 0;
+    jab tak bhai (i < lambai) {
+        b[i] = s[shuru + i];
+        i = i + 1;
+    }
+    wapas bhai KaatNatija(ok: sahi, data: buf_to_str(b), err: 0);
+}

@@ -54,6 +54,10 @@
 <a href="grammar.html" data-nav-link><span>Grammar</span></a>
 <a href="builtins.html" data-nav-link><span>Built-ins</span></a>
 <a href="memory-and-arenas.html" data-nav-link><span>Memory and arenas</span></a>
+<a href="structs.html" data-nav-link><span>Value structs</span></a>
+<a href="protocols.html" data-nav-link><span>Protocols</span></a>
+<a href="modules.html" data-nav-link><span>Modules</span></a>
+<a href="best-practices.html" data-nav-link><span>Best practices</span></a>
 <a href="manpage.html" data-nav-link><span>Man page</span></a>
 </div>
 <div class="nav-group" data-nav-group>
@@ -79,6 +83,8 @@
 <li class="toc-level-2"><a href="#compiler-errors">Compiler errors</a></li>
 <li class="toc-level-3"><a href="#lexer-errors">Lexer errors</a></li>
 <li class="toc-level-3"><a href="#syntax-errors">Syntax errors</a></li>
+<li class="toc-level-3"><a href="#struct-and-protocol-errors">Struct and protocol errors</a></li>
+<li class="toc-level-3"><a href="#module-and-import-errors">Module and import errors</a></li>
 <li class="toc-level-3"><a href="#tool-errors">Tool errors</a></li>
 <li class="toc-level-2"><a href="#runtime-errors">Runtime errors</a></li>
 <li class="toc-level-2"><a href="#debugging-a-program">Debugging a program</a></li>
@@ -132,22 +138,42 @@ rm -f bhaic.o
 [PASS] 11_hinglish_syntax
 [PASS] 12_jagah_scoped
 [PASS] 13_floats
+[PASS] 14_structs
+[PASS] 15_protocols
+[PASS] 15b_protocols_multi
 [PASS] compile_uaf
 [PASS] compile_escape
 [PASS] compile_f32_decl
 [PASS] compile_f32_cast
 [PASS] compile_float_overflow
+[PASS] struct_missing_field
+[PASS] struct_dup_field
+[PASS] struct_unknown_field
+[PASS] struct_uninitialized
+[PASS] struct_scalar_mismatch
+[PASS] struct_khud_outside
+[PASS] struct_print_rejected
+[PASS] struct_param_mismatch
+[PASS] proto_no_impl
+[PASS] proto_late_impl
+[PASS] proto_missing_method
+[PASS] proto_sig_mismatch
+[PASS] proto_field
+[PASS] proto_nalla
+[PASS] proto_print
+[PASS] proto_sig_type
+[PASS] proto_untyped_param
 [PASS] runtime_f64_from_nalla
 [PASS] runtime_float_bad_arith
 [PASS] runtime_float_cast_range
 [PASS] runtime_float_cast_nan
 [PASS] emit_asm_flag
-Summary: 22 passed, 0 failed
+Summary: 42 passed, 0 failed
 </code></pre>
 <p><code>test.sh</code> compiles each example, runs the resulting binary, and compares the
-full stdout. It also checks that compile-time memory and float errors are
-rejected, that float runtime errors fire, and that <code>-S</code> emits a non-empty
-assembly file.</p>
+full stdout. It also checks that compile-time memory, float, struct, and
+protocol errors are rejected, that float runtime errors fire, and that <code>-S</code>
+emits a non-empty assembly file.</p>
 <p>The TCP example (<code>09_tcp_server</code>) is not in the suite because it needs a free
 local port. Run it manually:</p>
 <pre><code class="language-bash">./bhaic examples/09_tcp_server.bhai -o /tmp/tcp_demo
@@ -302,6 +328,168 @@ produced.</p>
 <td><code>&#39;jagah bhai&#39; nesting too deep</code></td>
 <td>More than 64 nested regions</td>
 <td>Flatten the nesting</td>
+</tr>
+</tbody></table></div>
+<h3 id="struct-and-protocol-errors">Struct and protocol errors</h3>
+<p>Structs (<code>dhancha bhai</code>) and protocols (<code>niyam bhai</code>) are checked while the
+program is parsed. These messages identify the specific problem:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Message</th>
+<th>Meaning</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>struct already defined</code></td>
+<td>A <code>dhancha bhai</code> name was declared twice</td>
+<td>Rename one of the structs</td>
+</tr>
+<tr>
+<td><code>duplicate struct field</code></td>
+<td>Two fields in a struct have the same name</td>
+<td>Give every field a unique name</td>
+</tr>
+<tr>
+<td><code>invalid struct field type</code></td>
+<td>A field uses a type that structs do not allow</td>
+<td>Use <code>i8</code>–<code>i64</code>, <code>f64</code>, <code>sach</code>, <code>shabd</code>, or an already-declared struct</td>
+</tr>
+<tr>
+<td><code>struct must declare at least one field</code></td>
+<td>A struct declaration is empty</td>
+<td>Declare at least one field</td>
+</tr>
+<tr>
+<td><code>struct variable must be initialized</code></td>
+<td>A struct-typed variable has no initialiser</td>
+<td>Initialise it from a struct literal or another value of the same type</td>
+</tr>
+<tr>
+<td><code>invalid struct literal</code></td>
+<td>A struct literal is not valid for its type</td>
+<td>Use <code>Point(x: 1, y: 2)</code> and name every field once</td>
+</tr>
+<tr>
+<td><code>missing struct field in literal</code></td>
+<td>A struct literal omits a field</td>
+<td>Supply every field</td>
+</tr>
+<tr>
+<td><code>duplicate struct field in literal</code></td>
+<td>A struct literal names the same field twice</td>
+<td>Name each field exactly once</td>
+</tr>
+<tr>
+<td><code>unknown struct field</code></td>
+<td>A field name is not part of the struct</td>
+<td>Use a declared field name</td>
+</tr>
+<tr>
+<td><code>struct types do not match</code></td>
+<td>A struct value is used where a different struct or a scalar is required</td>
+<td>Use the matching struct type, or read a field instead</td>
+</tr>
+<tr>
+<td><code>struct value not allowed here</code></td>
+<td>A struct or protocol value was used where a scalar is required</td>
+<td>Print or operate on a field or method result instead</td>
+</tr>
+<tr>
+<td><code>unknown method</code></td>
+<td>A method call names a method the struct does not declare</td>
+<td>Declare <code>kaam bhai Type.method(...)</code> before the call</td>
+</tr>
+<tr>
+<td><code>method receiver is not a struct</code></td>
+<td>A method was declared on a non-struct type</td>
+<td>Declare the receiver as a <code>dhancha bhai</code> struct</td>
+</tr>
+<tr>
+<td><code>&#39;khud&#39; is only valid inside a method</code></td>
+<td><code>khud</code> was used outside a method body</td>
+<td>Move the code into a method, or name the variable directly</td>
+</tr>
+<tr>
+<td><code>protocol already defined</code></td>
+<td>A <code>niyam bhai</code> name was declared twice</td>
+<td>Rename one of the protocols</td>
+</tr>
+<tr>
+<td><code>duplicate protocol method</code></td>
+<td>A protocol lists the same method name twice</td>
+<td>Keep one signature per method</td>
+</tr>
+<tr>
+<td><code>unknown protocol</code></td>
+<td>A <code>niyam bhai</code> clause names an undeclared protocol</td>
+<td>Declare the protocol before the struct that implements it</td>
+</tr>
+<tr>
+<td><code>struct does not implement protocol method</code></td>
+<td>A struct claims a protocol but is missing a method</td>
+<td>Implement every protocol method on the struct</td>
+</tr>
+<tr>
+<td><code>method signature mismatch</code></td>
+<td>An implementation differs from the protocol signature</td>
+<td>Match the name, parameter count and types, and return type exactly</td>
+</tr>
+<tr>
+<td><code>protocol used before all implementors are defined</code></td>
+<td>An implementor was declared after the protocol&#39;s first use</td>
+<td>Declare all implementors and their methods before using the protocol as a type</td>
+</tr>
+<tr>
+<td><code>protocol fields are not supported</code></td>
+<td>A struct field has a protocol type</td>
+<td>Store a concrete struct, or use a protocol-typed variable or parameter</td>
+</tr>
+<tr>
+<td><code>protocol value cannot be nalla</code></td>
+<td>A protocol value was initialised or assigned <code>nalla</code></td>
+<td>Initialise it from an implementing struct or another protocol value</td>
+</tr>
+<tr>
+<td><code>protocol types are not allowed in protocol method signatures</code></td>
+<td>A protocol method mentions a protocol type</td>
+<td>Use scalar types or concrete structs in the signature</td>
+</tr>
+</tbody></table></div>
+<h3 id="module-and-import-errors">Module and import errors</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Message</th>
+<th>Meaning</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>unknown module &quot;...&quot;</code></td>
+<td><code>mangao bhai</code> names a module that is not embedded</td>
+<td>Import <code>&quot;io&quot;</code> or <code>&quot;paath&quot;</code></td>
+</tr>
+<tr>
+<td><code>module &quot;...&quot; is not imported</code></td>
+<td>A module member or type was used without an import</td>
+<td>Add <code>mangao bhai &quot;...&quot;;</code> right after <code>hi bhai</code></td>
+</tr>
+<tr>
+<td><code>module &quot;...&quot; has no member &quot;...&quot;</code></td>
+<td>The module does not export that function or struct</td>
+<td>Check the exported names on the <a href="modules.html">modules page</a></td>
+</tr>
+<tr>
+<td><code>imports must appear immediately after &#39;hi bhai&#39;</code></td>
+<td><code>mangao bhai</code> appeared after a declaration or statement</td>
+<td>Move all imports to the top of the program</td>
+</tr>
+<tr>
+<td><code>module name conflicts with declaration</code></td>
+<td>A variable, function, struct, or protocol shadows an imported module</td>
+<td>Rename the declaration</td>
 </tr>
 </tbody></table></div>
 <h3 id="tool-errors">Tool errors</h3>
@@ -498,8 +686,10 @@ Yes. <code>f64</code> is IEEE-754 binary64. Write a decimal literal such as <cod
 <code>1e3</code>, declare <code>bhai ye hai x: f64 = 1.5;</code>, or cast with <code>f64(42)</code>. <code>f32</code> is
 reserved for a future release.</p>
 <p><strong>Are there arrays or structs?</strong>
-Not as built-in types. Use a byte buffer (<code>buf_new</code>) for byte data, or encode
-fields with separate variables. Strings are byte-indexed.</p>
+Yes for structs: inline value structs are declared with <code>dhancha bhai</code> and
+described in the <a href="language-reference.html#structs">language reference</a>. Use a
+byte buffer (<code>buf_new</code>) for byte data. There are still no arrays, and strings
+are byte-indexed.</p>
 <p><strong>Is there a garbage collector?</strong>
 No. See <a href="memory-and-arenas.html">Memory and arenas</a>.</p>
 <p><strong>Can I call C functions?</strong>

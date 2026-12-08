@@ -67,6 +67,18 @@ run_test "15_protocols" "examples/15_protocols.bhai" $'boxed copy:\ncircle 12.56
 
 run_test "15b_protocols_multi" "examples/15b_protocols_multi.bhai" $'9 square'
 
+run_test "16_modules" "examples/16_modules.bhai" $'write: sahi 17 0\nread: sahi Namaste Bhailang! 0\nmissing: galat -1\nchhapo: ok\nstdout: sahi 11\nlen: 17\neq: sahi galat\nslice: sahi Bhailang 0\nbad_slice: galat 1\nmanual: sahi manual'
+
+# Duplicate module imports are idempotent
+printf '%s\n' $'hi bhai\n    mangao bhai "paath";\n    mangao bhai "paath";\n    bol bhai paath.lambai("abcd");\nbye bhai' > /tmp/bhai_mod_dup.bhai
+run_test "mod_dup_import" "/tmp/bhai_mod_dup.bhai" $'4'
+rm -f /tmp/bhai_mod_dup.bhai
+
+# Unified PR6 integration test: structs + protocols + jagah promotion + io + paath
+printf '%s\n' $'hi bhai\n    mangao bhai "io";\n    mangao bhai "paath";\n    niyam bhai Summary {\n        kaam bhai render(): shabd;\n    }\n    dhancha bhai Note niyam bhai Summary {\n        title: shabd;\n        count: i32;\n    }\n    kaam bhai Note.render(): shabd {\n        wapas bhai paath.jodo(khud.title, ":ok");\n    }\n    kaam bhai make_note(): Note {\n        jagah bhai {\n            bhai ye hai s = paath.jodo("doc", "_1");\n            wapas bhai Note(title: s, count: 3);\n        }\n    }\n    bhai ye hai n = make_note();\n    bhai ye hai sum: Summary = n;\n    bhai ye hai p = "/tmp/bhai_pr6_unified.txt";\n    bhai ye hai wr = io.likho(p, sum.render());\n    bhai ye hai rd = io.padho(p);\n    syscall(87, p);\n    bol bhai wr.ok, rd.ok, rd.data, paath.lambai(rd.data);\nbye bhai' > /tmp/bhai_pr6_unified.bhai
+run_test "unified_pr6" "/tmp/bhai_pr6_unified.bhai" $'sahi sahi doc_1:ok 8'
+rm -f /tmp/bhai_pr6_unified.bhai
+
 # Negative compile-time memory safety tests
 run_compile_err_test() {
     local name="$1"
@@ -138,6 +150,24 @@ run_compile_err_test "proto_sig_type" $'hi bhai\n    niyam bhai A { kaam bhai f(
 
 run_compile_err_test "proto_untyped_param" $'hi bhai\n    niyam bhai Shape { kaam bhai area(): i32; }\n    dhancha bhai P niyam bhai Shape { a: i32; }\n    kaam bhai P.area(): i32 { wapas bhai khud.a; }\n    kaam bhai f(x) { }\n    bhai ye hai p = P(a: 1);\n    bhai ye hai s: Shape = p;\n    f(s);\nbye bhai' "struct types do not match"
 
+run_compile_err_test "mod_unknown" $'hi bhai\n    mangao bhai "nahi";\nbye bhai' 'unknown module "nahi"'
+
+run_compile_err_test "mod_not_imported" $'hi bhai\n    io.padho("x");\nbye bhai' 'module "io" is not imported'
+
+run_compile_err_test "mod_no_member" $'hi bhai\n    mangao bhai "io";\n    io.nahi();\nbye bhai' 'module "io" has no member "nahi"'
+
+run_compile_err_test "mod_import_order" $'hi bhai\n    bhai ye hai x = 1;\n    mangao bhai "io";\nbye bhai' "imports must appear immediately after 'hi bhai'"
+
+run_compile_err_test "mod_alias_var" $'hi bhai\n    mangao bhai "io";\n    bhai ye hai io = 1;\nbye bhai' "module name conflicts with declaration"
+
+run_compile_err_test "mod_alias_fn" $'hi bhai\n    mangao bhai "io";\n    kaam bhai io() { }\nbye bhai' "module name conflicts with declaration"
+
+run_compile_err_test "mod_alias_struct" $'hi bhai\n    mangao bhai "io";\n    dhancha bhai io { x: i32; }\nbye bhai' "module name conflicts with declaration"
+
+run_compile_err_test "mod_alias_proto" $'hi bhai\n    mangao bhai "io";\n    niyam bhai io { kaam bhai f(); }\nbye bhai' "module name conflicts with declaration"
+
+run_compile_err_test "mod_type_not_imported" $'hi bhai\n    bhai ye hai r: io.PadhoNatija = nalla;\nbye bhai' 'module "io" is not imported'
+
 run_runtime_err_test() {
     local name="$1"
     local code="$2"
@@ -176,7 +206,7 @@ run_runtime_err_test "runtime_float_cast_range" $'hi bhai\n    bol bhai i32(1e30
 
 run_runtime_err_test "runtime_float_cast_nan" $'hi bhai\n    bol bhai i32(0.0 / 0.0);\nbye bhai' "invalid float conversion"
 
-# Also test -S assembly emission flag
+# Also test -S assembly emission flag and selective module emission
 ./bhaic examples/01_hello.bhai -S -o /tmp/bhai_test_asm.s
 if [ -s /tmp/bhai_test_asm.s ]; then
     echo "[PASS] emit_asm_flag"
@@ -186,6 +216,17 @@ else
     fail=$((fail + 1))
 fi
 rm -f /tmp/bhai_test_asm.s
+
+printf '%s\n' $'hi bhai\n    mangao bhai "paath";\n    bol bhai paath.lambai("abc");\nbye bhai' > /tmp/bhai_paath_only.bhai
+./bhaic /tmp/bhai_paath_only.bhai -S -o /tmp/bhai_paath_only.s
+if grep -q "__bhai_mod_paath_" /tmp/bhai_paath_only.s && ! grep -q "__bhai_mod_io_" /tmp/bhai_paath_only.s; then
+    echo "[PASS] mod_selective_emit"
+    pass=$((pass + 1))
+else
+    echo "[FAIL] mod_selective_emit"
+    fail=$((fail + 1))
+fi
+rm -f /tmp/bhai_paath_only.bhai /tmp/bhai_paath_only.s
 
 echo "Summary: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

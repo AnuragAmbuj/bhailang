@@ -122,17 +122,24 @@
 # Struct / protocol compile-time limits
 .equ MAX_STRUCTS, 64
 .equ MAX_FIELDS, 32
-.equ STRUCT_ENTRY_SIZE, 96     # name(64) + name_len(8) + field_count(8) + size(8) + align(8)
+.equ STRUCT_ENTRY_SIZE, 104    # name(64) + name_len(8) + field_count(8) + size(8) + align(8) + module_id(8)
 .equ FIELD_ENTRY_SIZE, 96      # name(64) + name_len(8) + offset(8) + type(8) + width(8)
 .equ MAX_STRUCT_SIZE, 256
 .equ MAX_USER_METHODS, 256
 
 .equ MAX_PROTOCOLS, 32
 .equ MAX_PROTO_METHODS, 16
-.equ PROTO_ENTRY_SIZE, 144     # name(64) + name_len(8) + method_count(8) + frozen(8) + payload(8) + total(8) + impl_count(8) + impl_ids[8] + pad
+.equ PROTO_ENTRY_SIZE, 184     # name(64) + name_len(8) + method_count(8) + frozen(8) + payload(8) + total(8) + impl_count(8) + impl_ids[8](64) + module_id(8)
 .equ PROTO_METHOD_SIZE, 240    # same layout as a user function entry
 .equ PROTO_MAX_PAYLOAD, 256
 .equ MAX_PROTO_IMPLS, 8
+
+# Module limits. Module ids are 1-based; 0 means the user program.
+.equ MAX_MODULES, 2
+.equ MAX_IMPORTS, 16
+.equ MODULE_ENTRY_SIZE, 32     # name_ptr(8) + name_len(8) + source_ptr(8) + source_len(8)
+.equ MODULE_ID_IO, 1
+.equ MODULE_ID_PAATH, 2
 
 # Buffer & Table Capacities
 .equ SRC_BUF_SIZE, 1048576        # 1 MB source buffer
@@ -144,7 +151,7 @@
 .equ SYMBOL_SIZE, 112             # name(64) + name_len(8) + stack_offset(8) + var_type(8) + region_id(8) + is_dead(8) + var_size(8)
 .equ MAX_REGIONS, 64              # max nested jagah bhai blocks
 .equ MAX_USER_FNS, 256            # 256 user-defined functions and methods
-.equ USER_FN_SIZE, 240            # name(64) + name_len(8) + param_count(8) + ret_type(8) + param_types(16*8) + recv_type(8)
+.equ USER_FN_SIZE, 240            # name(64) + name_len(8) + param_count(8) + ret_type(8) + param_types(16*8) + recv_type(8) + module_id(8) + pad(8)
 .equ MAX_PARAMS, 16
 .equ MAX_SCOPES, 64
 .equ MAX_LOOP_DEPTH, 64

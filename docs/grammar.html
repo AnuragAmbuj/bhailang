@@ -54,6 +54,10 @@
 <a href="grammar.html" data-nav-link aria-current="page"><span>Grammar</span></a>
 <a href="builtins.html" data-nav-link><span>Built-ins</span></a>
 <a href="memory-and-arenas.html" data-nav-link><span>Memory and arenas</span></a>
+<a href="structs.html" data-nav-link><span>Value structs</span></a>
+<a href="protocols.html" data-nav-link><span>Protocols</span></a>
+<a href="modules.html" data-nav-link><span>Modules</span></a>
+<a href="best-practices.html" data-nav-link><span>Best practices</span></a>
 <a href="manpage.html" data-nav-link><span>Man page</span></a>
 </div>
 <div class="nav-group" data-nav-group>
@@ -120,7 +124,12 @@ a literal terminal.</p>
 (* Lexical structure                                                   *)
 (* ------------------------------------------------------------------ *)
 
-program         = &quot;hi bhai&quot; , { top_level } , &quot;bye bhai&quot; , end_of_input ;
+program         = &quot;hi bhai&quot; , { import } , { top_level } , &quot;bye bhai&quot; , end_of_input ;
+
+module          = { module_item } , end_of_input ;
+module_item     = struct_decl | protocol_decl | function ;
+
+import          = &quot;mangao bhai&quot; , string_literal , &quot;;&quot; ;
 
 end_of_input    = (* end of source *) ;
 
@@ -213,6 +222,7 @@ kw_wapas_bhai    = &quot;wapas bhai&quot; ;
 kw_jagah_bhai    = &quot;jagah bhai&quot; ;
 kw_dhancha_bhai  = &quot;dhancha bhai&quot; ;
 kw_niyam_bhai    = &quot;niyam bhai&quot; ;
+kw_mangao_bhai   = &quot;mangao bhai&quot; ;
 
 (* ------------------------------------------------------------------ *)
 (* Types                                                               *)
@@ -226,8 +236,9 @@ float_type      = &quot;f64&quot; ;
                   (* &quot;f32&quot; is reserved and rejected until a later release *)
 bool_type       = &quot;sach&quot; ;
 string_type     = &quot;shabd&quot; ;
-struct_type     = identifier ;
-                  (* resolves to a struct declared earlier in the program *)
+struct_type     = identifier , [ &quot;.&quot; , identifier ] ;
+                  (* resolves to a struct declared earlier in the program or
+                     exported by an imported module *)
 protocol_type   = identifier ;
                   (* resolves to a protocol declared earlier in the program;
                      valid as a variable, parameter, or return type, but not
@@ -337,10 +348,10 @@ primary         = integer_literal
                 | &quot;(&quot; , expression , &quot;)&quot; ;
 
 cast            = type , &quot;(&quot; , expression , &quot;)&quot; ;
-call            = identifier , &quot;(&quot; , [ arg_list ] , &quot;)&quot; ;
+call            = identifier , [ &quot;.&quot; , identifier ] , &quot;(&quot; , [ arg_list ] , &quot;)&quot; ;
 arg_list        = expression , { &quot;,&quot; , expression } ;
 
-struct_literal  = identifier , &quot;(&quot; , [ field_init , { &quot;,&quot; , field_init } ] , &quot;)&quot; ;
+struct_literal  = identifier , [ &quot;.&quot; , identifier ] , &quot;(&quot; , [ field_init , { &quot;,&quot; , field_init } ] , &quot;)&quot; ;
 field_init      = identifier , &quot;:&quot; , expression ;
                   (* every field must be named exactly once *)
 </code></pre>
@@ -457,6 +468,11 @@ not parse.</p>
 <td>call <code>()</code> and index <code>[]</code></td>
 <td>postfix</td>
 </tr>
+<tr>
+<td align="right">13</td>
+<td><code>.</code> field access and <code>.method()</code> call</td>
+<td>postfix</td>
+</tr>
 </tbody></table></div>
 <p>Parentheses override precedence anywhere an expression is allowed.</p>
 <h2 id="limits">Limits</h2>
@@ -487,6 +503,34 @@ not parse.</p>
 <tr>
 <td>Functions</td>
 <td align="right">256</td>
+</tr>
+<tr>
+<td>Structs per program</td>
+<td align="right">64</td>
+</tr>
+<tr>
+<td>Fields per struct</td>
+<td align="right">32</td>
+</tr>
+<tr>
+<td>Struct size</td>
+<td align="right">256 bytes</td>
+</tr>
+<tr>
+<td>Protocols per program</td>
+<td align="right">32</td>
+</tr>
+<tr>
+<td>Methods per protocol</td>
+<td align="right">16</td>
+</tr>
+<tr>
+<td>Implementors per protocol</td>
+<td align="right">8</td>
+</tr>
+<tr>
+<td>Protocol payload</td>
+<td align="right">256 bytes (value at most 264 bytes)</td>
 </tr>
 <tr>
 <td>Nested lexical scopes</td>

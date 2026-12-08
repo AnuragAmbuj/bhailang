@@ -187,11 +187,21 @@ Semantics:
 5. `bas kar bhai` (break) and `agla dekh bhai` (continue) also restore and free
    any regions opened inside the loop.
 
-Promotion applies to strings and buffers:
+Promotion applies to strings, buffers, and `shabd` fields inside structs or
+protocols:
 
 - a string is copied byte-for-byte,
 - a buffer's logical bytes are copied into a new buffer,
-- other values (`nalla`, integers, booleans, sized integers) pass through.
+- a struct or protocol returned with `wapas bhai` has its `shabd` fields (and
+  nested struct `shabd` fields) promoted into the caller's arena before the
+  temporary arena is freed,
+- other values (`nalla`, integers, booleans, sized integers, `f64`) pass through.
+
+Structs and protocols themselves live on the stack (never heap-allocated), so
+returning them copies their bytes and promotes any `shabd` pointers they hold.
+Do not assign a struct or protocol containing a region-allocated `shabd` to an
+outer variable directly inside a `jagah bhai` block without returning it via
+`wapas bhai`.
 
 ## Compile-time safety checks
 

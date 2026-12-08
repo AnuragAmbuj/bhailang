@@ -345,7 +345,8 @@ ins_colon_nl2:             .asciz ":\n"
 peek_tok:
     mov rax, qword ptr [cur_tok_idx]
     imul rax, TOKEN_SIZE
-    lea r9, [tokens_buf + rax]
+    mov r9, qword ptr [tokens_base]
+    add r9, rax
     mov rax, qword ptr [r9]
     mov rdx, qword ptr [r9 + 8]
     mov rcx, qword ptr [r9 + 16]
@@ -358,7 +359,8 @@ peek_tok_at:
     cmp rax, qword ptr [tok_count]
     jge .Lpta_eof
     imul rax, TOKEN_SIZE
-    mov rax, qword ptr [tokens_buf + rax]
+    mov rcx, qword ptr [tokens_base]
+    mov rax, qword ptr [rcx + rax]
     ret
 .Lpta_eof:
     xor rax, rax
@@ -935,6 +937,11 @@ emit_fn_label:
     push rbx
     push r12
     mov rbx, rdi
+    cmp qword ptr [rbx + 224], 0
+    je .Lefl_no_mod
+    mov rdi, qword ptr [rbx + 224]
+    call emit_module_prefix
+.Lefl_no_mod:
     cmp qword ptr [rbx + 216], 0
     je .Lefl_plain
     lea rdi, [ins_bm_lbl_pfx]
@@ -951,8 +958,11 @@ emit_fn_label:
     call emit_to_cur_bytes
     jmp .Lefl_done
 .Lefl_plain:
+    cmp qword ptr [rbx + 224], 0
+    jne .Lefl_plain_name_only
     lea rdi, [ins_bfn_lbl_pfx]
     call emit_cstr
+.Lefl_plain_name_only:
     mov rdi, rbx
     mov rsi, qword ptr [rbx + 64]
     call emit_to_cur_bytes
@@ -1010,11 +1020,66 @@ parse_type:
     mov rbx, TAG_STR
     jmp .Lpt_adv
 .Lpt_ident:
+    push rdx
+    push rcx
+    mov rdi, 1
+    call peek_tok_at
+    cmp rax, TOK_DOT
+    jne .Lpt_local_ident
+
+    pop rcx
+    pop rdx
     mov rdi, rdx
     mov rsi, rcx
+    call module_lookup
+    test rax, rax
+    jz .Lpt_unknown
+    mov rbx, rax              # module_id
+    mov rdi, rbx
+    call module_require_imported
+    call advance_tok          # consume module name
+    call advance_tok          # consume '.'
+    call peek_tok
+    cmp rax, TOK_IDENT
+    jne .Lpt_unknown
+    push rdx
+    push rcx
+    mov rdi, rdx
+    mov rsi, rcx
+    call module_name_is_private
+    pop rcx
+    pop rdx
+    test rax, rax
+    jnz .Lpt_mod_no_member
+    mov rdi, rdx
+    mov rsi, rcx
+    push rdx
+    push rcx
+    mov rdx, rbx
+    call struct_lookup_in_module
+    pop rcx
+    pop rdx
+    test rax, rax
+    jz .Lpt_mod_no_member
+    mov rdi, rax
+    call struct_type_id
+    mov rbx, rax
+    jmp .Lpt_adv
+
+.Lpt_mod_no_member:
+    mov rdi, rbx
+    mov rsi, rdx
+    mov rdx, rcx
+    call module_error_no_member
+
+.Lpt_local_ident:
+    mov rdi, qword ptr [rsp + 8]
+    mov rsi, qword ptr [rsp]
     call struct_lookup
     test rax, rax
-    jnz .Lpt_ident_struct
+    jnz .Lpt_local_struct
+    pop rcx
+    pop rdx
     mov rdi, rdx
     mov rsi, rcx
     call protocol_lookup
@@ -1030,6 +1095,8 @@ parse_type:
     call protocol_type_id
     mov rbx, rax
     jmp .Lpt_adv
+.Lpt_local_struct:
+    add rsp, 16
 .Lpt_ident_struct:
     mov rdi, rax
     call struct_type_id
@@ -1165,6 +1232,11 @@ parse_protocol_decl:
     call fn_lookup
     test rax, rax
     jnz .Lppd_collide
+    mov rdi, r12
+    mov rsi, r13
+    call module_alias_conflict
+    test rax, rax
+    jnz .Lppd_mod_collide
 
     mov rdi, r12
     mov rsi, r13
@@ -1303,6 +1375,9 @@ parse_protocol_decl:
     call parse_error
 .Lppd_collide:
     lea rdi, [err_struct_collide]
+    call parse_error
+.Lppd_mod_collide:
+    lea rdi, [err_module_collide]
     call parse_error
 .Lppd_method_dup:
     lea rdi, [err_proto_methoddup]
@@ -1629,6 +1704,11 @@ parse_struct_decl:
     call sym_lookup_full
     test rax, rax
     jnz .Lpsd_collide
+    mov rdi, r12
+    mov rsi, r13
+    call module_alias_conflict
+    test rax, rax
+    jnz .Lpsd_mod_collide
 
     call advance_tok          # consume struct name
 
@@ -1833,6 +1913,9 @@ parse_struct_decl:
 .Lpsd_collide:
     lea rdi, [err_struct_collide]
     call parse_error
+.Lpsd_mod_collide:
+    lea rdi, [err_module_collide]
+    call parse_error
 .Lpsd_dup_field:
     lea rdi, [err_struct_dup_field]
     call parse_error
@@ -1931,6 +2014,8 @@ emit_param_normalize:
 # parse_program() -> parses hi bhai ... bye bhai
 # Emits user functions into all_fns_buf and main body into fn_body_buf
 parse_program:
+    lea rax, [tokens_buf]
+    mov qword ptr [tokens_base], rax
     mov qword ptr [cur_tok_idx], 0
     mov qword ptr [label_counter], 0
     mov qword ptr [loop_depth], 0
@@ -1940,10 +2025,15 @@ parse_program:
     call sym_init
     call struct_reset
     call protocol_reset
+    mov qword ptr [module_import_count], 0
+    mov qword ptr [cur_module_id], 0
 
     mov rdi, TOK_HI_BHAI
     lea rsi, [err_expect_hi]
     call expect_tok
+
+    call module_parse_imports
+    call module_parse_imported
 
 .Lpp_loop:
     call peek_tok
@@ -1951,6 +2041,8 @@ parse_program:
     je .Lpp_done
     cmp rax, TOK_EOF
     je .Lpp_missing_bye
+    cmp rax, TOK_MANGAO_BHAI
+    je .Lpp_import_order_err
     cmp rax, TOK_KAAM_BHAI
     je .Lpp_fn_def
     cmp rax, TOK_DHANCHA_BHAI
@@ -1974,6 +2066,9 @@ parse_program:
 
 .Lpp_missing_bye:
     lea rdi, [err_expect_bye]
+    call parse_error
+.Lpp_import_order_err:
+    lea rdi, [err_import_order]
     call parse_error
 
 .Lpp_done:
@@ -2107,6 +2202,11 @@ parse_fn_def:
 .Lpfd_plain:
     mov r12, qword ptr [rsp]
     mov r13, qword ptr [rsp + 8]
+    mov rdi, r12
+    mov rsi, r13
+    call module_alias_conflict
+    test rax, rax
+    jnz .Lpfd_mod_collide
 
 .Lpfd_after_name:
     mov rdi, TOK_LPAREN
@@ -2351,6 +2451,9 @@ parse_fn_def:
     call parse_error
 .Lpfd_field_collision:
     lea rdi, [err_method_field]
+    call parse_error
+.Lpfd_mod_collide:
+    lea rdi, [err_module_collide]
     call parse_error
 .Lpfd_err_id:
     lea rdi, [err_expect_ident]
@@ -3056,6 +3159,11 @@ emit_region_cleanup:
     call struct_lookup
     test rax, rax
     jnz .Lps_vd_struct_name_err
+    mov rdi, r12
+    mov rsi, r13
+    call module_alias_conflict
+    test rax, rax
+    jnz .Lps_vd_mod_collide
     call advance_tok
 
     xor rbx, rbx              # declared type = 0 (dynamic)
@@ -3292,6 +3400,9 @@ emit_region_cleanup:
     call parse_error
 .Lps_vd_struct_name_err:
     lea rdi, [err_struct_var_name]
+    call parse_error
+.Lps_vd_mod_collide:
+    lea rdi, [err_module_collide]
     call parse_error
 
 # Check if ident[...] = expr; vs expression statement ident[...];
@@ -5154,19 +5265,97 @@ parse_primary:
     mov rdi, 1
     call peek_tok_at
     cmp rax, TOK_LPAREN
+    je .Lp_paren_or_struct
+    cmp rax, TOK_DOT
     jne .Lp_ident_load
 
-    # Identifier followed by '(': struct literal or function call.
+    mov rdi, qword ptr [rsp + 8]
+    mov rsi, qword ptr [rsp]
+    call sym_lookup_full
+    test rax, rax
+    jnz .Lp_ident_load
+
+    mov rdi, qword ptr [rsp + 8]
+    mov rsi, qword ptr [rsp]
+    call module_lookup
+    test rax, rax
+    jz .Lp_ident_load
+
     pop rcx
     pop rdx
-    mov rdi, rdx
-    mov rsi, rcx
+    push rbx
+    push r12
+    push r13
+    mov rbx, rax
+    mov rdi, rbx
+    call module_require_imported
+    call advance_tok
+    call advance_tok
+    call peek_tok
+    cmp rax, TOK_IDENT
+    jne .Lp_mod_bad_member
+    mov r12, rdx
+    mov r13, rcx
+    mov rdi, r12
+    mov rsi, r13
+    call module_name_is_private
+    test rax, rax
+    jnz .Lp_mod_no_member
+    mov rdi, 1
+    call peek_tok_at
+    cmp rax, TOK_LPAREN
+    jne .Lp_mod_no_member
+
+    mov rdi, r12
+    mov rsi, r13
+    mov rdx, rbx
+    call struct_lookup_in_module
+    test rax, rax
+    jnz .Lp_mod_struct_lit
+
+    mov rdi, r12
+    mov rsi, r13
+    mov rdx, rbx
+    call fn_lookup_in_module
+    test rax, rax
+    jz .Lp_mod_no_member
+
+    push rax
+    call advance_tok
+    call advance_tok
+    mov rax, qword ptr [cur_tok_idx]
+    mov qword ptr [last_call_arg_tok], rax
+    call parse_call_args
+    mov rbx, rax
+    pop rax
+    jmp .Lp_call_user
+
+.Lp_mod_struct_lit:
+    mov rdi, rax
+    call parse_struct_literal
+    pop r13
+    pop r12
+    pop rbx
+    ret
+
+.Lp_mod_bad_member:
+    lea rdi, [err_expect_ident]
+    call parse_error
+
+.Lp_mod_no_member:
+    mov rdi, rbx
+    mov rsi, r12
+    mov rdx, r13
+    call module_error_no_member
+
+.Lp_paren_or_struct:
+    # Identifier followed by '(': struct literal or function call.
+    mov rdi, qword ptr [rsp + 8]
+    mov rsi, qword ptr [rsp]
     call struct_lookup
     test rax, rax
-    jnz .Lp_struct_literal
-    push rdx
-    push rcx
-    jmp .Lp_call
+    jz .Lp_call
+    add rsp, 16
 
 .Lp_struct_literal:
     mov rdi, rax
@@ -5640,7 +5829,8 @@ parse_primary:
     jne .Lp_bi_emit1_go
     mov rax, qword ptr [last_call_arg_tok]
     imul rax, TOKEN_SIZE
-    lea r8, [tokens_buf + rax]
+    mov r8, qword ptr [tokens_base]
+    add r8, rax
     cmp qword ptr [r8], TOK_IDENT
     jne .Lp_bi_emit1_go
     mov rdi, qword ptr [r8 + 8]

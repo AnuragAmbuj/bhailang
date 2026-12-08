@@ -16,12 +16,17 @@ struct_reset:
 
 # struct_lookup(rdi: name_ptr, rsi: name_len) -> rax: struct_ptr or 0
 struct_lookup:
+    mov rdx, qword ptr [cur_module_id]
+# struct_lookup_in_module(rdi: name_ptr, rsi: name_len, rdx: module_id) -> rax: struct_ptr or 0
+struct_lookup_in_module:
     push rbx
     push r12
     push r13
     push r14
+    push r15
     mov r12, rdi
     mov r13, rsi
+    mov r15, rdx
     xor r14, r14
 .Lstl_loop:
     cmp r14, qword ptr [struct_count]
@@ -29,6 +34,8 @@ struct_lookup:
     mov rax, r14
     imul rax, STRUCT_ENTRY_SIZE
     lea rbx, [struct_buf + rax]
+    cmp qword ptr [rbx + 96], r15
+    jne .Lstl_next
     mov rdi, rbx
     mov rsi, qword ptr [rbx + 64]
     mov rdx, r12
@@ -36,10 +43,12 @@ struct_lookup:
     call streq_len
     test rax, rax
     jnz .Lstl_found
+.Lstl_next:
     inc r14
     jmp .Lstl_loop
 .Lstl_found:
     mov rax, rbx
+    pop r15
     pop r14
     pop r13
     pop r12
@@ -47,6 +56,7 @@ struct_lookup:
     ret
 .Lstl_none:
     xor rax, rax
+    pop r15
     pop r14
     pop r13
     pop r12
@@ -220,6 +230,8 @@ struct_add:
     mov rax, qword ptr [rsp]
     mov qword ptr [rbx + 80], rax
     mov qword ptr [rbx + 88], r15
+    mov rax, qword ptr [cur_module_id]
+    mov qword ptr [rbx + 96], rax
     inc qword ptr [struct_count]
     mov rax, rbx
     add rsp, 16
