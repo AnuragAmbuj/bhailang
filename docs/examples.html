@@ -98,7 +98,7 @@
 <li class="toc-level-2"><a href="#17-geometry-pipeline-17_geometry_pipelinebhai">17. Geometry pipeline (17_geometry_pipeline.bhai)</a></li>
 <li class="toc-level-2"><a href="#18-ledger-parser-18_ledger_parserbhai">18. Ledger parser (18_ledger_parser.bhai)</a></li>
 <li class="toc-level-2"><a href="#19-data-structures-19_data_structuresbhai">19. Data structures (19_data_structures.bhai)</a></li>
-<li class="toc-level-2"><a href="#20-networking-20_networkingbhai">20. Networking (20_networking.bhai)</a></li>
+<li class="toc-level-2"><a href="#20-tcp--udp-networking-20_networkingbhai">20. TCP &amp; UDP networking (20_networking.bhai)</a></li>
 <li class="toc-level-2"><a href="#what-to-try-next">What to try next</a></li></ul>
 </nav>
         <h1 id="examples-cookbook">Examples cookbook</h1>
@@ -870,9 +870,60 @@ grand_total: 17.5
 ledger_io: sahi sahi lines: 4 bytes: 58
 </code></pre>
 <h2 id="19-data-structures-19_data_structuresbhai">19. Data structures (<code>19_data_structures.bhai</code>)</h2>
-<p>Exercises the four embedded data structure modules (<code>soochi</code>, <code>katara</code>, <code>naksha</code>, <code>samuh</code>): dynamic arrays (<code>IntSoochi</code>, <code>ShabdSoochi</code>), ring-buffer deques/stacks/queues (<code>IntDeque</code>, <code>ShabdDeque</code>, <code>IntDher</code>, <code>ShabdDher</code>, <code>IntKatar</code>, <code>ShabdKatar</code>), open-addressing hash maps with rehashing and tombstones (<code>ShabdIntNaksha</code>, <code>ShabdNaksha</code>, <code>IntIntNaksha</code>), and hash sets (<code>IntSamuh</code>, <code>ShabdSamuh</code>) (see <a href="https://github.com/AnuragAmbuj/bhailang/blob/mainline/examples/19_data_structures.bhai" target="_blank" rel="noopener noreferrer">examples/19_data_structures.bhai</a>).</p>
-<h2 id="20-networking-20_networkingbhai">20. Networking (<code>20_networking.bhai</code>)</h2>
-<p>Exercises <code>jaal</code>, <code>tcp</code>, and <code>udp</code> over loopback (<code>127.0.0.1</code>): TCP <code>listen</code>/<code>connect</code>/<code>accept</code> with peer IP/port, <code>set_nodelay</code>, <code>set_timeout</code>, <code>poll_read</code>, <code>bhejo</code>, <code>lo</code>/<code>lo_exact</code>, <code>shutdown</code>/EOF, and <code>band</code>; and UDP <code>bind</code>/<code>client</code>, <code>set_broadcast</code>, <code>set_timeout</code>, <code>set_nonblocking</code>, <code>bhejo_ko</code>, <code>lo_se</code> with peer IP/port, and <code>band</code> (see <a href="https://github.com/AnuragAmbuj/bhailang/blob/mainline/examples/20_networking.bhai" target="_blank" rel="noopener noreferrer">examples/20_networking.bhai</a>).</p>
+<p>Exercises the four embedded data structure modules (<code>soochi</code>, <code>katara</code>, <code>naksha</code>,
+<code>samuh</code>): dynamic arrays (<code>IntSoochi</code>, <code>ShabdSoochi</code>), ring-buffer
+deques/stacks/queues (<code>IntDeque</code>, <code>ShabdDeque</code>, <code>IntDher</code>, <code>ShabdDher</code>,
+<code>IntKatar</code>, <code>ShabdKatar</code>), open-addressing hash maps with rehashing and
+tombstones (<code>ShabdIntNaksha</code>, <code>ShabdNaksha</code>, <code>IntIntNaksha</code>), and hash sets
+(<code>IntSamuh</code>, <code>ShabdSamuh</code>) (see
+<a href="https://github.com/AnuragAmbuj/bhailang/blob/mainline/examples/19_data_structures.bhai" target="_blank" rel="noopener noreferrer">examples/19_data_structures.bhai</a>):</p>
+<pre><code class="language-text">il_empty: sahi 0
+il_empty_pop: galat 1
+il_len_cap: 10 16
+il_pao_3: sahi 30
+il_after_rakho: 999
+il_hatao_3: sahi 999 9 40
+il_oob: galat 1
+il_nikalo: sahi 90 8
+il_saaf: sahi 0
+sl: 3 do ek teen 1
+dq_len: 11 front: 5 back: 100
+dq_pops: 5 100 9
+sdq: a c b galat
+dher: 200 200 100 galat
+sdher: y x 1
+katar: 1 1 2 3 galat
+skatar: first second sahi
+sin_get: 22 sahi galat
+sin_del: sahi galat galat 2
+sin_rehash: 28 64 222 72
+sin_saaf: 0 galat
+sn: Bhailang sahi galat
+iin: 29 64 144 galat 841
+iset_add: sahi sahi galat
+iset_state: 27 64 sahi sahi galat
+iset_saaf: sahi 0
+sset_add: sahi sahi galat
+sset_ops: sahi sahi galat 1
+</code></pre>
+<h2 id="20-tcp--udp-networking-20_networkingbhai">20. TCP &amp; UDP networking (<code>20_networking.bhai</code>)</h2>
+<p>Exercises <code>jaal</code>, <code>tcp</code>, and <code>udp</code> over loopback (<code>127.0.0.1</code>): TCP
+<code>listen</code>/<code>connect</code>/<code>accept</code> with peer IP/port, <code>set_nodelay</code>, <code>set_timeout</code>,
+<code>poll_read</code>, <code>bhejo</code>, <code>lo</code>/<code>lo_exact</code>, <code>shutdown</code>/EOF, and <code>band</code>; and UDP
+<code>bind</code>/<code>client</code>, <code>set_broadcast</code>, <code>set_timeout</code>, <code>set_nonblocking</code>, <code>bhejo_ko</code>,
+<code>lo_se</code> with peer IP/port, and <code>band</code> (see
+<a href="https://github.com/AnuragAmbuj/bhailang/blob/mainline/examples/20_networking.bhai" target="_blank" rel="noopener noreferrer">examples/20_networking.bhai</a>):</p>
+<pre><code class="language-text">tcp accept: 127.0.0.1 sahi
+tcp opts: sahi sahi
+tcp poll: sahi 0 sahi 1
+tcp recv1: sahi HelloTCP! 9 galat
+tcp recv2: sahi sahi PongTCP 7
+tcp eof: sahi sahi sahi 0
+udp timeout: sahi sahi galat sahi
+udp nonblock: sahi sahi
+udp recv1: sahi sahi 1 sahi PingUDP 7 127.0.0.1 sahi
+udp recv2: sahi sahi PongUDP 7 127.0.0.1 19882
+</code></pre>
 <h2 id="what-to-try-next">What to try next</h2>
 <ul>
 <li>Change the FizzBuzz limit and add a <code>Buzz</code> branch.</li>

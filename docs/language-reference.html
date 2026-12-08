@@ -908,7 +908,8 @@ bye bhai
 function, struct, or protocol with the same name is a compile error.</li>
 <li>Exported functions and structs are accessed through <code>module.member</code>, and
 module struct types are written <code>module.StructName</code>. See the
-<a href="modules.html">Modules page</a> for the <code>io</code> and <code>paath</code> APIs.</li>
+<a href="modules.html">Modules page</a> for all 9 embedded modules (<code>io</code>, <code>paath</code>,
+<code>soochi</code>, <code>katara</code>, <code>naksha</code>, <code>samuh</code>, <code>jaal</code>, <code>tcp</code>, <code>udp</code>).</li>
 </ul>
 <h2 id="grammar">Grammar</h2>
 <p>The complete, canonical EBNF grammar lives on the <a href="grammar.html">Grammar</a> page
@@ -1027,6 +1028,10 @@ these cases:</p>
 <tr>
 <td>Identifier length</td>
 <td align="right">63 bytes</td>
+</tr>
+<tr>
+<td>Embedded modules</td>
+<td align="right">9</td>
 </tr>
 </tbody></table></div>
 <p>See <a href="compiler-internals.html">Compiler internals</a> for how these limits map to

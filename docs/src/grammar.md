@@ -109,6 +109,7 @@ The grammar has no fixed size, but the implementation does:
 | Nested lexical scopes | 64 |
 | Nested `jagah bhai` regions | 64 |
 | Nested loops | 64 |
+| Embedded modules | 9 |
 
 See [Language reference](language-reference.html) for the meaning of each
 production and [Compiler internals](compiler-internals.html) for how the limits

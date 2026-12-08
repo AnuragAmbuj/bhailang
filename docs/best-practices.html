@@ -101,9 +101,11 @@ inside the region is reclaimed when the region exits.</li>
 protocol from a <code>jagah bhai</code> block promotes its <code>shabd</code> fields into the
 caller&#39;s arena. Assigning a struct to an outer variable inside a region does
 not promote it.</li>
-<li><strong>Prefer <code>io</code> and <code>paath</code> over raw built-ins.</strong> <code>io.padho</code>, <code>io.likho</code>,
-<code>io.chhapo</code>, and <code>paath.*</code> return structured <code>{ ok, data, err }</code> results
-instead of raw file descriptors or negative errnos.</li>
+<li><strong>Prefer standard library modules (<code>io</code>, <code>paath</code>, <code>soochi</code>, <code>katara</code>,
+<code>naksha</code>, <code>samuh</code>, <code>jaal</code>, <code>tcp</code>, <code>udp</code>) over raw built-ins.</strong> <code>io.padho</code>,
+<code>io.likho</code>, <code>io.chhapo</code>, <code>paath.*</code>, and the data-structure/networking
+modules return structured <code>{ ok, ..., err }</code> results instead of raw file
+descriptors, panics, or negative errnos.</li>
 </ol>
 
         <footer class="page-footer">
