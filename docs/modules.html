@@ -133,9 +133,15 @@ dependencies at runtime.</li>
 <li><code>io.chhapo(data: shabd): io.LikhoNatija</code> — writes <code>data</code> to standard output.</li>
 </ul>
 <h2 id="paath-module"><code>paath</code> module</h2>
-<p>Result struct:</p>
+<p>Result structs:</p>
 <ul>
 <li><code>paath.KaatNatija</code>: <code>{ ok: sach; data: shabd; err: i32; }</code></li>
+<li><code>paath.AnkNatija</code>: <code>{ ok: sach; val: i64; err: i32; }</code> (<code>err = 1</code> on invalid syntax, <code>err = 2</code> on <code>i64</code> overflow)</li>
+</ul>
+<p>Builder struct (<code>paath.ShabdJod</code>):</p>
+<ul>
+<li>Constructors: <code>paath.shabd_jod(): paath.ShabdJod</code> (initial capacity 16), <code>paath.shabd_jod_cap(cap: i64): paath.ShabdJod</code></li>
+<li>Methods: <code>.naya()</code>, <code>.naya_cap(cap: i64)</code>, <code>.daalo(s: shabd)</code>, <code>.daalo_byte(b: i64)</code>, <code>.daalo_ank(n: i64)</code>, <code>.lambai(): i64</code>, <code>.saaf()</code>, <code>.banao(): shabd</code></li>
 </ul>
 <p>Functions:</p>
 <ul>
@@ -144,6 +150,16 @@ dependencies at runtime.</li>
 <li><code>paath.barabar(a: shabd, b: shabd): sach</code> — string equality.</li>
 <li><code>paath.kaato(s: shabd, shuru: i64, lambai: i64): paath.KaatNatija</code> —
 bounds-checked O(n) substring extraction.</li>
+<li><code>paath.khojo(s: shabd, sub: shabd): i64</code> — first index of <code>sub</code> in <code>s</code>, or <code>-1</code>.</li>
+<li><code>paath.khojo_se(s: shabd, sub: shabd, start: i64): i64</code> — first index of <code>sub</code> at or after <code>start</code>, or <code>-1</code>.</li>
+<li><code>paath.shamil(s: shabd, sub: shabd): sach</code> — returns <code>sahi</code> if <code>sub</code> occurs in <code>s</code>.</li>
+<li><code>paath.shuru_hota(s: shabd, pfx: shabd): sach</code> — prefix check.</li>
+<li><code>paath.khatam_hota(s: shabd, sfx: shabd): sach</code> — suffix check.</li>
+<li><code>paath.chhota(s: shabd): shabd</code> — ASCII lowercase copy.</li>
+<li><code>paath.bada(s: shabd): shabd</code> — ASCII uppercase copy.</li>
+<li><code>paath.kaato_kinare(s: shabd): shabd</code> — trims leading and trailing ASCII whitespace.</li>
+<li><code>paath.badlo(s: shabd, old: shabd, new: shabd): shabd</code> — replaces all occurrences of <code>old</code> with <code>new</code>.</li>
+<li><code>paath.ank_banao(s: shabd): paath.AnkNatija</code> — parses a signed 64-bit integer (trimming ASCII whitespace, supporting optional <code>+</code>/<code>-</code> and <code>i64</code> min <code>-9223372036854775808</code>).</li>
 </ul>
 <h2 id="soochi-module"><code>soochi</code> module</h2>
 <p>Dynamic arrays (<code>IntSoochi</code> and <code>ShabdSoochi</code>).</p>
@@ -196,6 +212,7 @@ bounds-checked O(n) substring extraction.</li>
 <p>Methods:</p>
 <ul>
 <li><code>.naya()</code>, <code>.naya_cap(cap)</code>, <code>.rakho(k, v)</code>, <code>.pao(k): *Natija</code>, <code>.hai(k): sach</code>, <code>.hatao(k): sach</code>, <code>.lambai(): i64</code>, <code>.saaf()</code>.</li>
+<li>Cursor iteration: <code>.shuru(): i64</code> (first occupied slot or <code>-1</code>), <code>.agla(slot: i64): i64</code> (next occupied slot or <code>-1</code>), <code>.kunji_at(slot: i64)</code> (key at slot, or <code>&quot;&quot;</code>/<code>0</code> if invalid), <code>.maan_at(slot: i64)</code> (value at slot, or <code>0</code>/<code>&quot;&quot;</code> if invalid).</li>
 </ul>
 <h2 id="samuh-module"><code>samuh</code> module</h2>
 <p>Open-addressing hash sets (<code>IntSamuh</code>, <code>ShabdSamuh</code>).</p>
@@ -207,6 +224,7 @@ bounds-checked O(n) substring extraction.</li>
 <p>Methods:</p>
 <ul>
 <li><code>.naya()</code>, <code>.naya_cap(cap)</code>, <code>.daalo(x): sach</code> (returns <code>sahi</code> if newly inserted), <code>.hai(x): sach</code>, <code>.hatao(x): sach</code>, <code>.lambai(): i64</code>, <code>.khali(): sach</code>, <code>.saaf()</code>.</li>
+<li>Cursor iteration: <code>.shuru(): i64</code> (first occupied slot or <code>-1</code>), <code>.agla(slot: i64): i64</code> (next occupied slot or <code>-1</code>), <code>.tattva_at(slot: i64)</code> (element at slot, or <code>0</code>/<code>&quot;&quot;</code> if invalid).</li>
 </ul>
 <h2 id="jaal-module"><code>jaal</code> module</h2>
 <p>Low-level socket helpers wrapping <code>setsockopt</code>, <code>fcntl</code>, <code>poll</code>, and <code>close</code>.</p>
