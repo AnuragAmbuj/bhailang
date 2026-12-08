@@ -1,0 +1,129 @@
+hi bhai
+    mangao bhai "soochi";
+    mangao bhai "katara";
+    mangao bhai "naksha";
+    mangao bhai "samuh";
+
+    // === 1. soochi: IntSoochi & ShabdSoochi ===
+    bhai ye hai il: soochi.IntSoochi = soochi.int_soochi_cap(2);
+    bol bhai "il_empty:", il.khali(), il.lambai();
+    bhai ye hai il_empty_pop = il.nikalo();
+    bol bhai "il_empty_pop:", il_empty_pop.ok, il_empty_pop.err;
+
+    bhai ye hai i = 0;
+    jab tak bhai (i < 10) {
+        il.daalo(i * 10);
+        i = i + 1;
+    }
+    bol bhai "il_len_cap:", il.lambai(), il.cap;
+    bhai ye hai p3 = il.pao(3);
+    bol bhai "il_pao_3:", p3.ok, p3.val;
+    il.rakho(3, 999);
+    bol bhai "il_after_rakho:", il.pao(3).val;
+    bhai ye hai rem = il.hatao(3);
+    bol bhai "il_hatao_3:", rem.ok, rem.val, il.lambai(), il.pao(3).val;
+    bhai ye hai oob = il.pao(99);
+    bol bhai "il_oob:", oob.ok, oob.err;
+    bhai ye hai pop1 = il.nikalo();
+    bol bhai "il_nikalo:", pop1.ok, pop1.val, il.lambai();
+    il.saaf();
+    bol bhai "il_saaf:", il.khali(), il.lambai();
+
+    bhai ye hai sl = soochi.shabd_soochi();
+    sl.daalo("ek");
+    sl.daalo("do");
+    sl.daalo("teen");
+    bol bhai "sl:", sl.lambai(), sl.pao(1).val, sl.hatao(0).val, sl.nikalo().val, sl.lambai();
+
+    // === 2. katara: Deque, Dher (Stack), Katar (Queue) ===
+    bhai ye hai dq = katara.int_deque();
+    dq.push_back(20);
+    dq.push_front(10);
+    dq.push_back(30);
+    dq.push_front(5);
+    // Order: 5, 10, 20, 30; also test growth past cap=8
+    i = 40;
+    jab tak bhai (i <= 100) {
+        dq.push_back(i);
+        i = i + 10;
+    }
+    bol bhai "dq_len:", dq.lambai(), "front:", dq.peek_front().val, "back:", dq.peek_back().val;
+    bol bhai "dq_pops:", dq.pop_front().val, dq.pop_back().val, dq.lambai();
+
+    bhai ye hai sdq = katara.shabd_deque();
+    sdq.push_back("b");
+    sdq.push_front("a");
+    sdq.push_back("c");
+    bol bhai "sdq:", sdq.pop_front().val, sdq.pop_back().val, sdq.pop_front().val, sdq.pop_front().ok;
+
+    bhai ye hai st = katara.int_dher();
+    st.push(100);
+    st.push(200);
+    bol bhai "dher:", st.peek().val, st.pop().val, st.pop().val, st.pop().ok;
+
+    bhai ye hai sst = katara.shabd_dher();
+    sst.push("x");
+    sst.push("y");
+    bol bhai "sdher:", sst.pop().val, sst.peek().val, sst.lambai();
+
+    bhai ye hai q = katara.int_katar();
+    q.enqueue(1);
+    q.enqueue(2);
+    q.enqueue(3);
+    bol bhai "katar:", q.peek().val, q.dequeue().val, q.dequeue().val, q.dequeue().val, q.dequeue().ok;
+
+    bhai ye hai sq = katara.shabd_katar();
+    sq.enqueue("first");
+    sq.enqueue("second");
+    bol bhai "skatar:", sq.dequeue().val, sq.dequeue().val, sq.khali();
+
+    // === 3. naksha: ShabdIntNaksha, ShabdNaksha, IntIntNaksha ===
+    bhai ye hai sin = naksha.shabd_int_naksha();
+    sin.rakho("alpha", 1);
+    sin.rakho("beta", 2);
+    sin.rakho("gamma", 3);
+    sin.rakho("beta", 22);
+    bol bhai "sin_get:", sin.pao("beta").val, sin.hai("gamma"), sin.hai("missing");
+    bol bhai "sin_del:", sin.hatao("beta"), sin.hai("beta"), sin.pao("beta").ok, sin.lambai();
+    // Re-insert after tombstone + trigger rehash (> 70% of 16)
+    sin.rakho("beta", 222);
+    i = 0;
+    jab tak bhai (i < 25) {
+        bhai ye hai key = "k" + i;
+        sin.rakho(key, i * 3);
+        i = i + 1;
+    }
+    bol bhai "sin_rehash:", sin.lambai(), sin.cap, sin.pao("beta").val, sin.pao("k24").val;
+    sin.saaf();
+    bol bhai "sin_saaf:", sin.lambai(), sin.hai("k24");
+
+    bhai ye hai sn = naksha.shabd_naksha();
+    sn.rakho("lang", "Bhailang");
+    sn.rakho("city", "Delhi");
+    bol bhai "sn:", sn.pao("lang").val, sn.hatao("city"), sn.pao("city").ok;
+
+    bhai ye hai iin = naksha.int_int_naksha();
+    i = 0;
+    jab tak bhai (i < 30) {
+        iin.rakho(i, i * i);
+        i = i + 1;
+    }
+    iin.hatao(5);
+    bol bhai "iin:", iin.lambai(), iin.cap, iin.pao(12).val, iin.hai(5), iin.pao(29).val;
+
+    // === 4. samuh: IntSamuh & ShabdSamuh ===
+    bhai ye hai iset = samuh.int_samuh();
+    bol bhai "iset_add:", iset.daalo(10), iset.daalo(20), iset.daalo(10);
+    i = 100;
+    jab tak bhai (i < 125) {
+        iset.daalo(i);
+        i = i + 1;
+    }
+    bol bhai "iset_state:", iset.lambai(), iset.cap, iset.hai(20), iset.hatao(20), iset.hai(20);
+    iset.saaf();
+    bol bhai "iset_saaf:", iset.khali(), iset.lambai();
+
+    bhai ye hai sset = samuh.shabd_samuh();
+    bol bhai "sset_add:", sset.daalo("ram"), sset.daalo("shyam"), sset.daalo("ram");
+    bol bhai "sset_ops:", sset.hai("ram"), sset.hatao("ram"), sset.hai("ram"), sset.lambai();
+bye bhai

@@ -1,0 +1,569 @@
+dhancha bhai IntNatija {
+    ok: sach;
+    val: i64;
+    err: i32;
+}
+
+dhancha bhai ShabdNatija {
+    ok: sach;
+    val: shabd;
+    err: i32;
+}
+
+dhancha bhai IntDeque {
+    ptr: i64;
+    head: i64;
+    tail: i64;
+    len: i64;
+    cap: i64;
+}
+
+dhancha bhai ShabdDeque {
+    ptr: i64;
+    head: i64;
+    tail: i64;
+    len: i64;
+    cap: i64;
+}
+
+dhancha bhai IntDher {
+    ptr: i64;
+    len: i64;
+    cap: i64;
+}
+
+dhancha bhai ShabdDher {
+    ptr: i64;
+    len: i64;
+    cap: i64;
+}
+
+dhancha bhai IntKatar {
+    ptr: i64;
+    head: i64;
+    tail: i64;
+    len: i64;
+    cap: i64;
+}
+
+dhancha bhai ShabdKatar {
+    ptr: i64;
+    head: i64;
+    tail: i64;
+    len: i64;
+    cap: i64;
+}
+
+// --- IntDeque ---
+
+kaam bhai IntDeque.naya_cap(cap: i64) {
+    bhai ye hai c = cap;
+    agar bhai (c < 1) {
+        c = 1;
+    }
+    khud.ptr = mem_alloc(c * 8);
+    khud.head = 0;
+    khud.tail = 0;
+    khud.len = 0;
+    khud.cap = c;
+}
+
+kaam bhai IntDeque.naya() {
+    khud.naya_cap(8);
+}
+
+kaam bhai IntDeque._grow() {
+    bhai ye hai new_cap = khud.cap * 2;
+    bhai ye hai new_ptr = mem_alloc(new_cap * 8);
+    bhai ye hai i = 0;
+    jab tak bhai (i < khud.len) {
+        bhai ye hai idx = (khud.head + i) % khud.cap;
+        mem_set_i64(new_ptr, i, mem_get_i64(khud.ptr, idx));
+        i = i + 1;
+    }
+    khud.ptr = new_ptr;
+    khud.head = 0;
+    khud.tail = khud.len;
+    khud.cap = new_cap;
+}
+
+kaam bhai IntDeque.push_back(x: i64) {
+    agar bhai (khud.cap <= 0 || khud.ptr == 0) {
+        khud.naya();
+    }
+    agar bhai (khud.len >= khud.cap) {
+        khud._grow();
+    }
+    mem_set_i64(khud.ptr, khud.tail, x);
+    khud.tail = (khud.tail + 1) % khud.cap;
+    khud.len = khud.len + 1;
+}
+
+kaam bhai IntDeque.push_front(x: i64) {
+    agar bhai (khud.cap <= 0 || khud.ptr == 0) {
+        khud.naya();
+    }
+    agar bhai (khud.len >= khud.cap) {
+        khud._grow();
+    }
+    khud.head = (khud.head - 1 + khud.cap) % khud.cap;
+    mem_set_i64(khud.ptr, khud.head, x);
+    khud.len = khud.len + 1;
+}
+
+kaam bhai IntDeque.pop_front(): IntNatija {
+    agar bhai (khud.len <= 0) {
+        wapas bhai IntNatija(ok: galat, val: 0, err: 1);
+    }
+    bhai ye hai v = mem_get_i64(khud.ptr, khud.head);
+    khud.head = (khud.head + 1) % khud.cap;
+    khud.len = khud.len - 1;
+    wapas bhai IntNatija(ok: sahi, val: v, err: 0);
+}
+
+kaam bhai IntDeque.pop_back(): IntNatija {
+    agar bhai (khud.len <= 0) {
+        wapas bhai IntNatija(ok: galat, val: 0, err: 1);
+    }
+    khud.tail = (khud.tail - 1 + khud.cap) % khud.cap;
+    bhai ye hai v = mem_get_i64(khud.ptr, khud.tail);
+    khud.len = khud.len - 1;
+    wapas bhai IntNatija(ok: sahi, val: v, err: 0);
+}
+
+kaam bhai IntDeque.peek_front(): IntNatija {
+    agar bhai (khud.len <= 0) {
+        wapas bhai IntNatija(ok: galat, val: 0, err: 1);
+    }
+    wapas bhai IntNatija(ok: sahi, val: mem_get_i64(khud.ptr, khud.head), err: 0);
+}
+
+kaam bhai IntDeque.peek_back(): IntNatija {
+    agar bhai (khud.len <= 0) {
+        wapas bhai IntNatija(ok: galat, val: 0, err: 1);
+    }
+    bhai ye hai idx = (khud.tail - 1 + khud.cap) % khud.cap;
+    wapas bhai IntNatija(ok: sahi, val: mem_get_i64(khud.ptr, idx), err: 0);
+}
+
+kaam bhai IntDeque.lambai(): i64 {
+    wapas bhai khud.len;
+}
+
+kaam bhai IntDeque.khali(): sach {
+    wapas bhai khud.len == 0;
+}
+
+kaam bhai IntDeque.saaf() {
+    khud.head = 0;
+    khud.tail = 0;
+    khud.len = 0;
+}
+
+// --- ShabdDeque ---
+
+kaam bhai ShabdDeque.naya_cap(cap: i64) {
+    bhai ye hai c = cap;
+    agar bhai (c < 1) {
+        c = 1;
+    }
+    khud.ptr = mem_alloc(c * 8);
+    khud.head = 0;
+    khud.tail = 0;
+    khud.len = 0;
+    khud.cap = c;
+}
+
+kaam bhai ShabdDeque.naya() {
+    khud.naya_cap(8);
+}
+
+kaam bhai ShabdDeque._grow() {
+    bhai ye hai new_cap = khud.cap * 2;
+    bhai ye hai new_ptr = mem_alloc(new_cap * 8);
+    bhai ye hai i = 0;
+    jab tak bhai (i < khud.len) {
+        bhai ye hai idx = (khud.head + i) % khud.cap;
+        mem_set_str(new_ptr, i, mem_get_str(khud.ptr, idx));
+        i = i + 1;
+    }
+    khud.ptr = new_ptr;
+    khud.head = 0;
+    khud.tail = khud.len;
+    khud.cap = new_cap;
+}
+
+kaam bhai ShabdDeque.push_back(x: shabd) {
+    agar bhai (khud.cap <= 0 || khud.ptr == 0) {
+        khud.naya();
+    }
+    agar bhai (khud.len >= khud.cap) {
+        khud._grow();
+    }
+    mem_set_str(khud.ptr, khud.tail, x);
+    khud.tail = (khud.tail + 1) % khud.cap;
+    khud.len = khud.len + 1;
+}
+
+kaam bhai ShabdDeque.push_front(x: shabd) {
+    agar bhai (khud.cap <= 0 || khud.ptr == 0) {
+        khud.naya();
+    }
+    agar bhai (khud.len >= khud.cap) {
+        khud._grow();
+    }
+    khud.head = (khud.head - 1 + khud.cap) % khud.cap;
+    mem_set_str(khud.ptr, khud.head, x);
+    khud.len = khud.len + 1;
+}
+
+kaam bhai ShabdDeque.pop_front(): ShabdNatija {
+    agar bhai (khud.len <= 0) {
+        wapas bhai ShabdNatija(ok: galat, val: "", err: 1);
+    }
+    bhai ye hai v = mem_get_str(khud.ptr, khud.head);
+    khud.head = (khud.head + 1) % khud.cap;
+    khud.len = khud.len - 1;
+    wapas bhai ShabdNatija(ok: sahi, val: v, err: 0);
+}
+
+kaam bhai ShabdDeque.pop_back(): ShabdNatija {
+    agar bhai (khud.len <= 0) {
+        wapas bhai ShabdNatija(ok: galat, val: "", err: 1);
+    }
+    khud.tail = (khud.tail - 1 + khud.cap) % khud.cap;
+    bhai ye hai v = mem_get_str(khud.ptr, khud.tail);
+    khud.len = khud.len - 1;
+    wapas bhai ShabdNatija(ok: sahi, val: v, err: 0);
+}
+
+kaam bhai ShabdDeque.peek_front(): ShabdNatija {
+    agar bhai (khud.len <= 0) {
+        wapas bhai ShabdNatija(ok: galat, val: "", err: 1);
+    }
+    wapas bhai ShabdNatija(ok: sahi, val: mem_get_str(khud.ptr, khud.head), err: 0);
+}
+
+kaam bhai ShabdDeque.peek_back(): ShabdNatija {
+    agar bhai (khud.len <= 0) {
+        wapas bhai ShabdNatija(ok: galat, val: "", err: 1);
+    }
+    bhai ye hai idx = (khud.tail - 1 + khud.cap) % khud.cap;
+    wapas bhai ShabdNatija(ok: sahi, val: mem_get_str(khud.ptr, idx), err: 0);
+}
+
+kaam bhai ShabdDeque.lambai(): i64 {
+    wapas bhai khud.len;
+}
+
+kaam bhai ShabdDeque.khali(): sach {
+    wapas bhai khud.len == 0;
+}
+
+kaam bhai ShabdDeque.saaf() {
+    khud.head = 0;
+    khud.tail = 0;
+    khud.len = 0;
+}
+
+// --- IntDher (Stack) ---
+
+kaam bhai IntDher.naya_cap(cap: i64) {
+    bhai ye hai c = cap;
+    agar bhai (c < 1) {
+        c = 1;
+    }
+    khud.ptr = mem_alloc(c * 8);
+    khud.len = 0;
+    khud.cap = c;
+}
+
+kaam bhai IntDher.naya() {
+    khud.naya_cap(8);
+}
+
+kaam bhai IntDher.push(x: i64) {
+    agar bhai (khud.cap <= 0 || khud.ptr == 0) {
+        khud.naya();
+    }
+    agar bhai (khud.len >= khud.cap) {
+        bhai ye hai new_cap = khud.cap * 2;
+        khud.ptr = mem_realloc(khud.ptr, khud.cap * 8, new_cap * 8);
+        khud.cap = new_cap;
+    }
+    mem_set_i64(khud.ptr, khud.len, x);
+    khud.len = khud.len + 1;
+}
+
+kaam bhai IntDher.pop(): IntNatija {
+    agar bhai (khud.len <= 0) {
+        wapas bhai IntNatija(ok: galat, val: 0, err: 1);
+    }
+    khud.len = khud.len - 1;
+    wapas bhai IntNatija(ok: sahi, val: mem_get_i64(khud.ptr, khud.len), err: 0);
+}
+
+kaam bhai IntDher.peek(): IntNatija {
+    agar bhai (khud.len <= 0) {
+        wapas bhai IntNatija(ok: galat, val: 0, err: 1);
+    }
+    wapas bhai IntNatija(ok: sahi, val: mem_get_i64(khud.ptr, khud.len - 1), err: 0);
+}
+
+kaam bhai IntDher.lambai(): i64 {
+    wapas bhai khud.len;
+}
+
+kaam bhai IntDher.khali(): sach {
+    wapas bhai khud.len == 0;
+}
+
+kaam bhai IntDher.saaf() {
+    khud.len = 0;
+}
+
+// --- ShabdDher (Stack) ---
+
+kaam bhai ShabdDher.naya_cap(cap: i64) {
+    bhai ye hai c = cap;
+    agar bhai (c < 1) {
+        c = 1;
+    }
+    khud.ptr = mem_alloc(c * 8);
+    khud.len = 0;
+    khud.cap = c;
+}
+
+kaam bhai ShabdDher.naya() {
+    khud.naya_cap(8);
+}
+
+kaam bhai ShabdDher.push(x: shabd) {
+    agar bhai (khud.cap <= 0 || khud.ptr == 0) {
+        khud.naya();
+    }
+    agar bhai (khud.len >= khud.cap) {
+        bhai ye hai new_cap = khud.cap * 2;
+        khud.ptr = mem_realloc(khud.ptr, khud.cap * 8, new_cap * 8);
+        khud.cap = new_cap;
+    }
+    mem_set_str(khud.ptr, khud.len, x);
+    khud.len = khud.len + 1;
+}
+
+kaam bhai ShabdDher.pop(): ShabdNatija {
+    agar bhai (khud.len <= 0) {
+        wapas bhai ShabdNatija(ok: galat, val: "", err: 1);
+    }
+    khud.len = khud.len - 1;
+    wapas bhai ShabdNatija(ok: sahi, val: mem_get_str(khud.ptr, khud.len), err: 0);
+}
+
+kaam bhai ShabdDher.peek(): ShabdNatija {
+    agar bhai (khud.len <= 0) {
+        wapas bhai ShabdNatija(ok: galat, val: "", err: 1);
+    }
+    wapas bhai ShabdNatija(ok: sahi, val: mem_get_str(khud.ptr, khud.len - 1), err: 0);
+}
+
+kaam bhai ShabdDher.lambai(): i64 {
+    wapas bhai khud.len;
+}
+
+kaam bhai ShabdDher.khali(): sach {
+    wapas bhai khud.len == 0;
+}
+
+kaam bhai ShabdDher.saaf() {
+    khud.len = 0;
+}
+
+// --- IntKatar (FIFO Queue) ---
+
+kaam bhai IntKatar.naya_cap(cap: i64) {
+    bhai ye hai c = cap;
+    agar bhai (c < 1) {
+        c = 1;
+    }
+    khud.ptr = mem_alloc(c * 8);
+    khud.head = 0;
+    khud.tail = 0;
+    khud.len = 0;
+    khud.cap = c;
+}
+
+kaam bhai IntKatar.naya() {
+    khud.naya_cap(8);
+}
+
+kaam bhai IntKatar._grow() {
+    bhai ye hai new_cap = khud.cap * 2;
+    bhai ye hai new_ptr = mem_alloc(new_cap * 8);
+    bhai ye hai i = 0;
+    jab tak bhai (i < khud.len) {
+        bhai ye hai idx = (khud.head + i) % khud.cap;
+        mem_set_i64(new_ptr, i, mem_get_i64(khud.ptr, idx));
+        i = i + 1;
+    }
+    khud.ptr = new_ptr;
+    khud.head = 0;
+    khud.tail = khud.len;
+    khud.cap = new_cap;
+}
+
+kaam bhai IntKatar.enqueue(x: i64) {
+    agar bhai (khud.cap <= 0 || khud.ptr == 0) {
+        khud.naya();
+    }
+    agar bhai (khud.len >= khud.cap) {
+        khud._grow();
+    }
+    mem_set_i64(khud.ptr, khud.tail, x);
+    khud.tail = (khud.tail + 1) % khud.cap;
+    khud.len = khud.len + 1;
+}
+
+kaam bhai IntKatar.dequeue(): IntNatija {
+    agar bhai (khud.len <= 0) {
+        wapas bhai IntNatija(ok: galat, val: 0, err: 1);
+    }
+    bhai ye hai v = mem_get_i64(khud.ptr, khud.head);
+    khud.head = (khud.head + 1) % khud.cap;
+    khud.len = khud.len - 1;
+    wapas bhai IntNatija(ok: sahi, val: v, err: 0);
+}
+
+kaam bhai IntKatar.peek(): IntNatija {
+    agar bhai (khud.len <= 0) {
+        wapas bhai IntNatija(ok: galat, val: 0, err: 1);
+    }
+    wapas bhai IntNatija(ok: sahi, val: mem_get_i64(khud.ptr, khud.head), err: 0);
+}
+
+kaam bhai IntKatar.lambai(): i64 {
+    wapas bhai khud.len;
+}
+
+kaam bhai IntKatar.khali(): sach {
+    wapas bhai khud.len == 0;
+}
+
+kaam bhai IntKatar.saaf() {
+    khud.head = 0;
+    khud.tail = 0;
+    khud.len = 0;
+}
+
+// --- ShabdKatar (FIFO Queue) ---
+
+kaam bhai ShabdKatar.naya_cap(cap: i64) {
+    bhai ye hai c = cap;
+    agar bhai (c < 1) {
+        c = 1;
+    }
+    khud.ptr = mem_alloc(c * 8);
+    khud.head = 0;
+    khud.tail = 0;
+    khud.len = 0;
+    khud.cap = c;
+}
+
+kaam bhai ShabdKatar.naya() {
+    khud.naya_cap(8);
+}
+
+kaam bhai ShabdKatar._grow() {
+    bhai ye hai new_cap = khud.cap * 2;
+    bhai ye hai new_ptr = mem_alloc(new_cap * 8);
+    bhai ye hai i = 0;
+    jab tak bhai (i < khud.len) {
+        bhai ye hai idx = (khud.head + i) % khud.cap;
+        mem_set_str(new_ptr, i, mem_get_str(khud.ptr, idx));
+        i = i + 1;
+    }
+    khud.ptr = new_ptr;
+    khud.head = 0;
+    khud.tail = khud.len;
+    khud.cap = new_cap;
+}
+
+kaam bhai ShabdKatar.enqueue(x: shabd) {
+    agar bhai (khud.cap <= 0 || khud.ptr == 0) {
+        khud.naya();
+    }
+    agar bhai (khud.len >= khud.cap) {
+        khud._grow();
+    }
+    mem_set_str(khud.ptr, khud.tail, x);
+    khud.tail = (khud.tail + 1) % khud.cap;
+    khud.len = khud.len + 1;
+}
+
+kaam bhai ShabdKatar.dequeue(): ShabdNatija {
+    agar bhai (khud.len <= 0) {
+        wapas bhai ShabdNatija(ok: galat, val: "", err: 1);
+    }
+    bhai ye hai v = mem_get_str(khud.ptr, khud.head);
+    khud.head = (khud.head + 1) % khud.cap;
+    khud.len = khud.len - 1;
+    wapas bhai ShabdNatija(ok: sahi, val: v, err: 0);
+}
+
+kaam bhai ShabdKatar.peek(): ShabdNatija {
+    agar bhai (khud.len <= 0) {
+        wapas bhai ShabdNatija(ok: galat, val: "", err: 1);
+    }
+    wapas bhai ShabdNatija(ok: sahi, val: mem_get_str(khud.ptr, khud.head), err: 0);
+}
+
+kaam bhai ShabdKatar.lambai(): i64 {
+    wapas bhai khud.len;
+}
+
+kaam bhai ShabdKatar.khali(): sach {
+    wapas bhai khud.len == 0;
+}
+
+kaam bhai ShabdKatar.saaf() {
+    khud.head = 0;
+    khud.tail = 0;
+    khud.len = 0;
+}
+
+// --- Module Constructors ---
+
+kaam bhai int_deque(): IntDeque {
+    bhai ye hai d = IntDeque(ptr: 0, head: 0, tail: 0, len: 0, cap: 0);
+    d.naya();
+    wapas bhai d;
+}
+
+kaam bhai shabd_deque(): ShabdDeque {
+    bhai ye hai d = ShabdDeque(ptr: 0, head: 0, tail: 0, len: 0, cap: 0);
+    d.naya();
+    wapas bhai d;
+}
+
+kaam bhai int_dher(): IntDher {
+    bhai ye hai d = IntDher(ptr: 0, len: 0, cap: 0);
+    d.naya();
+    wapas bhai d;
+}
+
+kaam bhai shabd_dher(): ShabdDher {
+    bhai ye hai d = ShabdDher(ptr: 0, len: 0, cap: 0);
+    d.naya();
+    wapas bhai d;
+}
+
+kaam bhai int_katar(): IntKatar {
+    bhai ye hai k = IntKatar(ptr: 0, head: 0, tail: 0, len: 0, cap: 0);
+    k.naya();
+    wapas bhai k;
+}
+
+kaam bhai shabd_katar(): ShabdKatar {
+    bhai ye hai k = ShabdKatar(ptr: 0, head: 0, tail: 0, len: 0, cap: 0);
+    k.naya();
+    wapas bhai k;
+}
