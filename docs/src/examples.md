@@ -992,6 +992,35 @@ mock dns: sahi 93.184.216.34 0
 tls bad host: galat 22
 ```
 
+## 23. JSON & Krypto (`23_json_krypto.bhai`)
+
+Exercises `json` RFC 8259 validation, top-level key extraction (`get_str`,
+`get_int`, `get_bool`), JSON object building (`json_banao`), `krypto` hex and
+RFC 4648 Base64 encode/decode, IEEE 802.3 CRC-32, and FIPS 180-4 SHA-256
+(see [examples/23_json_krypto.bhai](https://github.com/AnuragAmbuj/bhailang/blob/mainline/examples/23_json_krypto.bhai)):
+
+```text
+json validate valid: sahi
+json validate invalid: galat
+json validate array: sahi
+json get_str: sahi Bhailang
+json get_int: sahi 12
+json get_bool: sahi sahi
+json get_missing: galat
+json built: {"lang":"bhai\"lang","pr":12,"fast":true}
+json built valid: sahi
+hex encode abc: 616263
+hex decode ok: sahi abc
+hex decode bad: galat
+b64 foobar: Zm9vYmFy -> sahi foobar
+b64 foo: Zm9v
+b64 f: Zg== -> sahi f
+crc32 123456789: 3421780262
+sha256 empty: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+sha256 abc: ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad
+sha256 multi: 248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1
+```
+
 ## What to try next
 
 - Change the FizzBuzz limit and add a `Buzz` branch.

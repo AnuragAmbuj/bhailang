@@ -330,5 +330,198 @@ else
 fi
 rm -f /tmp/bhai_dns_only.bhai /tmp/bhai_dns_only.s
 
+# PR12: json & krypto modules
+run_test "23_json_krypto" "examples/23_json_krypto.bhai" $'json validate valid: sahi\njson validate invalid: galat\njson validate array: sahi\njson get_str: sahi Bhailang\njson get_int: sahi 12\njson get_bool: sahi sahi\njson get_missing: galat\njson built: {"lang":"bhai\\"lang","pr":12,"fast":true}\njson built valid: sahi\nhex encode abc: 616263\nhex decode ok: sahi abc\nhex decode bad: galat\nb64 foobar: Zm9vYmFy -> sahi foobar\nb64 foo: Zm9v\nb64 f: Zg== -> sahi f\ncrc32 123456789: 3421780262\nsha256 empty: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\nsha256 abc: ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad\nsha256 multi: 248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1'
+
+printf '%s\n' $'hi bhai\n    mangao bhai "json";\n    bol bhai json.validate("123").ok;\nbye bhai' > /tmp/bhai_json_only.bhai
+./bhaic /tmp/bhai_json_only.bhai -S -o /tmp/bhai_json_only.s
+if grep -q "__bhai_mod_json_" /tmp/bhai_json_only.s && ! grep -q "__bhai_mod_krypto_" /tmp/bhai_json_only.s; then
+    echo "[PASS] mod_selective_emit_json"
+    pass=$((pass + 1))
+else
+    echo "[FAIL] mod_selective_emit_json"
+    fail=$((fail + 1))
+fi
+rm -f /tmp/bhai_json_only.bhai /tmp/bhai_json_only.s
+
+# PR12: C static FFI (bahar kaam bhai), CLI linker pass-through, and gated runtime shims
+cat << 'EOF' > /tmp/bhai_ffi_lib.s
+.intel_syntax noprefix
+.section .bss
+.align 8
+ffi_out_buf: .skip 64
+ffi_side: .quad 0
+.section .rodata
+ffi_str_hi: .asciz "Hi, "
+ffi_str_null: .asciz "null"
+ffi_str_xyz: .asciz "XYZ"
+ffi_str_xyx: .asciz "XYX"
+.section .text
+.global ffi_add6
+ffi_add6:
+    mov rax, rdi
+    add rax, rsi
+    add rax, rdx
+    add rax, rcx
+    add rax, r8
+    add rax, r9
+    ret
+.global ffi_ret_i8
+ffi_ret_i8:
+    mov eax, edi
+    neg al
+    ret
+.global ffi_ret_i16
+ffi_ret_i16:
+    mov eax, edi
+    shl ax, 1
+    ret
+.global ffi_ret_i32
+ffi_ret_i32:
+    mov eax, edi
+    sub eax, 10
+    ret
+.global ffi_is_even
+ffi_is_even:
+    mov rax, rdi
+    and rax, 1
+    xor rax, 1
+    ret
+.global ffi_mix_f64
+ffi_mix_f64:
+    sub rsp, 24
+    mov qword ptr [rsp], rdi
+    movsd qword ptr [rsp + 8], xmm0
+    movsd qword ptr [rsp + 16], xmm1
+    mov rdi, rsi
+    call strlen
+    cvtsi2sd xmm2, rax
+    cvtsi2sd xmm3, qword ptr [rsp]
+    movsd xmm0, qword ptr [rsp + 8]
+    addsd xmm0, xmm0
+    addsd xmm0, xmm3
+    addsd xmm0, xmm2
+    addsd xmm0, qword ptr [rsp + 16]
+    add rsp, 24
+    ret
+.global ffi_greet
+ffi_greet:
+    push rbx
+    push r12
+    mov rbx, rdi
+    lea rsi, [ffi_str_null + rip]
+    call strcmp
+    test eax, eax
+    jz .Lfg_null
+    mov rdi, rbx
+    call strlen
+    mov r12, rax
+    lea rdi, [ffi_out_buf + rip]
+    lea rsi, [ffi_str_hi + rip]
+    mov rdx, 4
+    call memcpy
+    lea rdi, [ffi_out_buf + 4 + rip]
+    mov rsi, rbx
+    mov rdx, r12
+    call memcpy
+    lea rcx, [ffi_out_buf + rip]
+    mov byte ptr [rcx + 4 + r12], '!'
+    mov byte ptr [rcx + 5 + r12], 0
+    mov rax, rcx
+    pop r12
+    pop rbx
+    ret
+.Lfg_null:
+    xor rax, rax
+    pop r12
+    pop rbx
+    ret
+.global ffi_fill_and_move
+ffi_fill_and_move:
+    push rbx
+    push r12
+    mov rbx, rdi
+    mov r12, rsi
+    mov rdi, rbx
+    mov rsi, 'A'
+    mov rdx, r12
+    call memset
+    mov rdi, rbx
+    lea rsi, [ffi_str_xyz + rip]
+    mov rdx, 3
+    call memcpy
+    lea rdi, [rbx + 2]
+    mov rsi, rbx
+    mov rdx, 3
+    call memmove
+    mov rdi, rbx
+    lea rsi, [ffi_str_xyx + rip]
+    mov rdx, 3
+    call strncmp
+    movsxd rax, eax
+    pop r12
+    pop rbx
+    ret
+.global ffi_set_side
+ffi_set_side:
+    mov qword ptr [ffi_side + rip], rdi
+    ret
+.global ffi_get_side
+ffi_get_side:
+    mov rax, qword ptr [ffi_side + rip]
+    ret
+EOF
+as /tmp/bhai_ffi_lib.s -o /tmp/bhai_ffi_lib.o
+ar rcs /tmp/libbhaiffi.a /tmp/bhai_ffi_lib.o
+cat << 'EOF' > /tmp/bhai_ffi_test.bhai
+hi bhai
+    mangao bhai "json";
+    mangao bhai "krypto";
+    bahar kaam bhai ffi_add6(a: i64, b: i64, c: i64, d: i64, e: i64, f: i64): i64;
+    bahar kaam bhai ffi_ret_i8(x: i8): i8;
+    bahar kaam bhai ffi_ret_i16(x: i16): i16;
+    bahar kaam bhai ffi_ret_i32(x: i32): i32;
+    bahar kaam bhai ffi_is_even(x: i64): sach;
+    bahar kaam bhai ffi_mix_f64(a: i64, x: f64, s: shabd, y: f64): f64;
+    bahar kaam bhai ffi_greet(name: shabd): shabd;
+    bahar kaam bhai ffi_fill_and_move(b, n: i64): i64;
+    bahar kaam bhai ffi_set_side(v: i64);
+    bahar kaam bhai ffi_get_side(): i64;
+
+    bol bhai ffi_add6(1, 2, 3, 4, 5, 6);
+    bol bhai ffi_ret_i8(42), ffi_ret_i16(-100), ffi_ret_i32(5);
+    bol bhai ffi_is_even(4), ffi_is_even(5);
+    bol bhai ffi_mix_f64(10, 1.5, "abcd", 0.5);
+    bol bhai ffi_greet("Bhai"), ffi_greet("null");
+    bhai ye hai b = buf_new(8);
+    bol bhai ffi_fill_and_move(b, 6);
+    bhai ye hai vret = ffi_set_side(99);
+    bol bhai vret, ffi_get_side();
+bye bhai
+EOF
+./bhaic /tmp/bhai_ffi_test.bhai -o /tmp/bhai_ffi_bin -L /tmp -l bhaiffi
+ffi_actual="$(/tmp/bhai_ffi_bin)"
+ffi_expected=$'21\n-42 -200 -5\nsahi galat\n17.5\nHi, Bhai! nalla\n0\nnalla 99'
+ldd_out="$(ldd /tmp/bhai_ffi_bin 2>&1 || true)"
+if [ "$ffi_actual" = "$ffi_expected" ] && printf '%s' "$ldd_out" | grep -q "not a dynamic executable"; then
+    echo "[PASS] ffi_static_c_interop"
+    pass=$((pass + 1))
+else
+    echo "[FAIL] ffi_static_c_interop"
+    fail=$((fail + 1))
+fi
+rm -f /tmp/bhai_ffi_lib.s /tmp/bhai_ffi_lib.o /tmp/libbhaiffi.a /tmp/bhai_ffi_test.bhai /tmp/bhai_ffi_bin
+
+printf '%s\n' $'hi bhai\n    bol bhai 1;\nbye bhai' > /tmp/bhai_no_ffi.bhai
+./bhaic /tmp/bhai_no_ffi.bhai -S -o /tmp/bhai_no_ffi.s
+if ! grep -qE "memcpy|memset|memmove|strlen|strcmp|strncmp|__bhai_cstr_to_shabd" /tmp/bhai_no_ffi.s; then
+    echo "[PASS] ffi_zero_extra_symbols"
+    pass=$((pass + 1))
+else
+    echo "[FAIL] ffi_zero_extra_symbols"
+    fail=$((fail + 1))
+fi
+rm -f /tmp/bhai_no_ffi.bhai /tmp/bhai_no_ffi.s
+
 echo "Summary: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

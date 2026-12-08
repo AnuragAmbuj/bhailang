@@ -286,6 +286,39 @@ ins_init_arena_64k:        .asciz "    mov rdi, 1\n    mov rsi, 65536\n    call 
 ins_mov_rax_ref:           .asciz "    mov rax, 11\n"
 ins_mov_rax_imm:           .asciz "    mov rax, "
 ins_call_pfx:              .asciz "    call "
+ins_ext_ld_tag_1:          .asciz "    mov rax, qword ptr [rsp + "
+ins_ext_ld_tag_2:          .asciz "]\n    mov r10, qword ptr [rsp + "
+ins_ext_ld_tag_3:          .asciz "]\n"
+ins_ext_f_chk:             .asciz "    cmp rax, 9\n    je .L"
+ins_ext_f_cvt_1:           .asciz "    cvtsi2sd xmm"
+ins_ext_f_cvt_2:           .asciz ", r10\n    jmp .L"
+ins_ext_f_movq_1:          .asciz "    movq xmm"
+ins_ext_f_movq_2:          .asciz ", r10\n"
+ins_ext_gp_chk_1:          .asciz "    cmp rax, 3\n    je .L"
+ins_ext_gp_chk_2:          .asciz "    cmp rax, 7\n    je .L"
+ins_ext_gp_s_body:         .asciz "    add r10, 8\n    jmp .L"
+ins_ext_gp_b_body:         .asciz "    mov r10, qword ptr [r10 + 16]\n"
+ins_ext_mov_gp_1:          .asciz "    mov "
+ins_ext_mov_gp_2:          .asciz ", r10\n"
+ins_ext_xor_eax:           .asciz "    xor eax, eax\n"
+ins_ext_mov_eax:           .asciz "    mov eax, "
+ins_ext_ret_void:          .asciz "    xor rax, rax\n    xor rdx, rdx\n"
+ins_ext_ret_i8:            .asciz "    movsx rdx, al\n    mov rax, 4\n"
+ins_ext_ret_i16:           .asciz "    movsx rdx, ax\n    mov rax, 5\n"
+ins_ext_ret_i32:           .asciz "    movsxd rdx, eax\n    mov rax, 6\n"
+ins_ext_ret_i64:           .asciz "    mov rdx, rax\n    mov rax, 1\n"
+ins_ext_ret_bool:          .asciz "    test eax, eax\n    setne dl\n    movzx rdx, dl\n    mov rax, 2\n"
+ins_ext_ret_f64:           .asciz "    movq rdx, xmm0\n    mov rax, 9\n"
+ins_ext_ret_str:           .asciz "    mov rdi, rax\n    call __bhai_cstr_to_shabd\n"
+ext_gp_rdi:                .asciz "rdi"
+ext_gp_rsi:                .asciz "rsi"
+ext_gp_rdx:                .asciz "rdx"
+ext_gp_rcx:                .asciz "rcx"
+ext_gp_r8:                 .asciz "r8"
+ext_gp_r9:                 .asciz "r9"
+.align 8
+ext_gp_regs:
+    .quad ext_gp_rdi, ext_gp_rsi, ext_gp_rdx, ext_gp_rcx, ext_gp_r8, ext_gp_r9
 ins_store_rdx_neg:         .asciz "    mov qword ptr [rbp - "
 ins_store_rdx_tail:        .asciz "], rdx\n"
 ins_lea_rdx_neg:           .asciz "    lea rdx, [rbp - "
@@ -2356,6 +2389,7 @@ parse_program:
     call protocol_reset
     mov qword ptr [module_import_count], 0
     mov qword ptr [cur_module_id], 0
+    mov qword ptr [used_extern_c], 0
 
     mov rdi, TOK_HI_BHAI
     lea rsi, [err_expect_hi]
@@ -2381,6 +2415,8 @@ parse_program:
     je .Lpp_p1_proto
     cmp rax, TOK_KAAM_BHAI
     je .Lpp_p1_fn
+    cmp rax, TOK_BAHAR_KAAM_BHAI
+    je .Lpp_p1_extern_fn
     cmp rax, TOK_LBRACE
     je .Lpp_p1_brace
     call advance_tok
@@ -2393,6 +2429,9 @@ parse_program:
     jmp .Lpp_pass1_loop
 .Lpp_p1_fn:
     call pre_register_fn_sig
+    jmp .Lpp_pass1_loop
+.Lpp_p1_extern_fn:
+    call parse_extern_fn_decl
     jmp .Lpp_pass1_loop
 .Lpp_p1_brace:
     call skip_brace_block
@@ -2413,6 +2452,8 @@ parse_program:
     je .Lpp_import_order_err
     cmp rax, TOK_KAAM_BHAI
     je .Lpp_fn_def
+    cmp rax, TOK_BAHAR_KAAM_BHAI
+    je .Lpp_skip_extern_decl
     cmp rax, TOK_DHANCHA_BHAI
     je .Lpp_skip_decl
     cmp rax, TOK_NIYAM_BHAI
@@ -2426,6 +2467,9 @@ parse_program:
 
 .Lpp_skip_decl:
     call skip_to_and_skip_brace_block
+    jmp .Lpp_loop
+.Lpp_skip_extern_decl:
+    call skip_extern_fn_decl
     jmp .Lpp_loop
 
 .Lpp_missing_bye:
@@ -2643,6 +2687,105 @@ parse_fn_sig:
     pop r13
     pop r12
     pop rbx
+    ret
+
+# parse_extern_fn_decl() -> Pass 1: parses 'bahar kaam bhai name(p1: t1, ...): ret_type;'
+parse_extern_fn_decl:
+    push rbx
+    push r12
+    push r13
+    push r14
+
+    mov qword ptr [tmp_fn_ret_type], 0
+    mov qword ptr [tmp_fn_recv_type], 0
+    mov qword ptr [in_method], 0
+
+    xor rcx, rcx
+.Lpefd_zero_params:
+    cmp rcx, MAX_PARAMS
+    jge .Lpefd_zero_done
+    mov qword ptr [fn_param_types_buf + rcx * 8], 0
+    inc rcx
+    jmp .Lpefd_zero_params
+.Lpefd_zero_done:
+
+    call advance_tok          # consume 'bahar kaam bhai'
+
+    call peek_tok
+    cmp rax, TOK_IDENT
+    jne .Lpefd_err_id
+    mov r12, rdx              # sym_name ptr
+    mov r13, rcx              # sym_name len
+    call advance_tok
+
+    mov rdi, r12
+    mov rsi, r13
+    call module_alias_conflict
+    test rax, rax
+    jnz .Lpefd_mod_collide
+
+    mov rdi, TOK_LPAREN
+    lea rsi, [err_expect_lparen]
+    call expect_tok
+
+    call parse_arg_types      # rax = param_count
+    mov r14, rax
+    cmp r14, 6
+    jg .Lpefd_too_many_args
+
+    mov rdi, TOK_RPAREN
+    lea rsi, [err_expect_rparen]
+    call expect_tok
+
+    call peek_tok
+    cmp rax, TOK_COLON
+    jne .Lpefd_no_ret
+    call advance_tok
+    call parse_type
+    mov qword ptr [tmp_fn_ret_type], rax
+.Lpefd_no_ret:
+    mov rdi, TOK_SEMICOLON
+    lea rsi, [err_expect_semi]
+    call expect_tok
+
+    mov rdi, r12
+    mov rsi, r13
+    mov rdx, r14
+    mov rcx, qword ptr [tmp_fn_ret_type]
+    xor r8, r8
+    call fn_add
+    mov qword ptr [rax + 232], 2    # body_parsed = 2 (extern C)
+    mov qword ptr [used_extern_c], 1
+
+    pop r14
+    pop r13
+    pop r12
+    pop rbx
+    ret
+.Lpefd_err_id:
+    lea rdi, [err_expect_ident]
+    call parse_error
+.Lpefd_mod_collide:
+    lea rdi, [err_module_collide]
+    call parse_error
+.Lpefd_too_many_args:
+    lea rdi, [err_arg_count]
+    call parse_error
+
+# skip_extern_fn_decl() -> Pass 2: skips 'bahar kaam bhai ... ;'
+skip_extern_fn_decl:
+    call advance_tok          # consume 'bahar kaam bhai'
+.Lsefd_loop:
+    call peek_tok
+    cmp rax, TOK_SEMICOLON
+    je .Lsefd_done
+    cmp rax, TOK_EOF
+    je .Lsefd_eof
+    call advance_tok
+    jmp .Lsefd_loop
+.Lsefd_done:
+    call advance_tok
+.Lsefd_eof:
     ret
 
 # pre_register_fn_sig() -> Pass 1: registers kaam bhai signature and skips '{ ... }'
@@ -6149,7 +6292,10 @@ parse_primary:
     mov rdi, rax
     mov rsi, rbx
     call validate_call_args
-    mov rdi, qword ptr [tmp_call_fn]
+    mov rax, qword ptr [tmp_call_fn]
+    cmp qword ptr [rax + 232], 2
+    je .Lp_call_extern_c
+    mov rdi, rax
     mov rsi, rbx
     call emit_box_call_args
     mov rax, qword ptr [tmp_call_fn]
@@ -6188,6 +6334,216 @@ parse_primary:
     pop r12
     pop rbx
     ret
+
+.Lp_call_extern_c:
+    push r14
+    push r15
+    sub rsp, 32
+    mov r15, qword ptr [tmp_call_fn]
+    xor r12, r12              # arg index i = 0..rbx-1
+    xor r13, r13              # GP reg index (0..5)
+    xor r14, r14              # XMM reg index (0..5)
+
+.Lext_arg_loop:
+    cmp r12, rbx
+    jge .Lext_arg_done
+
+    # off = (rbx - 1 - r12) * 16
+    mov rax, rbx
+    dec rax
+    sub rax, r12
+    shl rax, 4
+    mov qword ptr [rsp], rax  # off
+
+    lea rdi, [ins_ext_ld_tag_1]
+    call emit_cstr
+    mov rdi, qword ptr [rsp]
+    call emit_int
+    lea rdi, [ins_ext_ld_tag_2]
+    call emit_cstr
+    mov rdi, qword ptr [rsp]
+    add rdi, 8
+    call emit_int
+    lea rdi, [ins_ext_ld_tag_3]
+    call emit_cstr
+
+    mov rax, qword ptr [r15 + 88 + r12 * 8]
+    cmp rax, TAG_F64
+    je .Lext_arg_f64
+
+    # GP arg -> rdi, rsi, rdx, rcx, r8, r9
+    call new_label
+    mov qword ptr [rsp + 8], rax   # lbl_str
+    call new_label
+    mov qword ptr [rsp + 16], rax  # lbl_buf
+    call new_label
+    mov qword ptr [rsp + 24], rax  # lbl_done
+
+    lea rdi, [ins_ext_gp_chk_1]
+    call emit_cstr
+    mov rdi, qword ptr [rsp + 8]
+    call emit_int
+    lea rdi, [cg_nl]
+    call emit_cstr
+
+    lea rdi, [ins_ext_gp_chk_2]
+    call emit_cstr
+    mov rdi, qword ptr [rsp + 16]
+    call emit_int
+    lea rdi, [cg_nl]
+    call emit_cstr
+
+    lea rdi, [ins_jmp]
+    call emit_cstr
+    mov rdi, qword ptr [rsp + 24]
+    call emit_label_ref
+    lea rdi, [cg_nl]
+    call emit_cstr
+
+    mov rdi, qword ptr [rsp + 8]
+    call emit_label_def
+    lea rdi, [ins_ext_gp_s_body]
+    call emit_cstr
+    mov rdi, qword ptr [rsp + 24]
+    call emit_int
+    lea rdi, [cg_nl]
+    call emit_cstr
+
+    mov rdi, qword ptr [rsp + 16]
+    call emit_label_def
+    lea rdi, [ins_ext_gp_b_body]
+    call emit_cstr
+
+    mov rdi, qword ptr [rsp + 24]
+    call emit_label_def
+    lea rdi, [ins_ext_mov_gp_1]
+    call emit_cstr
+    mov rdi, qword ptr [ext_gp_regs + r13 * 8]
+    call emit_cstr
+    lea rdi, [ins_ext_mov_gp_2]
+    call emit_cstr
+
+    inc r13
+    inc r12
+    jmp .Lext_arg_loop
+
+.Lext_arg_f64:
+    call new_label
+    mov qword ptr [rsp + 8], rax   # lbl_is_f64
+    call new_label
+    mov qword ptr [rsp + 16], rax  # lbl_done
+
+    lea rdi, [ins_ext_f_chk]
+    call emit_cstr
+    mov rdi, qword ptr [rsp + 8]
+    call emit_int
+    lea rdi, [cg_nl]
+    call emit_cstr
+
+    lea rdi, [ins_ext_f_cvt_1]
+    call emit_cstr
+    mov rdi, r14
+    call emit_int
+    lea rdi, [ins_ext_f_cvt_2]
+    call emit_cstr
+    mov rdi, qword ptr [rsp + 16]
+    call emit_int
+    lea rdi, [cg_nl]
+    call emit_cstr
+
+    mov rdi, qword ptr [rsp + 8]
+    call emit_label_def
+    lea rdi, [ins_ext_f_movq_1]
+    call emit_cstr
+    mov rdi, r14
+    call emit_int
+    lea rdi, [ins_ext_f_movq_2]
+    call emit_cstr
+
+    mov rdi, qword ptr [rsp + 16]
+    call emit_label_def
+
+    inc r14
+    inc r12
+    jmp .Lext_arg_loop
+
+.Lext_arg_done:
+    mov rdi, rbx
+    call emit_cleanup_args
+
+    test r14, r14
+    jnz .Lext_set_al
+    lea rdi, [ins_ext_xor_eax]
+    call emit_cstr
+    jmp .Lext_do_call
+.Lext_set_al:
+    lea rdi, [ins_ext_mov_eax]
+    call emit_cstr
+    mov rdi, r14
+    call emit_int
+    lea rdi, [cg_nl]
+    call emit_cstr
+
+.Lext_do_call:
+    lea rdi, [ins_call_pfx]
+    call emit_cstr
+    mov rdi, r15
+    mov rsi, qword ptr [r15 + 64]
+    call emit_to_cur_bytes
+    lea rdi, [cg_nl]
+    call emit_cstr
+
+    # Box return value based on ret_type
+    mov rcx, qword ptr [r15 + 80]
+    mov qword ptr [expr_type], rcx
+    test rcx, rcx
+    jz .Lext_ret_void
+    cmp rcx, TAG_I8
+    je .Lext_ret_i8
+    cmp rcx, TAG_I16
+    je .Lext_ret_i16
+    cmp rcx, TAG_I32
+    je .Lext_ret_i32
+    cmp rcx, TAG_I64
+    je .Lext_ret_i64
+    cmp rcx, TAG_BOOL
+    je .Lext_ret_bool
+    cmp rcx, TAG_F64
+    je .Lext_ret_f64
+    cmp rcx, TAG_STR
+    je .Lext_ret_str
+    jmp .Lext_ret_i64
+
+.Lext_ret_void:
+    lea rdi, [ins_ext_ret_void]
+    jmp .Lext_ret_emit
+.Lext_ret_i8:
+    lea rdi, [ins_ext_ret_i8]
+    jmp .Lext_ret_emit
+.Lext_ret_i16:
+    lea rdi, [ins_ext_ret_i16]
+    jmp .Lext_ret_emit
+.Lext_ret_i32:
+    lea rdi, [ins_ext_ret_i32]
+    jmp .Lext_ret_emit
+.Lext_ret_i64:
+    lea rdi, [ins_ext_ret_i64]
+    jmp .Lext_ret_emit
+.Lext_ret_bool:
+    lea rdi, [ins_ext_ret_bool]
+    jmp .Lext_ret_emit
+.Lext_ret_f64:
+    lea rdi, [ins_ext_ret_f64]
+    jmp .Lext_ret_emit
+.Lext_ret_str:
+    lea rdi, [ins_ext_ret_str]
+.Lext_ret_emit:
+    call emit_cstr
+
+    add rsp, 32
+    pop r15
+    pop r14
+    jmp .Lp_call_user_done
 
 .Lp_call_arg_err:
     lea rdi, [err_arg_count]

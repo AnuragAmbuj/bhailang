@@ -442,6 +442,7 @@ fn_add:
     jmp .Lfa_pt_loop
 .Lfa_pt_done:
     inc qword ptr [user_fn_count]
+    mov rax, rbx
     add rsp, 16
     pop r15
     pop r14

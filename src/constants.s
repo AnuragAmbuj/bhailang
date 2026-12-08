@@ -99,6 +99,7 @@
 .equ TOK_NIYAM_BHAI, 71
 .equ TOK_MANGAO_BHAI, 72
 .equ TOK_DOT, 73
+.equ TOK_BAHAR_KAAM_BHAI, 74
 
 # Runtime Value Tags (16-byte tagged values: [tag: qword, val: qword])
 .equ TAG_NALLA, 0
@@ -136,7 +137,7 @@
 .equ MAX_PROTO_IMPLS, 8
 
 # Module limits. Module ids are 1-based; 0 means the user program.
-.equ MAX_MODULES, 12
+.equ MAX_MODULES, 14
 .equ MAX_IMPORTS, 16
 .equ MODULE_ENTRY_SIZE, 32     # name_ptr(8) + name_len(8) + source_ptr(8) + source_len(8)
 .equ MODULE_ID_IO, 1
@@ -151,6 +152,8 @@
 .equ MODULE_ID_PRAKRIYA, 10
 .equ MODULE_ID_DNS, 11
 .equ MODULE_ID_TLS, 12
+.equ MODULE_ID_JSON, 13
+.equ MODULE_ID_KRYPTO, 14
 
 # Buffer & Table Capacities
 .equ SRC_BUF_SIZE, 1048576        # 1 MB source buffer

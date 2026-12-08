@@ -88,33 +88,41 @@ NAME
        cutable
 
 SYNOPSIS
-       bhaic input.bhai [-o output] [-S]
+       bhaic input.bhai [-o output]  [-S]  [-L  dir]  [-l  lib]  [object.o|ar‐
+       chive.a]...
 
 DESCRIPTION
        bhaic is a self-contained compiler for Serious Bhailang, a small stati‐
        cally typed language with Hinglish syntax.  It tokenizes and parses the
-       source, emits Intel-syntax x86-64 assembly, appends a  runtime  support
-       layer,  and  then  invokes the system assembler and linker to produce a
+       source,  emits  Intel-syntax x86-64 assembly, appends a runtime support
+       layer, and then invokes the system assembler and linker  to  produce  a
        standalone native executable.
 
        The compiler itself is written in pure x86-64 assembly and has no C li‐
-       brary  dependency.   Generated  programs are statically linked, talk to
+       brary dependency.  Generated programs are statically  linked,  talk  to
        the Linux kernel through raw syscalls, and do not require a runtime in‐
        terpreter.
 
-       The  source language is delimited by hi bhai and bye bhai.  It supports
-       dynamically tagged values, sized integers,  IEEE-754  binary64  floats,
-       strings,  byte  buffers, arenas, file I/O, CLI arguments, raw syscalls,
+       The source language is delimited by hi bhai and bye bhai.  It  supports
+       dynamically  tagged  values,  sized integers, IEEE-754 binary64 floats,
+       strings, byte buffers, arenas, file I/O, CLI arguments,  raw  syscalls,
        and TCP or UNIX-domain sockets.
 
 OPTIONS
        -o output
-              Write the compiled executable (or the assembly listing with  -S)
-              to  output.   Without -o, the default is a.out for an executable
+              Write  the compiled executable (or the assembly listing with -S)
+              to output.  Without -o, the default is a.out for  an  executable
               and out.s for assembly.
 
-       -S     Emit x86-64 assembly only.  The compiler writes the text to  the
+       -S     Emit  x86-64 assembly only.  The compiler writes the text to the
               output path and does not run the assembler or linker.
+
+       -L dir Add dir to the linker library  search  path  (also  accepted  as
+              -Ldir).
+
+       -l lib Link  against  static  library  lib  (also  accepted  as -llib).
+              Static archives (.a) and object files (.o) may  also  be  passed
+              directly on the command line (up to 32 linker arguments).
 
        --     End  option processing.  The next argument is treated as the in‐
               put path.
@@ -280,10 +288,18 @@ LANGUAGE OVERVIEW
        wait_pid,  bhejo_signal,  dup2_fd,  band_fd,  pipe_likho,   pipe_padho,
        exec_argv,  exec_cmd),  dns  (DnsNatija,  is_ipv4,  resolve_hosts,  re‐
        solv_nameserver, resolve_with_server, resolve), and tls (TlsConn,  con‐
-       nect, bhejo, lo, band).
+       nect,  bhejo,  lo,  band),  json  (JsonNatija, JsonIntNatija, JsonBool‐
+       Natija, JsonBanao, validate, get_str,  get_int,  get_bool,  escape_str,
+       json_banao),  and krypto (KryptoNatija, hex_encode, hex_decode, b64_en‐
+       code, b64_decode, crc32, sha256_hex).
+
+   External C functions
+       External C-ABI functions may be declared at the top  level  with  bahar
+       kaam  bhai name(params) [: type]; and linked statically via -L, -l, .a,
+       or .o arguments.
 
    Built-in functions
-       The  following  built-ins are available.  Hinglish aliases are shown in
+       The following built-ins are available.  Hinglish aliases are  shown  in
        parentheses.
 
        len(value)
@@ -297,7 +313,7 @@ LANGUAGE OVERVIEW
               range.
 
        buf_new(capacity)
-              (dabba_banao) Create a byte buffer.  The capacity is rounded  up
+              (dabba_banao)  Create a byte buffer.  The capacity is rounded up
               to at least 16 bytes.
 
        buf_push(buffer, byte)
@@ -307,16 +323,16 @@ LANGUAGE OVERVIEW
               (dabba_se_shabd) Copy a buffer into a new string.
 
        file_open(path, flags, mode)
-              (panna_kholo)  Open  a file and return a file descriptor.  Flags
-              and mode are the raw Linux values, for  example  O_RDONLY=0  and
+              (panna_kholo) Open a file and return a file  descriptor.   Flags
+              and  mode  are  the raw Linux values, for example O_RDONLY=0 and
               O_CREAT|O_TRUNC=576.
 
        file_read(fd, buffer, count)
-              (panna_padho)  Read at most count bytes into a buffer and return
+              (panna_padho) Read at most count bytes into a buffer and  return
               the byte count.
 
        file_write(fd, data, count)
-              (panna_likho) Write count bytes from a string or buffer and  re‐
+              (panna_likho)  Write count bytes from a string or buffer and re‐
               turn the byte count.
 
        file_close(fd)
@@ -326,7 +342,7 @@ LANGUAGE OVERVIEW
               (pura_padho) Read an entire file into a string.
 
        file_write_all(path, data)
-              (pura_likho)  Create  or truncate a file, write a string or buf‐
+              (pura_likho) Create or truncate a file, write a string  or  buf‐
               fer, and return the byte count.
 
        net_socket(domain, type, protocol)
@@ -367,7 +383,7 @@ LANGUAGE OVERVIEW
               Copy a byte slice of a buffer into a new string.
 
        mem_alloc(bytes)
-              Allocate  raw  bytes  in  the  current  arena  and return an i64
+              Allocate raw bytes in  the  current  arena  and  return  an  i64
               pointer.
 
        mem_realloc(ptr, old_bytes, new_bytes)
@@ -384,26 +400,26 @@ LANGUAGE OVERVIEW
               Read or write a shabd reference at element index idx.
 
        str_ptr(s)
-              Return  the  raw  i64  pointer to the null-terminated bytes of a
+              Return the raw i64 pointer to the  null-terminated  bytes  of  a
               shabd value (for building C argv / envp arrays).
 
        mem_copy(dst, src, nbytes)
               Copy nbytes from src to dst.
 
        arena_new(bytes)
-              (jagah_banao) Create an arena.  The size is  rounded  up  to  at
+              (jagah_banao)  Create  an  arena.   The size is rounded up to at
               least 4096 bytes.
 
        arena_use(arena)
-              (jagah_chun)  Make an arena current and return the previous cur‐
+              (jagah_chun) Make an arena current and return the previous  cur‐
               rent arena.
 
        arena_alloc(arena, bytes)
-              (jagah_me_banao) Allocate a zeroed buffer  of  bytes  inside  an
+              (jagah_me_banao)  Allocate  a  zeroed  buffer of bytes inside an
               arena, temporarily switching the current arena.
 
        arena_used(arena)
-              (jagah_kitni)  Number  of bytes allocated in an arena, including
+              (jagah_kitni) Number of bytes allocated in an  arena,  including
               chained chunks.
 
        arena_reset(arena)
@@ -413,7 +429,7 @@ LANGUAGE OVERVIEW
               (jagah_chhodo) Unmap an arena and all of its chained chunks.
 
        syscall(number, ...)
-              (hukum) Invoke a raw Linux x86-64 syscall with up to  six  argu‐
+              (hukum)  Invoke  a raw Linux x86-64 syscall with up to six argu‐
               ments.
 
        exit_bhai(status)
@@ -485,12 +501,12 @@ EXAMPLES
 EXIT STATUS
        0      Compilation succeeded, or the program exited successfully.
 
-       1      Usage  error, unreadable input, unwritable output, syntax error,
+       1      Usage error, unreadable input, unwritable output, syntax  error,
               compile-time memory-safety error, or failure of the assembler or
               linker.
 
-       A  compiled  program's  exit status is controlled by exit_bhai; falling
-       off the end of main exits with status 0.   An  uncaught  runtime  error
+       A compiled program's exit status is controlled  by  exit_bhai;  falling
+       off  the  end  of  main exits with status 0.  An uncaught runtime error
        prints a message on standard error and exits with status 1.
 
 FILES
@@ -511,22 +527,22 @@ FILES
        out.s  Default assembly output name when -S is used.
 
 NOTES
-       The  compiler  targets  Linux x86-64 only.  It expects the GNU binutils
-       assembler and linker at the paths listed above.   Temporary  files  are
-       scoped  by  process  ID, so multiple bhaic compilations may run concur‐
+       The compiler targets Linux x86-64 only.  It expects  the  GNU  binutils
+       assembler  and  linker  at the paths listed above.  Temporary files are
+       scoped by process ID, so multiple bhaic compilations  may  run  concur‐
        rently in the same working directory.
 
-       The source buffer is limited to 1 MiB, the token stream  to  65536  to‐
-       kens,  the  generated  assembly to 4 MiB, and the read-only data to 512
-       KiB.  Programs are limited to 1024 local variables, 256  functions  and
-       methods,  16 parameters per function, 64 structs, 32 fields per struct,
-       256 bytes per struct, 32 protocols, 16 methods per protocol,  8  imple‐
-       mentors  per  protocol, 64 nested scopes, 64 nested jagah bhai regions,
+       The  source  buffer  is limited to 1 MiB, the token stream to 65536 to‐
+       kens, the generated assembly to 4 MiB, and the read-only  data  to  512
+       KiB.   Programs  are limited to 1024 local variables, 256 functions and
+       methods, 16 parameters per function, 64 structs, 32 fields per  struct,
+       256  bytes  per struct, 32 protocols, 16 methods per protocol, 8 imple‐
+       mentors per protocol, 64 nested scopes, 64 nested jagah  bhai  regions,
        64 nested loops, and 9 embedded modules.
 
 BUGS
-       Strings are byte strings; UTF-8 text is  stored  and  indexed  byte  by
-       byte.   There is no garbage collector: strings and buffers live in are‐
+       Strings  are  byte  strings;  UTF-8  text is stored and indexed byte by
+       byte.  There is no garbage collector: strings and buffers live in  are‐
        nas and are reclaimed only when the arena is reset or freed.
 
        Report bugs at ⟨https://github.com/AnuragAmbuj/bhailang/issues⟩.

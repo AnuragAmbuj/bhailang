@@ -128,6 +128,10 @@ cli_input_path:     .quad 0
 cli_output_path:    .quad 0
 cli_emit_asm:       .quad 0
 cli_envp:           .quad 0
+cli_ld_args:        .skip (32 * 8)
+cli_ld_argc:        .quad 0
+ld_argv_buf:        .skip (40 * 8)
+used_extern_c:      .quad 0
 tmp_asm_path:       .skip 64
 tmp_obj_path:       .skip 64
 
@@ -261,6 +265,7 @@ _start:
     mov qword ptr [cli_input_path], 0
     mov qword ptr [cli_output_path], 0
     mov qword ptr [cli_emit_asm], 0
+    mov qword ptr [cli_ld_argc], 0
 
     mov rbx, 1
 .Lcli_loop:
@@ -280,6 +285,60 @@ _start:
     test rax, rax
     jnz .Lcli_opt_o
 
+    # Check -L<dir> or -L <dir>, and -l<lib> or -l <lib>
+    cmp byte ptr [r15], '-'
+    jne .Lcli_chk_ext
+    mov al, byte ptr [r15 + 1]
+    cmp al, 'L'
+    je .Lcli_opt_Ll
+    cmp al, 'l'
+    je .Lcli_opt_Ll
+    jmp .Lcli_pos
+
+.Lcli_opt_Ll:
+    cmp byte ptr [r15 + 2], 0
+    jne .Lcli_ld_push_one
+    # Two-arg form: -L <dir> or -l <lib>
+    mov rax, qword ptr [cli_ld_argc]
+    cmp rax, 31
+    jge .Lusage
+    mov qword ptr [cli_ld_args + rax * 8], r15
+    inc rax
+    inc rbx
+    cmp rbx, r12
+    jge .Lusage
+    mov r15, qword ptr [r13 + rbx * 8]
+    mov qword ptr [cli_ld_args + rax * 8], r15
+    inc rax
+    mov qword ptr [cli_ld_argc], rax
+    inc rbx
+    jmp .Lcli_loop
+
+.Lcli_chk_ext:
+    mov rdi, r15
+    call strlen_cstr
+    cmp rax, 2
+    jl .Lcli_pos
+    cmp byte ptr [r15 + rax - 2], '.'
+    jne .Lcli_pos
+    mov cl, byte ptr [r15 + rax - 1]
+    cmp cl, 'a'
+    je .Lcli_ld_push_one
+    cmp cl, 'o'
+    je .Lcli_ld_push_one
+    jmp .Lcli_pos
+
+.Lcli_ld_push_one:
+    mov rax, qword ptr [cli_ld_argc]
+    cmp rax, 32
+    jge .Lusage
+    mov qword ptr [cli_ld_args + rax * 8], r15
+    inc rax
+    mov qword ptr [cli_ld_argc], rax
+    inc rbx
+    jmp .Lcli_loop
+
+.Lcli_pos:
     # Positional input file
     mov qword ptr [cli_input_path], r15
     inc rbx
@@ -369,6 +428,13 @@ _start:
     mov rsi, runtime_asm_blob_len
     call emit_to_cur_bytes
 
+    cmp qword ptr [used_extern_c], 1
+    jne .Lno_extern_c_rt
+    lea rdi, [extern_c_rt_blob]
+    mov rsi, extern_c_rt_blob_len
+    call emit_to_cur_bytes
+.Lno_extern_c_rt:
+
     lea rdi, [all_fns_buf]
     mov rsi, qword ptr [all_fns_len]
     call emit_to_cur_bytes
@@ -435,23 +501,33 @@ _start:
     test rax, rax
     jnz .Lerr_as
 
-    # Run /usr/bin/ld .__bhaic_tmp.o -o <cli_output_path>
-    sub rsp, 48
+    # Run /usr/bin/ld .__bhaic_tmp.o -o <cli_output_path> [extra ld args...]
+    lea rbx, [ld_argv_buf]
     lea rax, [path_ld]
-    mov qword ptr [rsp], rax
+    mov qword ptr [rbx], rax
     lea rax, [tmp_obj_path]
-    mov qword ptr [rsp + 8], rax
+    mov qword ptr [rbx + 8], rax
     lea rax, [opt_o]
-    mov qword ptr [rsp + 16], rax
+    mov qword ptr [rbx + 16], rax
     mov rax, qword ptr [cli_output_path]
-    mov qword ptr [rsp + 24], rax
-    mov qword ptr [rsp + 32], 0
+    mov qword ptr [rbx + 24], rax
+
+    xor rcx, rcx
+    mov rdx, qword ptr [cli_ld_argc]
+.Lld_copy_args:
+    cmp rcx, rdx
+    jge .Lld_copy_done
+    mov rax, qword ptr [cli_ld_args + rcx * 8]
+    mov qword ptr [rbx + 32 + rcx * 8], rax
+    inc rcx
+    jmp .Lld_copy_args
+.Lld_copy_done:
+    mov qword ptr [rbx + 32 + rcx * 8], 0
 
     lea rdi, [path_ld]
-    mov rsi, rsp
+    mov rsi, rbx
     mov rdx, qword ptr [cli_envp]
     call run_tool
-    add rsp, 48
     test rax, rax
     jnz .Lerr_ld
 
