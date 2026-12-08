@@ -48,9 +48,15 @@ Functions:
 
 ## `paath` module
 
-Result struct:
+Result structs:
 
 - `paath.KaatNatija`: `{ ok: sach; data: shabd; err: i32; }`
+- `paath.AnkNatija`: `{ ok: sach; val: i64; err: i32; }` (`err = 1` on invalid syntax, `err = 2` on `i64` overflow)
+
+Builder struct (`paath.ShabdJod`):
+
+- Constructors: `paath.shabd_jod(): paath.ShabdJod` (initial capacity 16), `paath.shabd_jod_cap(cap: i64): paath.ShabdJod`
+- Methods: `.naya()`, `.naya_cap(cap: i64)`, `.daalo(s: shabd)`, `.daalo_byte(b: i64)`, `.daalo_ank(n: i64)`, `.lambai(): i64`, `.saaf()`, `.banao(): shabd`
 
 Functions:
 
@@ -59,6 +65,16 @@ Functions:
 - `paath.barabar(a: shabd, b: shabd): sach` — string equality.
 - `paath.kaato(s: shabd, shuru: i64, lambai: i64): paath.KaatNatija` —
   bounds-checked O(n) substring extraction.
+- `paath.khojo(s: shabd, sub: shabd): i64` — first index of `sub` in `s`, or `-1`.
+- `paath.khojo_se(s: shabd, sub: shabd, start: i64): i64` — first index of `sub` at or after `start`, or `-1`.
+- `paath.shamil(s: shabd, sub: shabd): sach` — returns `sahi` if `sub` occurs in `s`.
+- `paath.shuru_hota(s: shabd, pfx: shabd): sach` — prefix check.
+- `paath.khatam_hota(s: shabd, sfx: shabd): sach` — suffix check.
+- `paath.chhota(s: shabd): shabd` — ASCII lowercase copy.
+- `paath.bada(s: shabd): shabd` — ASCII uppercase copy.
+- `paath.kaato_kinare(s: shabd): shabd` — trims leading and trailing ASCII whitespace.
+- `paath.badlo(s: shabd, old: shabd, new: shabd): shabd` — replaces all occurrences of `old` with `new`.
+- `paath.ank_banao(s: shabd): paath.AnkNatija` — parses a signed 64-bit integer (trimming ASCII whitespace, supporting optional `+`/`-` and `i64` min `-9223372036854775808`).
 
 ## `soochi` module
 
@@ -119,6 +135,7 @@ Constructors:
 Methods:
 
 - `.naya()`, `.naya_cap(cap)`, `.rakho(k, v)`, `.pao(k): *Natija`, `.hai(k): sach`, `.hatao(k): sach`, `.lambai(): i64`, `.saaf()`.
+- Cursor iteration: `.shuru(): i64` (first occupied slot or `-1`), `.agla(slot: i64): i64` (next occupied slot or `-1`), `.kunji_at(slot: i64)` (key at slot, or `""`/`0` if invalid), `.maan_at(slot: i64)` (value at slot, or `0`/`""` if invalid).
 
 ## `samuh` module
 
@@ -132,6 +149,7 @@ Constructors:
 Methods:
 
 - `.naya()`, `.naya_cap(cap)`, `.daalo(x): sach` (returns `sahi` if newly inserted), `.hai(x): sach`, `.hatao(x): sach`, `.lambai(): i64`, `.khali(): sach`, `.saaf()`.
+- Cursor iteration: `.shuru(): i64` (first occupied slot or `-1`), `.agla(slot: i64): i64` (next occupied slot or `-1`), `.tattva_at(slot: i64)` (element at slot, or `0`/`""` if invalid).
 
 ## `jaal` module
 

@@ -252,5 +252,48 @@ else
 fi
 rm -f /tmp/bhai_soochi_only.bhai /tmp/bhai_soochi_only.s
 
+# PR9: mutual recursion, duplicate function rejection, parallel bhaic, naksha/samuh cursors, paath ShabdJod & string utilities
+printf '%s\n' $'hi bhai\n    kaam bhai is_even(n: i64): sach {\n        agar bhai (n == 0) { wapas bhai sahi; }\n        wapas bhai is_odd(n - 1);\n    }\n    kaam bhai is_odd(n: i64): sach {\n        agar bhai (n == 0) { wapas bhai galat; }\n        wapas bhai is_even(n - 1);\n    }\n    bol bhai is_even(10), is_odd(10), is_even(7), is_odd(7);\nbye bhai' > /tmp/bhai_mutual_rec.bhai
+run_test "mutual_recursion" "/tmp/bhai_mutual_rec.bhai" $'sahi galat galat sahi'
+rm -f /tmp/bhai_mutual_rec.bhai
+
+run_compile_err_test "dup_fn_rejected" $'hi bhai\n    kaam bhai foo(): i64 { wapas bhai 1; }\n    kaam bhai foo(): i64 { wapas bhai 2; }\nbye bhai' "function already defined"
+
+# Parallel bhaic execution in the same directory
+par_ok=1
+./bhaic examples/01_hello.bhai -o /tmp/bhai_par_1 &
+p1=$!
+./bhaic examples/02_variables_math.bhai -o /tmp/bhai_par_2 &
+p2=$!
+./bhaic examples/04_loops.bhai -o /tmp/bhai_par_3 &
+p3=$!
+./bhaic examples/06_functions.bhai -o /tmp/bhai_par_4 &
+p4=$!
+wait $p1 || par_ok=0
+wait $p2 || par_ok=0
+wait $p3 || par_ok=0
+wait $p4 || par_ok=0
+if [ "$par_ok" -eq 1 ] && [ -x /tmp/bhai_par_1 ] && [ -x /tmp/bhai_par_2 ] && [ -x /tmp/bhai_par_3 ] && [ -x /tmp/bhai_par_4 ]; then
+    /tmp/bhai_par_1 >/dev/null && /tmp/bhai_par_2 >/dev/null && /tmp/bhai_par_3 >/dev/null && /tmp/bhai_par_4 >/dev/null || par_ok=0
+fi
+rm -f /tmp/bhai_par_1 /tmp/bhai_par_2 /tmp/bhai_par_3 /tmp/bhai_par_4
+if [ "$par_ok" -eq 1 ]; then
+    echo "[PASS] parallel_bhaic"
+    pass=$((pass + 1))
+else
+    echo "[FAIL] parallel_bhaic"
+    fail=$((fail + 1))
+fi
+
+# naksha and samuh cursor iteration (empty, tombstones, rehash)
+printf '%s\n' $'hi bhai\n    mangao bhai "naksha";\n    mangao bhai "samuh";\n    bhai ye hai sin = naksha.shabd_int_naksha();\n    bol bhai sin.shuru(), sin.kunji_at(0), sin.maan_at(-1);\n    sin.rakho("a", 1);\n    sin.rakho("b", 2);\n    sin.rakho("c", 3);\n    sin.hatao("b");\n    bhai ye hai sum1 = 0;\n    bhai ye hai cnt1 = 0;\n    bhai ye hai it = sin.shuru();\n    jab tak bhai (it >= 0) {\n        sum1 = sum1 + sin.maan_at(it);\n        cnt1 = cnt1 + 1;\n        it = sin.agla(it);\n    }\n    bol bhai cnt1, sum1;\n\n    bhai ye hai iin = naksha.int_int_naksha();\n    bhai ye hai k = 1;\n    jab tak bhai (k <= 20) {\n        iin.rakho(k, k * 10);\n        k = k + 1;\n    }\n    iin.hatao(5);\n    iin.hatao(15);\n    bhai ye hai sum2 = 0;\n    bhai ye hai cnt2 = 0;\n    it = iin.shuru();\n    jab tak bhai (it >= 0) {\n        sum2 = sum2 + iin.maan_at(it);\n        cnt2 = cnt2 + 1;\n        it = iin.agla(it);\n    }\n    bol bhai cnt2, sum2;\n\n    bhai ye hai sn = naksha.shabd_naksha();\n    sn.rakho("x", "X");\n    it = sn.shuru();\n    bol bhai sn.kunji_at(it), sn.maan_at(it), sn.agla(it);\n\n    bhai ye hai iset = samuh.int_samuh();\n    bol bhai iset.shuru(), iset.tattva_at(0);\n    k = 1;\n    jab tak bhai (k <= 18) {\n        iset.daalo(k);\n        k = k + 1;\n    }\n    iset.hatao(3);\n    bhai ye hai isum = 0;\n    bhai ye hai icnt = 0;\n    it = iset.shuru();\n    jab tak bhai (it >= 0) {\n        isum = isum + iset.tattva_at(it);\n        icnt = icnt + 1;\n        it = iset.agla(it);\n    }\n    bol bhai icnt, isum;\n\n    bhai ye hai sset = samuh.shabd_samuh();\n    sset.daalo("ek");\n    sset.daalo("do");\n    sset.hatao("ek");\n    it = sset.shuru();\n    bol bhai sset.tattva_at(it), sset.agla(it);\nbye bhai' > /tmp/bhai_cursor_iter.bhai
+run_test "naksha_samuh_cursor" "/tmp/bhai_cursor_iter.bhai" $'-1  0\n2 4\n18 1900\nx X -1\n-1 0\n17 168\ndo -1'
+rm -f /tmp/bhai_cursor_iter.bhai
+
+# paath ShabdJod & string utilities
+printf '%s\n' $'hi bhai\n    mangao bhai "paath";\n    bhai ye hai j = paath.shabd_jod();\n    j.daalo("ab");\n    j.daalo_byte(99);\n    j.daalo(":");\n    j.daalo_ank(42);\n    j.daalo(",");\n    j.daalo_ank(-9223372036854775808);\n    bhai ye hai built = j.banao();\n    bol bhai j.lambai(), built;\n    j.saaf();\n    bol bhai j.lambai();\n\n    bol bhai paath.khojo("hello world", "world"), paath.khojo("hello", "xyz");\n    bol bhai paath.shamil("bhailang", "lang"), paath.shamil("bhailang", "xyz");\n    bol bhai paath.shuru_hota("bhailang", "bhai"), paath.khatam_hota("bhailang", "lang");\n    bol bhai paath.chhota("AbC!1"), paath.bada("AbC!1");\n    bol bhai paath.kaato_kinare("  \\t hi \\n ");\n    bol bhai paath.badlo("foo bar foo", "foo", "baz");\n\n    bhai ye hai a1 = paath.ank_banao("  -42 ");\n    bhai ye hai a2 = paath.ank_banao("-9223372036854775808");\n    bhai ye hai a3 = paath.ank_banao("9223372036854775808");\n    bhai ye hai a4 = paath.ank_banao("12x");\n    bol bhai a1.ok, a1.val, a2.ok, a2.val, a3.ok, a3.err, a4.ok, a4.err;\nbye bhai' > /tmp/bhai_paath_utils.bhai
+run_test "paath_builder_utils" "/tmp/bhai_paath_utils.bhai" $'27 abc:42,-9223372036854775808\n0\n6 -1\nsahi galat\nsahi sahi\nabc!1 ABC!1\nhi\nbaz bar baz\nsahi -42 sahi -9223372036854775808 galat 2 galat 1'
+rm -f /tmp/bhai_paath_utils.bhai
+
 echo "Summary: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

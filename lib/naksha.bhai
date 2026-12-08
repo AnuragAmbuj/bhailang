@@ -219,6 +219,47 @@ kaam bhai ShabdIntNaksha.saaf() {
     khud.tombstones = 0;
 }
 
+kaam bhai ShabdIntNaksha.agla(slot: i64): i64 {
+    agar bhai (khud.len <= 0 || khud.cap <= 0 || khud.states == 0) {
+        wapas bhai -1;
+    }
+    bhai ye hai i = slot + 1;
+    agar bhai (i < 0) {
+        i = 0;
+    }
+    jab tak bhai (i < khud.cap) {
+        agar bhai (mem_get_u8(khud.states, i) == 1) {
+            wapas bhai i;
+        }
+        i = i + 1;
+    }
+    wapas bhai -1;
+}
+
+kaam bhai ShabdIntNaksha.shuru(): i64 {
+    wapas bhai khud.agla(-1);
+}
+
+kaam bhai ShabdIntNaksha.kunji_at(slot: i64): shabd {
+    agar bhai (slot < 0 || slot >= khud.cap || khud.states == 0) {
+        wapas bhai "";
+    }
+    agar bhai (mem_get_u8(khud.states, slot) != 1) {
+        wapas bhai "";
+    }
+    wapas bhai mem_get_str(khud.keys, slot);
+}
+
+kaam bhai ShabdIntNaksha.maan_at(slot: i64): i64 {
+    agar bhai (slot < 0 || slot >= khud.cap || khud.states == 0) {
+        wapas bhai 0;
+    }
+    agar bhai (mem_get_u8(khud.states, slot) != 1) {
+        wapas bhai 0;
+    }
+    wapas bhai mem_get_i64(khud.vals, slot);
+}
+
 // --- ShabdNaksha ---
 
 kaam bhai ShabdNaksha.naya_cap(cap: i64) {
@@ -375,6 +416,47 @@ kaam bhai ShabdNaksha.saaf() {
     khud.tombstones = 0;
 }
 
+kaam bhai ShabdNaksha.agla(slot: i64): i64 {
+    agar bhai (khud.len <= 0 || khud.cap <= 0 || khud.states == 0) {
+        wapas bhai -1;
+    }
+    bhai ye hai i = slot + 1;
+    agar bhai (i < 0) {
+        i = 0;
+    }
+    jab tak bhai (i < khud.cap) {
+        agar bhai (mem_get_u8(khud.states, i) == 1) {
+            wapas bhai i;
+        }
+        i = i + 1;
+    }
+    wapas bhai -1;
+}
+
+kaam bhai ShabdNaksha.shuru(): i64 {
+    wapas bhai khud.agla(-1);
+}
+
+kaam bhai ShabdNaksha.kunji_at(slot: i64): shabd {
+    agar bhai (slot < 0 || slot >= khud.cap || khud.states == 0) {
+        wapas bhai "";
+    }
+    agar bhai (mem_get_u8(khud.states, slot) != 1) {
+        wapas bhai "";
+    }
+    wapas bhai mem_get_str(khud.keys, slot);
+}
+
+kaam bhai ShabdNaksha.maan_at(slot: i64): shabd {
+    agar bhai (slot < 0 || slot >= khud.cap || khud.states == 0) {
+        wapas bhai "";
+    }
+    agar bhai (mem_get_u8(khud.states, slot) != 1) {
+        wapas bhai "";
+    }
+    wapas bhai mem_get_str(khud.vals, slot);
+}
+
 // --- IntIntNaksha ---
 
 kaam bhai IntIntNaksha.naya_cap(cap: i64) {
@@ -529,6 +611,47 @@ kaam bhai IntIntNaksha.saaf() {
     }
     khud.len = 0;
     khud.tombstones = 0;
+}
+
+kaam bhai IntIntNaksha.agla(slot: i64): i64 {
+    agar bhai (khud.len <= 0 || khud.cap <= 0 || khud.states == 0) {
+        wapas bhai -1;
+    }
+    bhai ye hai i = slot + 1;
+    agar bhai (i < 0) {
+        i = 0;
+    }
+    jab tak bhai (i < khud.cap) {
+        agar bhai (mem_get_u8(khud.states, i) == 1) {
+            wapas bhai i;
+        }
+        i = i + 1;
+    }
+    wapas bhai -1;
+}
+
+kaam bhai IntIntNaksha.shuru(): i64 {
+    wapas bhai khud.agla(-1);
+}
+
+kaam bhai IntIntNaksha.kunji_at(slot: i64): i64 {
+    agar bhai (slot < 0 || slot >= khud.cap || khud.states == 0) {
+        wapas bhai 0;
+    }
+    agar bhai (mem_get_u8(khud.states, slot) != 1) {
+        wapas bhai 0;
+    }
+    wapas bhai mem_get_i64(khud.keys, slot);
+}
+
+kaam bhai IntIntNaksha.maan_at(slot: i64): i64 {
+    agar bhai (slot < 0 || slot >= khud.cap || khud.states == 0) {
+        wapas bhai 0;
+    }
+    agar bhai (mem_get_u8(khud.states, slot) != 1) {
+        wapas bhai 0;
+    }
+    wapas bhai mem_get_i64(khud.vals, slot);
 }
 
 // --- Module Constructors ---
