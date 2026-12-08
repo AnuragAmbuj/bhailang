@@ -37,15 +37,44 @@ A healthy run looks like this:
 [PASS] 10_arena_memory
 [PASS] 11_hinglish_syntax
 [PASS] 12_jagah_scoped
+[PASS] 13_floats
+[PASS] 14_structs
+[PASS] 15_protocols
+[PASS] 15b_protocols_multi
 [PASS] compile_uaf
 [PASS] compile_escape
+[PASS] compile_f32_decl
+[PASS] compile_f32_cast
+[PASS] compile_float_overflow
+[PASS] struct_missing_field
+[PASS] struct_dup_field
+[PASS] struct_unknown_field
+[PASS] struct_uninitialized
+[PASS] struct_scalar_mismatch
+[PASS] struct_khud_outside
+[PASS] struct_print_rejected
+[PASS] struct_param_mismatch
+[PASS] proto_no_impl
+[PASS] proto_late_impl
+[PASS] proto_missing_method
+[PASS] proto_sig_mismatch
+[PASS] proto_field
+[PASS] proto_nalla
+[PASS] proto_print
+[PASS] proto_sig_type
+[PASS] proto_untyped_param
+[PASS] runtime_f64_from_nalla
+[PASS] runtime_float_bad_arith
+[PASS] runtime_float_cast_range
+[PASS] runtime_float_cast_nan
 [PASS] emit_asm_flag
-Summary: 14 passed, 0 failed
+Summary: 42 passed, 0 failed
 ```
 
 `test.sh` compiles each example, runs the resulting binary, and compares the
-full stdout. It also checks that the two compile-time memory errors are
-rejected, and that `-S` emits a non-empty assembly file.
+full stdout. It also checks that compile-time memory, float, struct, and
+protocol errors are rejected, that float runtime errors fire, and that `-S`
+emits a non-empty assembly file.
 
 The TCP example (`09_tcp_server`) is not in the suite because it needs a free
 local port. Run it manually:
@@ -86,7 +115,9 @@ produced.
 | `expected '('` / `expected ')'` | Condition or call parentheses | Add the missing parenthesis |
 | `expected '{'` / `expected '}'` | Block braces | Balance the braces |
 | `expected ']'` | Index brackets | Add `]` |
-| `expected type (...)` | Unknown type after `:` | Use `i8`–`i64` or `ank8`–`ank64` |
+| `expected type (...)` | Unknown type after `:` | Use `i8`–`i64`, `ank8`–`ank64`, or `f64` |
+| `'f32' is reserved for a future release; use 'f64'` | `f32` is not implemented | Use `f64` |
+| `float literal out of range` | A decimal literal rounds to infinity | Use a smaller magnitude or `1e308`-scale values |
 | `unexpected token in expression` | The expression grammar did not match | Check operators and commas |
 | `undefined variable` | Name used before declaration or outside scope | Declare it first, in the same or an outer block |
 | `undefined function` | Function called before its definition | Move the `kaam bhai` definition earlier |
@@ -98,6 +129,47 @@ produced.
 | `compile-time memory error: use of variable after its jagah/arena was freed` | Used an arena after `arena_free` | Allocate a new arena or move the use earlier |
 | `compile-time memory error: inner 'jagah bhai' value cannot escape to outer variable` | Assigned an inner region value to an outer variable | Return it with `wapas bhai` instead |
 | `'jagah bhai' nesting too deep` | More than 64 nested regions | Flatten the nesting |
+
+### Struct and protocol errors
+
+Structs (`dhancha bhai`) and protocols (`niyam bhai`) are checked while the
+program is parsed. These messages identify the specific problem:
+
+| Message | Meaning | Fix |
+|---|---|---|
+| `struct already defined` | A `dhancha bhai` name was declared twice | Rename one of the structs |
+| `duplicate struct field` | Two fields in a struct have the same name | Give every field a unique name |
+| `invalid struct field type` | A field uses a type that structs do not allow | Use `i8`–`i64`, `f64`, `sach`, `shabd`, or an already-declared struct |
+| `struct must declare at least one field` | A struct declaration is empty | Declare at least one field |
+| `struct variable must be initialized` | A struct-typed variable has no initialiser | Initialise it from a struct literal or another value of the same type |
+| `invalid struct literal` | A struct literal is not valid for its type | Use `Point(x: 1, y: 2)` and name every field once |
+| `missing struct field in literal` | A struct literal omits a field | Supply every field |
+| `duplicate struct field in literal` | A struct literal names the same field twice | Name each field exactly once |
+| `unknown struct field` | A field name is not part of the struct | Use a declared field name |
+| `struct types do not match` | A struct value is used where a different struct or a scalar is required | Use the matching struct type, or read a field instead |
+| `struct value not allowed here` | A struct or protocol value was used where a scalar is required | Print or operate on a field or method result instead |
+| `unknown method` | A method call names a method the struct does not declare | Declare `kaam bhai Type.method(...)` before the call |
+| `method receiver is not a struct` | A method was declared on a non-struct type | Declare the receiver as a `dhancha bhai` struct |
+| `'khud' is only valid inside a method` | `khud` was used outside a method body | Move the code into a method, or name the variable directly |
+| `protocol already defined` | A `niyam bhai` name was declared twice | Rename one of the protocols |
+| `duplicate protocol method` | A protocol lists the same method name twice | Keep one signature per method |
+| `unknown protocol` | A `niyam bhai` clause names an undeclared protocol | Declare the protocol before the struct that implements it |
+| `struct does not implement protocol method` | A struct claims a protocol but is missing a method | Implement every protocol method on the struct |
+| `method signature mismatch` | An implementation differs from the protocol signature | Match the name, parameter count and types, and return type exactly |
+| `protocol used before all implementors are defined` | An implementor was declared after the protocol's first use | Declare all implementors and their methods before using the protocol as a type |
+| `protocol fields are not supported` | A struct field has a protocol type | Store a concrete struct, or use a protocol-typed variable or parameter |
+| `protocol value cannot be nalla` | A protocol value was initialised or assigned `nalla` | Initialise it from an implementing struct or another protocol value |
+| `protocol types are not allowed in protocol method signatures` | A protocol method mentions a protocol type | Use scalar types or concrete structs in the signature |
+
+### Module and import errors
+
+| Message | Meaning | Fix |
+|---|---|---|
+| `unknown module "..."` | `mangao bhai` names a module that is not embedded | Import `"io"` or `"paath"` |
+| `module "..." is not imported` | A module member or type was used without an import | Add `mangao bhai "...";` right after `hi bhai` |
+| `module "..." has no member "..."` | The module does not export that function or struct | Check the exported names on the [modules page](modules.html) |
+| `imports must appear immediately after 'hi bhai'` | `mangao bhai` appeared after a declaration or statement | Move all imports to the top of the program |
+| `module name conflicts with declaration` | A variable, function, struct, or protocol shadows an imported module | Rename the declaration |
 
 ### Tool errors
 
@@ -116,7 +188,8 @@ A compiled program exits with status 1 and prints a message on stderr:
 | Message | Cause | Fix |
 |---|---|---|
 | `Runtime error: division by zero` | `/` or `%` by zero | Check the divisor; use a condition |
-| `Runtime error: invalid operand types` | An operation got the wrong kind of value | Check types and argument order |
+| `Runtime error: invalid operand types` | An operation got the wrong kind of value, including a float where an integer or byte is required | Check types and argument order |
+| `Runtime error: invalid float conversion` | Casting `nan` or an out-of-range `f64` to an integer | Check the value is finite and fits in `i64` |
 | `Runtime error: index out of bounds` | Negative index, or index ≥ length | Check `len` first |
 
 Example:
@@ -327,11 +400,15 @@ ss -ltn | grep 19876
 ## FAQ
 
 **Does Bhailang support floating point?**
-No. There are integers, booleans, strings, buffers, and arenas.
+Yes. `f64` is IEEE-754 binary64. Write a decimal literal such as `1.5` or
+`1e3`, declare `bhai ye hai x: f64 = 1.5;`, or cast with `f64(42)`. `f32` is
+reserved for a future release.
 
 **Are there arrays or structs?**
-Not as built-in types. Use a byte buffer (`buf_new`) for byte data, or encode
-fields with separate variables. Strings are byte-indexed.
+Yes for structs: inline value structs are declared with `dhancha bhai` and
+described in the [language reference](language-reference.html#structs). Use a
+byte buffer (`buf_new`) for byte data. There are still no arrays, and strings
+are byte-indexed.
 
 **Is there a garbage collector?**
 No. See [Memory and arenas](memory-and-arenas.html).

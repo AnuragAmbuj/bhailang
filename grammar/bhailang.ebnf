@@ -24,11 +24,16 @@
 (* Lexical structure                                                   *)
 (* ------------------------------------------------------------------ *)
 
-program         = "hi bhai" , { top_level } , "bye bhai" , end_of_input ;
+program         = "hi bhai" , { import } , { top_level } , "bye bhai" , end_of_input ;
+
+module          = { module_item } , end_of_input ;
+module_item     = struct_decl | protocol_decl | function ;
+
+import          = "mangao bhai" , string_literal , ";" ;
 
 end_of_input    = (* end of source *) ;
 
-top_level       = function | statement ;
+top_level       = struct_decl | protocol_decl | function | statement ;
 
 (* Whitespace and comments may appear between any two tokens; the lexer
  * discards both. They are shown as separate rules for clarity. *)
@@ -96,6 +101,9 @@ kw_ank16        = "ank16" ;
 kw_ank32        = "ank32" ;
 kw_ank64        = "ank64" ;
 kw_f64          = "f64" ;
+kw_sach         = "sach" ;
+kw_shabd        = "shabd" ;
+kw_khud         = "khud" ;
 
 (* Multi-word keywords, each lexed as one token. Whitespace may include
  * line breaks. *)
@@ -112,16 +120,29 @@ kw_agla_dekh_bhai = "agla dekh bhai" ;
 kw_kaam_bhai     = "kaam bhai" ;
 kw_wapas_bhai    = "wapas bhai" ;
 kw_jagah_bhai    = "jagah bhai" ;
+kw_dhancha_bhai  = "dhancha bhai" ;
+kw_niyam_bhai    = "niyam bhai" ;
+kw_mangao_bhai   = "mangao bhai" ;
 
 (* ------------------------------------------------------------------ *)
 (* Types                                                               *)
 (* ------------------------------------------------------------------ *)
 
-type            = sized_type | float_type ;
+type            = sized_type | float_type | bool_type | string_type
+                | struct_type | protocol_type ;
 sized_type      = "i8" | "i16" | "i32" | "i64"
                 | "ank8" | "ank16" | "ank32" | "ank64" | "ank" ;
 float_type      = "f64" ;
                   (* "f32" is reserved and rejected until a later release *)
+bool_type       = "sach" ;
+string_type     = "shabd" ;
+struct_type     = identifier , [ "." , identifier ] ;
+                  (* resolves to a struct declared earlier in the program or
+                     exported by an imported module *)
+protocol_type   = identifier ;
+                  (* resolves to a protocol declared earlier in the program;
+                     valid as a variable, parameter, or return type, but not
+                     as a struct field or inside a protocol method signature *)
 
 (* ------------------------------------------------------------------ *)
 (* Statements                                                          *)
@@ -165,8 +186,27 @@ assign_op       = "=" | "+=" | "-=" | "*=" | "/=" | "%=" ;
 expression_stmt = expression , ";" ;
 empty_stmt      = ";" ;
 
-function        = "kaam bhai" , identifier , "(" ,
-                  [ identifier , { "," , identifier } ] , ")" , block ;
+function        = "kaam bhai" , callable_name , "(" , [ param_list ] , ")" ,
+                  [ ":" , type ] , block ;
+callable_name   = identifier
+                | identifier , "." , identifier ;
+                  (* the dotted form declares a method on a struct *)
+param_list      = parameter , { "," , parameter } ;
+parameter       = identifier , [ ":" , type ] ;
+
+struct_decl     = "dhancha bhai" , identifier ,
+                  [ "niyam bhai" , identifier , { "," , identifier } ] ,
+                  "{" , field , { field } , "}" ;
+field           = identifier , ":" , type , ";" ;
+                  (* at least one field; fields may not repeat; a struct may
+                     not contain itself, directly or indirectly; protocol
+                     types are not allowed as fields *)
+
+protocol_decl   = "niyam bhai" , identifier , "{" , method_sig , { method_sig } , "}" ;
+method_sig      = "kaam bhai" , identifier , "(" , [ param_list ] , ")" ,
+                  [ ":" , type ] , ";" ;
+                  (* 1..16 methods; parameter and return types may be scalar
+                     or an already-declared struct, but not a protocol type *)
 
 (* ------------------------------------------------------------------ *)
 (* Expressions, lowest to highest precedence                           *)
@@ -188,7 +228,11 @@ multiplicative  = unary , { ( "*" | "/" | "%" ) , unary } ;
 unary           = ( "-" | "+" | "!" | "~" ) , unary
                 | postfix ;
 
-postfix         = primary , { "[" , expression , "]" } ;
+postfix         = primary , { index | field_access | method_call } ;
+
+index           = "[" , expression , "]" ;
+field_access    = "." , identifier ;
+method_call     = "." , identifier , "(" , [ arg_list ] , ")" ;
 
 primary         = integer_literal
                 | float_literal
@@ -196,10 +240,17 @@ primary         = integer_literal
                 | "sahi"
                 | "galat"
                 | "nalla"
+                | "khud"
                 | cast
+                | struct_literal
                 | call
                 | identifier
                 | "(" , expression , ")" ;
 
 cast            = type , "(" , expression , ")" ;
-call            = identifier , "(" , [ expression , { "," , expression } ] , ")" ;
+call            = identifier , [ "." , identifier ] , "(" , [ arg_list ] , ")" ;
+arg_list        = expression , { "," , expression } ;
+
+struct_literal  = identifier , [ "." , identifier ] , "(" , [ field_init , { "," , field_init } ] , ")" ;
+field_init      = identifier , ":" , expression ;
+                  (* every field must be named exactly once *)

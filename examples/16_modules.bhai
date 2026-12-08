@@ -1,0 +1,33 @@
+hi bhai
+    mangao bhai "io";
+    mangao bhai "paath";
+
+    bhai ye hai path = "/tmp/bhailang_mod_example.txt";
+    bhai ye hai text = paath.jodo("Namaste ", "Bhailang!");
+
+    bhai ye hai wr = io.likho(path, text);
+    bol bhai "write:", wr.ok, wr.likhe, wr.err;
+
+    bhai ye hai rd: io.PadhoNatija = io.padho(path);
+    bol bhai "read:", rd.ok, rd.data, rd.err;
+
+    bhai ye hai missing = io.padho("/tmp/bhailang_no_such_file_xyz.txt");
+    bol bhai "missing:", missing.ok, missing.err;
+
+    bhai ye hai printed = io.chhapo("chhapo: ok\n");
+    bol bhai "stdout:", printed.ok, printed.likhe;
+
+    bol bhai "len:", paath.lambai(rd.data);
+    bol bhai "eq:", paath.barabar(rd.data, "Namaste Bhailang!"), paath.barabar(rd.data, "other");
+
+    bhai ye hai sub = paath.kaato(rd.data, 8, 8);
+    bol bhai "slice:", sub.ok, sub.data, sub.err;
+
+    bhai ye hai bad = paath.kaato(rd.data, 50, 4);
+    bol bhai "bad_slice:", bad.ok, bad.err;
+
+    bhai ye hai manual = io.PadhoNatija(ok: sahi, data: "manual", err: 0);
+    bol bhai "manual:", manual.ok, manual.data;
+
+    syscall(87, path);
+bye bhai

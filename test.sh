@@ -59,6 +59,30 @@ run_test "11_hinglish_syntax" "examples/11_hinglish_syntax.bhai" $'ank: -128 -32
 
 run_test "12_jagah_scoped" "examples/12_jagah_scoped.bhai" $'Namaste, Bhai!\nbuf: OK\niter 1\niter 3'
 
+run_test "13_floats" "examples/13_floats.bhai" $'basic: 1.5 0.25 1000 0.015\nmath: 3.5 6 0.333333\npromote: 2.5 7\ncompare: sahi sahi sahi sahi\ncast: 3 -3 1000\nspecial: inf -inf nan\ntyped: 1.25\ndoubled: 2.5\ntruthy: sahi galat'
+
+run_test "14_structs" "examples/14_structs.bhai" $'literal: 1 2 sum: 3\nfield write: 5 7\nafter shift: 8 6 14\nadd_points: 18 26 44\ncopy vs source: 8 99\nnested: 99 7 20 edge'
+
+run_test "15_protocols" "examples/15_protocols.bhai" $'boxed copy:\ncircle 12.56\nsource struct:\ncircle 314\nrect:\nrect 12\nafter protocol assignment:\nrect 12\nreturned from function:\ncircle 3.14\nindependent copy:\nrect 12\nscaled rect:\n24'
+
+run_test "15b_protocols_multi" "examples/15b_protocols_multi.bhai" $'9 square'
+
+run_test "16_modules" "examples/16_modules.bhai" $'write: sahi 17 0\nread: sahi Namaste Bhailang! 0\nmissing: galat -1\nchhapo: ok\nstdout: sahi 11\nlen: 17\neq: sahi galat\nslice: sahi Bhailang 0\nbad_slice: galat 1\nmanual: sahi manual'
+
+run_test "17_geometry_pipeline" "examples/17_geometry_pipeline.bhai" $'ring_shape 78.5 31.4\nbox_shape 12 14\ncombined: 90.5\nmoved_proto: 15 17\norig_struct: 10 20\nmoved_struct: 11 21\nio: sahi sahi ring_shape:box_shape ring_shape'
+
+run_test "18_ledger_parser" "examples/18_ledger_parser.bhai" $'row_ok:active 2.5\nrow_ok:active 5\nrow_ok:inactive 0\nrow_ok:active 10\nbatch/top_ok:active 15\ngrand_total: 17.5\nledger_io: sahi sahi lines: 4 bytes: 58'
+
+# Duplicate module imports are idempotent
+printf '%s\n' $'hi bhai\n    mangao bhai "paath";\n    mangao bhai "paath";\n    bol bhai paath.lambai("abcd");\nbye bhai' > /tmp/bhai_mod_dup.bhai
+run_test "mod_dup_import" "/tmp/bhai_mod_dup.bhai" $'4'
+rm -f /tmp/bhai_mod_dup.bhai
+
+# Unified PR6 integration test: structs + protocols + jagah promotion + io + paath
+printf '%s\n' $'hi bhai\n    mangao bhai "io";\n    mangao bhai "paath";\n    niyam bhai Summary {\n        kaam bhai render(): shabd;\n    }\n    dhancha bhai Note niyam bhai Summary {\n        title: shabd;\n        count: i32;\n    }\n    kaam bhai Note.render(): shabd {\n        wapas bhai paath.jodo(khud.title, ":ok");\n    }\n    kaam bhai make_note(): Note {\n        jagah bhai {\n            bhai ye hai s = paath.jodo("doc", "_1");\n            wapas bhai Note(title: s, count: 3);\n        }\n    }\n    bhai ye hai n = make_note();\n    bhai ye hai sum: Summary = n;\n    bhai ye hai p = "/tmp/bhai_pr6_unified.txt";\n    bhai ye hai wr = io.likho(p, sum.render());\n    bhai ye hai rd = io.padho(p);\n    syscall(87, p);\n    bol bhai wr.ok, rd.ok, rd.data, paath.lambai(rd.data);\nbye bhai' > /tmp/bhai_pr6_unified.bhai
+run_test "unified_pr6" "/tmp/bhai_pr6_unified.bhai" $'sahi sahi doc_1:ok 8'
+rm -f /tmp/bhai_pr6_unified.bhai
+
 # Negative compile-time memory safety tests
 run_compile_err_test() {
     local name="$1"
@@ -87,7 +111,106 @@ run_compile_err_test "compile_uaf" $'hi bhai\n    bhai ye hai a = jagah_banao(40
 
 run_compile_err_test "compile_escape" $'hi bhai\n    bhai ye hai outer = "";\n    jagah bhai {\n        bhai ye hai inner = "hi" + "!";\n        outer = inner;\n    }\nbye bhai' "escape"
 
-# Also test -S assembly emission flag
+# Float compile-time and runtime error tests
+run_compile_err_test "compile_f32_decl" $'hi bhai\n    bhai ye hai x: f32 = 1.5;\nbye bhai' "reserved for a future release"
+
+run_compile_err_test "compile_f32_cast" $'hi bhai\n    bol bhai f32(1.5);\nbye bhai' "reserved for a future release"
+
+run_compile_err_test "compile_float_overflow" $'hi bhai\n    bol bhai 1e400;\nbye bhai' "float literal out of range"
+
+# Struct compile-time checks
+run_compile_err_test "struct_missing_field" $'hi bhai\n    dhancha bhai Point { x: i32; y: i32; }\n    bhai ye hai p = Point(x: 1);\nbye bhai' "missing struct field"
+
+run_compile_err_test "struct_dup_field" $'hi bhai\n    dhancha bhai Point { x: i32; y: i32; }\n    bhai ye hai p = Point(x: 1, x: 2);\nbye bhai' "duplicate struct field"
+
+run_compile_err_test "struct_unknown_field" $'hi bhai\n    dhancha bhai Point { x: i32; y: i32; }\n    bhai ye hai p = Point(z: 1, y: 2);\nbye bhai' "unknown struct field"
+
+run_compile_err_test "struct_uninitialized" $'hi bhai\n    dhancha bhai Point { x: i32; y: i32; }\n    bhai ye hai p: Point;\nbye bhai' "must be initialized"
+
+run_compile_err_test "struct_scalar_mismatch" $'hi bhai\n    dhancha bhai Point { x: i32; y: i32; }\n    bhai ye hai p = Point(x: 1, y: 2);\n    bhai ye hai n: i32 = p;\nbye bhai' "struct types do not match"
+
+run_compile_err_test "struct_khud_outside" $'hi bhai\n    bol bhai khud.x;\nbye bhai' "only valid inside a method"
+
+run_compile_err_test "struct_print_rejected" $'hi bhai\n    dhancha bhai Point { x: i32; y: i32; }\n    bhai ye hai p = Point(x: 1, y: 2);\n    bol bhai p;\nbye bhai' "struct value not allowed here"
+
+run_compile_err_test "struct_param_mismatch" $'hi bhai\n    dhancha bhai Point { x: i32; y: i32; }\n    dhancha bhai Rect { w: i32; h: i32; }\n    kaam bhai f(p: Point) { }\n    bhai ye hai r = Rect(w: 1, h: 2);\n    f(r);\nbye bhai' "struct types do not match"
+
+# Protocol compile-time checks
+run_compile_err_test "proto_no_impl" $'hi bhai\n    niyam bhai Shape { kaam bhai area(): f64; }\n    kaam bhai f(s: Shape) { }\nbye bhai' "protocol has no implementors"
+
+run_compile_err_test "proto_late_impl" $'hi bhai\n    niyam bhai Shape { kaam bhai area(): f64; }\n    dhancha bhai Circle niyam bhai Shape { r: f64; }\n    kaam bhai Circle.area(): f64 { wapas bhai khud.r; }\n    kaam bhai f(s: Shape) { }\n    dhancha bhai Rect niyam bhai Shape { w: f64; }\n    kaam bhai Rect.area(): f64 { wapas bhai khud.w; }\nbye bhai' "protocol used before all implementors"
+
+run_compile_err_test "proto_missing_method" $'hi bhai\n    niyam bhai Shape { kaam bhai area(): f64; kaam bhai name(): shabd; }\n    dhancha bhai Circle niyam bhai Shape { r: f64; }\n    kaam bhai Circle.area(): f64 { wapas bhai khud.r; }\n    kaam bhai f(s: Shape) { }\nbye bhai' "does not implement protocol method"
+
+run_compile_err_test "proto_sig_mismatch" $'hi bhai\n    niyam bhai Shape { kaam bhai area(): f64; }\n    dhancha bhai Circle niyam bhai Shape { r: f64; }\n    kaam bhai Circle.area(): i32 { wapas bhai 1; }\n    kaam bhai f(s: Shape) { }\nbye bhai' "method signature mismatch"
+
+run_compile_err_test "proto_field" $'hi bhai\n    niyam bhai Shape { kaam bhai area(): f64; }\n    dhancha bhai Holder { s: Shape; }\nbye bhai' "protocol fields are not supported"
+
+run_compile_err_test "proto_nalla" $'hi bhai\n    niyam bhai Shape { kaam bhai area(): f64; }\n    dhancha bhai Circle niyam bhai Shape { r: f64; }\n    kaam bhai Circle.area(): f64 { wapas bhai khud.r; }\n    bhai ye hai s: Shape = nalla;\nbye bhai' "protocol value cannot be nalla"
+
+run_compile_err_test "proto_print" $'hi bhai\n    niyam bhai Shape { kaam bhai area(): f64; }\n    dhancha bhai Circle niyam bhai Shape { r: f64; }\n    kaam bhai Circle.area(): f64 { wapas bhai khud.r; }\n    bhai ye hai c = Circle(r: 1.0);\n    bhai ye hai s: Shape = c;\n    bol bhai s;\nbye bhai' "struct value not allowed here"
+
+run_compile_err_test "proto_sig_type" $'hi bhai\n    niyam bhai A { kaam bhai f(x: A); }\nbye bhai' "protocol types are not allowed"
+
+run_compile_err_test "proto_untyped_param" $'hi bhai\n    niyam bhai Shape { kaam bhai area(): i32; }\n    dhancha bhai P niyam bhai Shape { a: i32; }\n    kaam bhai P.area(): i32 { wapas bhai khud.a; }\n    kaam bhai f(x) { }\n    bhai ye hai p = P(a: 1);\n    bhai ye hai s: Shape = p;\n    f(s);\nbye bhai' "struct types do not match"
+
+run_compile_err_test "mod_unknown" $'hi bhai\n    mangao bhai "nahi";\nbye bhai' 'unknown module "nahi"'
+
+run_compile_err_test "mod_not_imported" $'hi bhai\n    io.padho("x");\nbye bhai' 'module "io" is not imported'
+
+run_compile_err_test "mod_no_member" $'hi bhai\n    mangao bhai "io";\n    io.nahi();\nbye bhai' 'module "io" has no member "nahi"'
+
+run_compile_err_test "mod_import_order" $'hi bhai\n    bhai ye hai x = 1;\n    mangao bhai "io";\nbye bhai' "imports must appear immediately after 'hi bhai'"
+
+run_compile_err_test "mod_alias_var" $'hi bhai\n    mangao bhai "io";\n    bhai ye hai io = 1;\nbye bhai' "module name conflicts with declaration"
+
+run_compile_err_test "mod_alias_fn" $'hi bhai\n    mangao bhai "io";\n    kaam bhai io() { }\nbye bhai' "module name conflicts with declaration"
+
+run_compile_err_test "mod_alias_struct" $'hi bhai\n    mangao bhai "io";\n    dhancha bhai io { x: i32; }\nbye bhai' "module name conflicts with declaration"
+
+run_compile_err_test "mod_alias_proto" $'hi bhai\n    mangao bhai "io";\n    niyam bhai io { kaam bhai f(); }\nbye bhai' "module name conflicts with declaration"
+
+run_compile_err_test "mod_type_not_imported" $'hi bhai\n    bhai ye hai r: io.PadhoNatija = nalla;\nbye bhai' 'module "io" is not imported'
+
+run_runtime_err_test() {
+    local name="$1"
+    local code="$2"
+    local expected_substr="$3"
+    local tmp="/tmp/bhai_rterr_${name}.bhai"
+    local bin="/tmp/bhai_rterr_${name}"
+    printf '%s\n' "$code" > "$tmp"
+    if ! ./bhaic "$tmp" -o "$bin" 2>/dev/null; then
+        echo "[FAIL] $name (compile failed unexpectedly)"
+        rm -f "$tmp" "$bin"
+        fail=$((fail + 1))
+        return
+    fi
+    local err_out
+    if err_out="$("$bin" 2>&1)"; then
+        echo "[FAIL] $name (expected runtime error, but succeeded)"
+        rm -f "$tmp" "$bin"
+        fail=$((fail + 1))
+        return
+    fi
+    rm -f "$tmp" "$bin"
+    if printf '%s' "$err_out" | grep -q "$expected_substr"; then
+        echo "[PASS] $name"
+        pass=$((pass + 1))
+    else
+        echo "[FAIL] $name (unexpected error: $err_out)"
+        fail=$((fail + 1))
+    fi
+}
+
+run_runtime_err_test "runtime_f64_from_nalla" $'hi bhai\n    bol bhai f64(nalla);\nbye bhai' "invalid operand types"
+
+run_runtime_err_test "runtime_float_bad_arith" $'hi bhai\n    bol bhai 1.5 - nalla;\nbye bhai' "invalid operand types"
+
+run_runtime_err_test "runtime_float_cast_range" $'hi bhai\n    bol bhai i32(1e300);\nbye bhai' "invalid float conversion"
+
+run_runtime_err_test "runtime_float_cast_nan" $'hi bhai\n    bol bhai i32(0.0 / 0.0);\nbye bhai' "invalid float conversion"
+
+# Also test -S assembly emission flag and selective module emission
 ./bhaic examples/01_hello.bhai -S -o /tmp/bhai_test_asm.s
 if [ -s /tmp/bhai_test_asm.s ]; then
     echo "[PASS] emit_asm_flag"
@@ -97,6 +220,17 @@ else
     fail=$((fail + 1))
 fi
 rm -f /tmp/bhai_test_asm.s
+
+printf '%s\n' $'hi bhai\n    mangao bhai "paath";\n    bol bhai paath.lambai("abc");\nbye bhai' > /tmp/bhai_paath_only.bhai
+./bhaic /tmp/bhai_paath_only.bhai -S -o /tmp/bhai_paath_only.s
+if grep -q "__bhai_mod_paath_" /tmp/bhai_paath_only.s && ! grep -q "__bhai_mod_io_" /tmp/bhai_paath_only.s; then
+    echo "[PASS] mod_selective_emit"
+    pass=$((pass + 1))
+else
+    echo "[FAIL] mod_selective_emit"
+    fail=$((fail + 1))
+fi
+rm -f /tmp/bhai_paath_only.bhai /tmp/bhai_paath_only.s
 
 echo "Summary: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

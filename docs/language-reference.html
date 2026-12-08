@@ -51,8 +51,13 @@
 <div class="nav-group" data-nav-group>
   <p class="nav-label">Reference</p>
   <a href="language-reference.html" data-nav-link aria-current="page"><span>Language reference</span></a>
+<a href="grammar.html" data-nav-link><span>Grammar</span></a>
 <a href="builtins.html" data-nav-link><span>Built-ins</span></a>
 <a href="memory-and-arenas.html" data-nav-link><span>Memory and arenas</span></a>
+<a href="structs.html" data-nav-link><span>Value structs</span></a>
+<a href="protocols.html" data-nav-link><span>Protocols</span></a>
+<a href="modules.html" data-nav-link><span>Modules</span></a>
+<a href="best-practices.html" data-nav-link><span>Best practices</span></a>
 <a href="manpage.html" data-nav-link><span>Man page</span></a>
 </div>
 <div class="nav-group" data-nav-group>
@@ -78,7 +83,7 @@
 <li class="toc-level-2"><a href="#lexical-structure">Lexical structure</a></li>
 <li class="toc-level-3"><a href="#whitespace-and-comments">Whitespace and comments</a></li>
 <li class="toc-level-3"><a href="#identifiers">Identifiers</a></li>
-<li class="toc-level-3"><a href="#integer-literals">Integer literals</a></li>
+<li class="toc-level-3"><a href="#numeric-literals">Numeric literals</a></li>
 <li class="toc-level-3"><a href="#string-literals">String literals</a></li>
 <li class="toc-level-3"><a href="#keywords-and-literals">Keywords and literals</a></li>
 <li class="toc-level-2"><a href="#program-structure">Program structure</a></li>
@@ -103,6 +108,20 @@
 <li class="toc-level-3"><a href="#return">Return</a></li>
 <li class="toc-level-3"><a href="#expression-statements">Expression statements</a></li>
 <li class="toc-level-2"><a href="#functions">Functions</a></li>
+<li class="toc-level-2"><a href="#structs">Structs</a></li>
+<li class="toc-level-3"><a href="#declaration">Declaration</a></li>
+<li class="toc-level-3"><a href="#literals-and-fields">Literals and fields</a></li>
+<li class="toc-level-3"><a href="#methods-and-khud">Methods and khud</a></li>
+<li class="toc-level-3"><a href="#value-semantics">Value semantics</a></li>
+<li class="toc-level-3"><a href="#where-struct-values-are-allowed">Where struct values are allowed</a></li>
+<li class="toc-level-2"><a href="#protocols">Protocols</a></li>
+<li class="toc-level-3"><a href="#declaration-1">Declaration</a></li>
+<li class="toc-level-3"><a href="#implementation">Implementation</a></li>
+<li class="toc-level-3"><a href="#ordering-rule">Ordering rule</a></li>
+<li class="toc-level-3"><a href="#values-boxing-and-copies">Values, boxing, and copies</a></li>
+<li class="toc-level-3"><a href="#restrictions">Restrictions</a></li>
+<li class="toc-level-3"><a href="#memory-advice">Memory advice</a></li>
+<li class="toc-level-2"><a href="#modules">Modules</a></li>
 <li class="toc-level-2"><a href="#grammar">Grammar</a></li>
 <li class="toc-level-2"><a href="#runtime-errors">Runtime errors</a></li>
 <li class="toc-level-2"><a href="#implementation-limits">Implementation limits</a></li></ul>
@@ -143,15 +162,32 @@ letters, digits, or <code>_</code>:</p>
 </code></pre>
 <p>Identifiers are truncated to <strong>63 bytes</strong> internally. Keep names shorter than
 that.</p>
-<h3 id="integer-literals">Integer literals</h3>
-<p>Decimal and hexadecimal literals are supported:</p>
+<h3 id="numeric-literals">Numeric literals</h3>
+<p>Decimal and hexadecimal integers are supported:</p>
 <pre><code class="language-bhai">42
 0
 0x55
 0xFF
 </code></pre>
 <p>Integers are signed 64-bit values at runtime. Negative values are written with
-unary minus. There are no floating-point literals.</p>
+unary minus.</p>
+<p>A literal containing a decimal point or an exponent is an <code>f64</code> value:</p>
+<pre><code class="language-bhai">1.5
+0.0
+.5
+1.
+1e3
+1.5e-2
+2E+10
+</code></pre>
+<p>The <code>f64</code> type is IEEE-754 binary64. Negative values again use unary minus, so
+<code>-1.5</code> is unary minus applied to the literal <code>1.5</code>. A bare integer such as <code>42</code>
+stays an integer; use <code>f64(42)</code> to convert it. An exponent marker must be
+followed by at least one digit, so <code>1e</code> and <code>1e+</code> are lexer errors. Hexadecimal
+floats and an <code>f64</code> suffix (<code>1.5f64</code>) are not supported.</p>
+<p>A decimal literal that rounds to infinity is a compile error
+(<code>float literal out of range</code>). Underflow rounds to zero, and subnormal values
+are accepted. <code>f32</code> is reserved for a future release and is rejected.</p>
 <h3 id="string-literals">String literals</h3>
 <p>Strings use double or single quotes:</p>
 <pre><code class="language-bhai">&quot;hello&quot;
@@ -202,13 +238,18 @@ character may occupy several bytes and indexing returns one byte.</p>
 jab tak bas kar agla dekh
 sahi galat nalla
 kaam wapas jagah
+dhancha niyam mangao khud
 i8 i16 i32 i64 ank ank8 ank16 ank32 ank64
+f64 sach shabd
 </code></pre>
+<p><code>f32</code> is reserved for a future release and cannot be used yet. <code>sach</code> and
+<code>shabd</code> are the type spellings for boolean and string values; they are also
+valid as field types in a struct.</p>
 <p>The multi-word forms are recognised as sequences of word tokens, so
 <code>hi bhai</code>, <code>bhai ye hai</code>, <code>agar bhai</code>, <code>nahi to bhai</code>, <code>warna bhai</code>,
 <code>jab tak bhai</code>, <code>bas kar bhai</code>, <code>agla dekh bhai</code>, <code>kaam bhai</code>,
-<code>wapas bhai</code>, and <code>jagah bhai</code> must be written with whitespace between the
-words. Line breaks between the words are allowed.</p>
+<code>wapas bhai</code>, <code>jagah bhai</code>, <code>dhancha bhai</code>, <code>niyam bhai</code>, and <code>mangao bhai</code> must be written
+with whitespace between the words. Line breaks between the words are allowed.</p>
 <h2 id="program-structure">Program structure</h2>
 <p>Every program has exactly one top-level body:</p>
 <pre><code class="language-bhai">hi bhai
@@ -284,32 +325,72 @@ statements may contain blocks, but function declarations cannot be nested.</p>
 <td><code>arena_new(n)</code></td>
 <td>bump-allocated memory region</td>
 </tr>
+<tr>
+<td><code>f64</code></td>
+<td align="right">9</td>
+<td><code>1.5</code>, <code>f64(42)</code>, <code>: f64</code></td>
+<td>IEEE-754 binary64</td>
+</tr>
+<tr>
+<td><code>f32</code></td>
+<td align="right">10</td>
+<td>—</td>
+<td>reserved; rejected by this release</td>
+</tr>
+<tr>
+<td>struct</td>
+<td align="right">11</td>
+<td><code>Point(...)</code>, <code>: Point</code></td>
+<td>inline value; no heap allocation</td>
+</tr>
+<tr>
+<td>protocol</td>
+<td align="right">11</td>
+<td><code>: Shape</code></td>
+<td>inline boxed value; table pointer + payload</td>
+</tr>
 </tbody></table></div>
 <p><code>i64</code>/<code>ank64</code>/<code>ank</code> use the ordinary integer tag (1). Arithmetic always
 produces an ordinary 64-bit integer; sized types are enforced when a value is
 stored into a typed variable or produced by an explicit cast.</p>
+<p><code>sach</code> is the type spelling for a boolean value (tag 2) and <code>shabd</code> is the type
+spelling for a string value (tag 3). The struct and protocol tags are internal:
+those values are only valid in the positions listed under <a href="#structs">Structs</a>
+and <a href="#protocols">Protocols</a>, and using one as a scalar is a compile-time error.</p>
+<p>An <code>f64</code> value carries its IEEE-754 bits in the payload and is not allocated
+per value. A typed <code>f64</code> declaration without an initialiser stores <code>nalla</code>.
+Assigning <code>nalla</code> to an <code>f64</code> variable is a runtime error.</p>
 <h3 id="truthiness">Truthiness</h3>
 <p>A condition is true unless the value is:</p>
 <ul>
 <li><code>nalla</code></li>
 <li><code>galat</code> (the boolean false)</li>
 <li>the integer <code>0</code> (or a sized integer with payload <code>0</code>)</li>
+<li>the float <code>0.0</code> or <code>-0.0</code></li>
 <li>the empty string <code>&quot;&quot;</code></li>
 </ul>
 <p>Everything else, including non-empty strings and non-zero integers, is true.
-<code>!value</code> produces the boolean opposite.</p>
+<code>nan</code> is truthy because it is not equal to zero. <code>!value</code> produces the boolean
+opposite.</p>
 <h3 id="equality-and-comparison">Equality and comparison</h3>
 <p><code>==</code> and <code>!=</code> compare:</p>
 <ul>
 <li><strong>strings</strong> by contents (length and bytes),</li>
 <li><strong><code>nalla</code></strong> only with <code>nalla</code>,</li>
+<li><strong><code>f64</code></strong> numerically against <code>f64</code>, integers, and booleans,</li>
 <li>all other values by their 64-bit payload.</li>
 </ul>
 <p>Because tags are not part of the numeric comparison, <code>sahi == 1</code> is true and
 <code>i8(5) == 5</code> is true. Prefer comparing values of the same type.</p>
-<p><code>&lt;</code>, <code>&lt;=</code>, <code>&gt;</code>, and <code>&gt;=</code> are signed numeric comparisons. They are not defined
-for strings (the runtime would compare string pointers), so use <code>==</code>/<code>!=</code> for
-text.</p>
+<p>If either side of <code>==</code>/<code>!=</code> is <code>f64</code> and the other side is <code>nalla</code>, a string, a
+buffer, or an arena, <code>==</code> is <code>galat</code> and <code>!=</code> is <code>sahi</code>; no pointer bits are
+compared. Equality never raises a type error. <code>nan == nan</code> is <code>galat</code> and
+<code>nan != nan</code> is <code>sahi</code>; <code>-0.0 == 0.0</code> is <code>sahi</code>.</p>
+<p><code>&lt;</code>, <code>&lt;=</code>, <code>&gt;</code>, and <code>&gt;=</code> are signed numeric comparisons. When either side is
+<code>f64</code>, the other side must be <code>f64</code>, an integer, or a boolean; any other kind
+raises <code>Runtime error: invalid operand types</code>. <code>nan</code> makes every ordered
+comparison false. Ordered comparison is not defined for strings; use <code>==</code>/<code>!=</code>
+for text.</p>
 <h2 id="declarations-and-assignment">Declarations and assignment</h2>
 <h3 id="variable-declarations">Variable declarations</h3>
 <pre><code class="language-bhai">bhai ye hai name = expression;
@@ -323,9 +404,15 @@ bhai ye hai small: i8 = 127;     // signed 8-bit
 bhai ye hai label = &quot;hello&quot;;     // string
 bhai ye hai empty;               // nalla
 bhai ye hai total: ank64 = 0;    // Hinglish alias for i64
+bhai ye hai ratio: f64 = 1.5;    // IEEE-754 binary64
+bhai ye hai pending: f64;        // nalla until assigned
 </code></pre>
 <p>A declaration without an initialiser stores <code>nalla</code>. When a type is present,
-the initialiser is cast to that width immediately.</p>
+the initialiser is cast to that width immediately. An <code>f64</code> initialiser may be
+a float, an integer, or a boolean; other kinds raise a runtime error.</p>
+<p>A struct-typed declaration <strong>must</strong> have an initialiser: a struct value cannot
+be <code>nalla</code>. The initialiser must be a value of the same struct type. See
+<a href="#structs">Structs</a>.</p>
 <p>Variables are scoped to the enclosing block and must be declared before use.
 Redeclaring a name in the same scope shadows the outer binding; the new
 binding ends at the closing brace.</p>
@@ -434,27 +521,33 @@ expression is expected.</p>
 </thead>
 <tbody><tr>
 <td><code>a + b</code></td>
-<td>integer addition, or string concatenation if either side is a string</td>
+<td>integer or float addition, or string concatenation if either side is a string</td>
 </tr>
 <tr>
 <td><code>a - b</code></td>
-<td>integer subtraction</td>
+<td>integer or float subtraction</td>
 </tr>
 <tr>
 <td><code>a * b</code></td>
-<td>integer multiplication</td>
+<td>integer or float multiplication</td>
 </tr>
 <tr>
 <td><code>a / b</code></td>
-<td>signed integer division (truncates toward zero)</td>
+<td>signed integer division (truncates toward zero) or float division</td>
 </tr>
 <tr>
 <td><code>a % b</code></td>
-<td>signed remainder</td>
+<td>signed integer remainder (integers only)</td>
 </tr>
 </tbody></table></div>
-<p>Division or remainder by zero terminates the program with
-<code>Runtime error: division by zero</code>.</p>
+<p>If either operand is <code>f64</code>, the other is converted to <code>f64</code> and the result is
+<code>f64</code>. Integers and booleans promote; <code>nalla</code>, strings, buffers, and arenas are
+runtime errors, except that <code>+</code> still concatenates when a string is involved.
+Unary <code>-</code> on an <code>f64</code> flips its sign bit.</p>
+<p>Integer division or remainder by zero terminates the program with
+<code>Runtime error: division by zero</code>. Float division by zero follows IEEE-754 and
+produces <code>inf</code>, <code>-inf</code>, or <code>nan</code> instead of raising. <code>%</code> is not defined for
+floats.</p>
 <h3 id="string-concatenation">String concatenation</h3>
 <p>If either operand of <code>+</code> is a string, both operands are converted to text and a
 new string is allocated:</p>
@@ -462,11 +555,14 @@ new string is allocated:</p>
 // Result is: 123 (sahi)
 </code></pre>
 <p>Booleans become <code>sahi</code>/<code>galat</code>, <code>nalla</code> becomes <code>nalla</code>, integers are printed in
-decimal, and sized integers are printed as their numeric value.</p>
+decimal, and sized integers are printed as their numeric value. Floats use the
+same format as <code>bol bhai</code>: fixed-point for values between <code>1e-6</code> and <code>1e15</code>,
+scientific notation outside that range, and <code>nan</code>/<code>inf</code>/<code>-inf</code> for specials.</p>
 <h3 id="bitwise-operators">Bitwise operators</h3>
 <p><code>&amp;</code>, <code>|</code>, <code>^</code>, <code>~</code>, <code>&lt;&lt;</code>, and <code>&gt;&gt;</code> operate on 64-bit integers. <code>&gt;&gt;</code> is an
 arithmetic shift (the sign bit is preserved), and the shift count uses the low
-six bits. These operators return an ordinary integer.</p>
+six bits. These operators return an ordinary integer. Any float operand raises
+<code>Runtime error: invalid operand types</code>.</p>
 <h3 id="logical-operators">Logical operators</h3>
 <p><code>&amp;&amp;</code> and <code>||</code> short-circuit and return a boolean. They evaluate the left
 operand first; the right operand is evaluated only when needed. <code>!</code> converts
@@ -479,6 +575,10 @@ bol bhai expression, expression, ...;
 <p>Each argument is converted to text and printed. Arguments are separated by a
 single space, and a newline follows the last one. An empty string prints
 nothing but still occupies its argument position.</p>
+<p>Floats are printed in fixed-point form when their magnitude is at least <code>1e-6</code>
+and less than <code>1e15</code>, with up to six fractional digits and trailing zeros
+trimmed. Outside that range they use scientific notation. <code>nan</code>, <code>inf</code>, and
+<code>-inf</code> are printed by name, and negative zero prints as <code>0</code>.</p>
 <h3 id="if--else">If / else</h3>
 <pre><code class="language-bhai">agar bhai (condition) {
     ...
@@ -539,12 +639,24 @@ wapas bhai;
     // body
     wapas bhai expression;
 }
+
+kaam bhai typed(p1: i32, p2: shabd): i32 {
+    wapas bhai p1;
+}
+</code></pre>
+<p>Methods use the same form with a dotted name:</p>
+<pre><code class="language-bhai">kaam bhai Point.sum(): i32 {
+    wapas bhai khud.x + khud.y;
+}
 </code></pre>
 <p>Rules:</p>
 <ul>
 <li>Functions are declared at the top level only.</li>
 <li>A function must be declared before its first call.</li>
 <li>At most <strong>16</strong> parameters per function.</li>
+<li>A parameter may be given a type; typed parameters are cast on entry.</li>
+<li>A return type may be given after <code>)</code>. Scalar returns are converted to it;
+struct returns must match the declared struct exactly.</li>
 <li>Parameters are passed by value.</li>
 <li>Functions may call themselves recursively.</li>
 <li>Functions do not capture top-level or caller local variables; each function
@@ -564,47 +676,246 @@ site, but are registered separately.</li>
 
 bol bhai fact(6);   // 720
 </code></pre>
-<h2 id="grammar">Grammar</h2>
-<p>A compact EBNF description of the accepted syntax:</p>
-<pre><code class="language-ebnf">program     = &quot;hi bhai&quot; { top_level } &quot;bye bhai&quot; ;
-top_level   = function | statement ;
-function    = &quot;kaam bhai&quot; IDENT &quot;(&quot; [ IDENT { &quot;,&quot; IDENT } ] &quot;)&quot; block ;
-statement   = var_decl | print | if | while | break | continue
-            | return | block | jagah_block | assignment | expr &quot;;&quot; | &quot;;&quot; ;
-var_decl    = &quot;bhai ye hai&quot; IDENT [ &quot;:&quot; type ] [ &quot;=&quot; expr ] &quot;;&quot; ;
-print       = &quot;bol bhai&quot; expr { &quot;,&quot; expr } &quot;;&quot; ;
-if          = &quot;agar bhai&quot; &quot;(&quot; expr &quot;)&quot; block
-              { &quot;nahi to bhai&quot; &quot;(&quot; expr &quot;)&quot; block }
-              [ &quot;warna bhai&quot; block ] ;
-while       = &quot;jab tak bhai&quot; &quot;(&quot; expr &quot;)&quot; block ;
-break       = &quot;bas kar bhai&quot; &quot;;&quot; ;
-continue    = &quot;agla dekh bhai&quot; &quot;;&quot; ;
-return      = &quot;wapas bhai&quot; [ expr ] &quot;;&quot; ;
-block       = &quot;{&quot; { statement } &quot;}&quot; ;
-jagah_block = &quot;jagah bhai&quot; block ;
-assignment  = IDENT ( &quot;=&quot; | &quot;+=&quot; | &quot;-=&quot; | &quot;*=&quot; | &quot;/=&quot; | &quot;%=&quot; ) expr &quot;;&quot;
-            | IDENT &quot;[&quot; expr &quot;]&quot; &quot;=&quot; expr &quot;;&quot; ;
-type        = &quot;i8&quot; | &quot;i16&quot; | &quot;i32&quot; | &quot;i64&quot;
-            | &quot;ank8&quot; | &quot;ank16&quot; | &quot;ank32&quot; | &quot;ank64&quot; | &quot;ank&quot; ;
-expr        = logical_or ;
-logical_or  = logical_and { &quot;||&quot; logical_and } ;
-logical_and = bit_or { &quot;&amp;&amp;&quot; bit_or } ;
-bit_or      = bit_xor { &quot;|&quot; bit_xor } ;
-bit_xor     = bit_and { &quot;^&quot; bit_and } ;
-bit_and     = equality { &quot;&amp;&quot; equality } ;
-equality    = relational { ( &quot;==&quot; | &quot;!=&quot; ) relational } ;
-relational  = shift { ( &quot;&lt;&quot; | &quot;&lt;=&quot; | &quot;&gt;&quot; | &quot;&gt;=&quot; ) shift } ;
-shift       = additive { ( &quot;&lt;&lt;&quot; | &quot;&gt;&gt;&quot; ) additive } ;
-additive    = multiplicative { ( &quot;+&quot; | &quot;-&quot; ) multiplicative } ;
-multiplicative = unary { ( &quot;*&quot; | &quot;/&quot; | &quot;%&quot; ) unary } ;
-unary       = ( &quot;-&quot; | &quot;!&quot; | &quot;~&quot; ) unary | postfix ;
-postfix     = primary { &quot;[&quot; expr &quot;]&quot; } ;
-primary     = INT | STRING | &quot;sahi&quot; | &quot;galat&quot; | &quot;nalla&quot;
-            | IDENT | call | &quot;(&quot; expr &quot;)&quot; ;
-call        = IDENT &quot;(&quot; [ expr { &quot;,&quot; expr } ] &quot;)&quot; ;
+<h2 id="structs">Structs</h2>
+<p>A struct groups fixed-size fields into a single <strong>value</strong> type. The struct data
+is stored inline in the variable or parameter that holds it; creating a struct
+never allocates on the heap. Assignment, parameter passing, and return copy the
+whole value.</p>
+<h3 id="declaration">Declaration</h3>
+<pre><code class="language-bhai">dhancha bhai Point {
+    x: i32;
+    y: i32;
+}
+
+dhancha bhai Line {
+    start: Point;
+    end: Point;
+    label: shabd;
+}
 </code></pre>
+<p>Rules:</p>
+<ul>
+<li>A struct must declare at least one field and is declared before it is used.</li>
+<li>A field type is one of <code>i8</code>, <code>i16</code>, <code>i32</code>, <code>i64</code>, <code>f64</code>, <code>sach</code>, <code>shabd</code>, or
+an already-declared struct. Buffers, arenas, <code>nalla</code>, and protocol fields are
+not allowed.</li>
+<li>A struct may not contain itself, directly or indirectly. Because a struct
+must be declared before use, recursive layouts are rejected.</li>
+<li>Field names are unique, and a field name may not equal a method name on the
+same struct.</li>
+<li>A struct may have at most <strong>32</strong> fields and at most <strong>256 bytes</strong> in total.</li>
+<li>A struct name may not also be used as a variable or function name.</li>
+</ul>
+<h3 id="literals-and-fields">Literals and fields</h3>
+<pre><code class="language-bhai">bhai ye hai p: Point = Point(x: 1, y: 2);
+bhai ye hai q = Point(x: 10, y: 20);   // type inferred as Point
+
+p.x = 5;                 // write a field
+bol bhai p.x, p.y;       // read a field
+</code></pre>
+<p>Every field must be named exactly once in a literal, in any order. An unknown
+or duplicate field is a compile error. A struct-typed variable must be
+initialised at its declaration.</p>
+<h3 id="methods-and-khud">Methods and <code>khud</code></h3>
+<p>A method is a function attached to a struct. Its first parameter is the
+receiver, available inside the body as <code>khud</code>.</p>
+<pre><code class="language-bhai">kaam bhai Point.sum(): i32 {
+    wapas bhai khud.x + khud.y;
+}
+
+kaam bhai Point.shift(dx: i32, dy: i32) {
+    khud.x = khud.x + dx;
+    khud.y = khud.y + dy;
+}
+
+p.shift(3, 4);
+bol bhai p.sum();
+</code></pre>
+<ul>
+<li><code>kaam bhai Type.method(...)</code> declares a method on an already-declared struct.</li>
+<li><code>khud</code> is statically typed as <code>Type</code> and is valid only inside a method.</li>
+<li>A direct method call (<code>p.shift(...)</code>) may mutate the receiver through <code>khud</code>.</li>
+<li>Assignment, parameter passing, and return still copy the value; only the
+direct call receiver is mutated in place.</li>
+</ul>
+<h3 id="value-semantics">Value semantics</h3>
+<pre><code class="language-bhai">bhai ye hai a = Point(x: 1, y: 2);
+bhai ye hai b = a;   // b is a copy
+a.x = 99;
+bol bhai b.x;        // 1 — b was not changed
+</code></pre>
+<p>Structs are copied on declaration, assignment, argument passing, and return.
+There is no aliasing and no heap allocation for the struct itself. This makes
+structs predictable, but copying a large struct on every call costs time. To
+keep memory and copying small:</p>
+<ul>
+<li>Prefer the smallest field width that fits (<code>i8</code>/<code>i16</code> instead of <code>i64</code>).</li>
+<li>Keep structs at or below a few dozen bytes when they are passed frequently.</li>
+<li>Return one struct from a helper instead of returning several values.</li>
+<li>For large read-only data, use a buffer or arena and keep only a handle or a
+small descriptor struct on the stack.</li>
+</ul>
+<h3 id="where-struct-values-are-allowed">Where struct values are allowed</h3>
+<p>A struct value is valid only as:</p>
+<ul>
+<li>a struct literal,</li>
+<li>the initialiser of a struct-typed variable,</li>
+<li>the right-hand side of a whole-struct assignment,</li>
+<li>a field of another struct,</li>
+<li>a struct-typed parameter or return value,</li>
+<li>the receiver of a method call,</li>
+<li><code>khud</code> inside a method.</li>
+</ul>
+<p>Using a struct where a scalar is required — printing it, a condition, an
+arithmetic or comparison operand, a cast, an index, or a scalar parameter — is a
+compile error (<code>struct value not allowed here</code> or <code>struct types do not match</code>).</p>
+<h2 id="protocols">Protocols</h2>
+<p>A protocol is an explicit, nominal contract: a named set of method signatures
+that a struct may promise to implement. Protocol-typed variables, parameters,
+and return values hold any struct that implements the protocol, and method
+calls dispatch through a per-<code>(protocol, struct)</code> table in O(1).</p>
+<h3 id="declaration-1">Declaration</h3>
+<pre><code class="language-bhai">niyam bhai Shape {
+    kaam bhai area(): f64;
+    kaam bhai name(): shabd;
+}
+</code></pre>
+<ul>
+<li>A protocol must declare between <strong>1 and 16</strong> methods.</li>
+<li>Method order in the declaration defines the dispatch slot order; it is part of
+the contract.</li>
+<li>Method parameter and return types may be scalars or already-declared structs.
+They may <strong>not</strong> mention a protocol type in v1.</li>
+<li>A protocol must be declared before any struct that implements it, and the
+protocol name shares the type namespace with structs, functions, and values.</li>
+</ul>
+<h3 id="implementation">Implementation</h3>
+<p>A struct claims one or more protocols with a <code>niyam bhai</code> clause after its name.
+It may use a comma-separated list or repeat the keyword:</p>
+<pre><code class="language-bhai">dhancha bhai Circle niyam bhai Shape {
+    r: f64;
+}
+
+dhancha bhai Rect niyam bhai Shape, Printable {
+    w: f64;
+    h: f64;
+}
+</code></pre>
+<p>The methods themselves are ordinary struct methods:</p>
+<pre><code class="language-bhai">kaam bhai Circle.area(): f64 {
+    wapas bhai 3.14 * khud.r * khud.r;
+}
+
+kaam bhai Circle.name(): shabd {
+    wapas bhai &quot;circle&quot;;
+}
+</code></pre>
+<p>Implementation is explicit. A struct that happens to have matching methods but
+does not list the protocol does <strong>not</strong> implement it. A claimed protocol must
+have every method with an exactly matching signature: name, parameter count,
+parameter types, and return type (parameter names may differ). A missing method,
+a signature mismatch, or a duplicate method is a compile error.</p>
+<h3 id="ordering-rule">Ordering rule</h3>
+<p>All implementors of a protocol, and all methods those structs need for the
+protocol, must be declared <strong>before the protocol is first used as a type</strong> — for
+example, before the first <code>bhai ye hai s: Shape = ...</code>, protocol-typed
+parameter, or protocol-typed return.</p>
+<p>The first use freezes the protocol&#39;s maximum payload size and emits its
+dispatch tables, so the compiler never needs a second pass. At that point the
+protocol must have at least one implementor. A struct declared later is rejected
+even if it would fit, which keeps sizing deterministic.</p>
+<pre><code class="language-bhai">niyam bhai Shape { kaam bhai area(): f64; }
+
+dhancha bhai Circle niyam bhai Shape { r: f64; }
+kaam bhai Circle.area(): f64 { wapas bhai 3.14 * khud.r * khud.r; }
+
+// First use: from here Shape&#39;s payload is frozen.
+kaam bhai show(s: Shape) { bol bhai s.area(); }
+
+dhancha bhai Rect niyam bhai Shape { w: f64; h: f64; }   // error: too late
+</code></pre>
+<h3 id="values-boxing-and-copies">Values, boxing, and copies</h3>
+<p>A protocol-typed value is stored inline as:</p>
+<pre><code class="language-text">offset 0    dispatch-table pointer (never null in a well-formed program)
+offset 8    payload: a byte-for-byte copy of the concrete struct
+</code></pre>
+<p>The total size is <code>8 + max_implementor_size</code>, rounded to 8, and never exceeds
+<code>8 + 256 = 264</code> bytes. Assigning a struct to a protocol variable <strong>boxes</strong> a
+copy of the struct. Assigning or returning an existing protocol value copies the
+table pointer and the payload and zeroes the unused tail. No protocol value
+stores a pointer to the source struct, so there is no aliasing.</p>
+<pre><code class="language-bhai">bhai ye hai c = Circle(r: 2.0);
+bhai ye hai s: Shape = c;   // s holds an independent copy of c
+c.r = 10.0;                 // s is unchanged
+bol bhai describe(s);       // uses the copy
+</code></pre>
+<p>Protocol values may be:</p>
+<ul>
+<li>initialised from a struct that implements the protocol, or from another value
+of the same protocol type;</li>
+<li>passed to a protocol-typed parameter;</li>
+<li>returned from a protocol-returning function (a struct return is boxed; a
+protocol return is copied);</li>
+<li>used as the receiver of a protocol method call.</li>
+</ul>
+<h3 id="restrictions">Restrictions</h3>
+<p>In v1 a protocol value may <strong>not</strong> be:</p>
+<ul>
+<li>a struct field (<code>protocol fields are not supported</code>);</li>
+<li>initialised or assigned <code>nalla</code> (<code>protocol value cannot be nalla</code>) — every
+protocol value must be initialised;</li>
+<li>printed, compared, used in arithmetic or conditions, indexed, or cast
+(<code>struct value not allowed here</code>);</li>
+<li>converted back to its concrete struct (there is no downcast; keep the original
+struct if you need its fields);</li>
+<li>assigned to a different protocol type, even if the concrete struct implements
+both.</li>
+</ul>
+<h3 id="memory-advice">Memory advice</h3>
+<p>Protocol values are compact and heap-free, but they are still copies. To keep
+memory and copying predictable:</p>
+<ul>
+<li>Keep implementor structs small; the protocol&#39;s size is the largest
+implementor&#39;s size plus 8 bytes, and every assignment copies that much.</li>
+<li>Prefer passing protocol values by value only when the payload is small. For
+large read-only data, store a handle (an index or a small descriptor struct)
+in the struct instead of embedding the data.</li>
+<li>A protocol value lives on the stack or inside another value, so it is
+reclaimed automatically when the scope ends. Strings inside the payload still
+live in arenas; returning a protocol from a <code>jagah bhai</code> region promotes its
+string fields to the caller&#39;s arena before the region is freed.</li>
+<li>Do not build long-lived protocol values inside a short-lived region unless
+they are returned (which promotes them) — a copy that outlives the region
+would otherwise reference freed arena memory.</li>
+</ul>
+<h2 id="modules">Modules</h2>
+<p>Embedded standard library modules are imported immediately after <code>hi bhai</code>
+with <code>mangao bhai &quot;name&quot;;</code> before any declarations or statements:</p>
+<pre><code class="language-bhai">hi bhai
+    mangao bhai &quot;io&quot;;
+    mangao bhai &quot;paath&quot;;
+
+    bhai ye hai r: io.PadhoNatija = io.padho(&quot;notes.txt&quot;);
+    agar bhai (r.ok) {
+        bol bhai paath.lambai(r.data);
+    }
+bye bhai
+</code></pre>
+<ul>
+<li>Only imported modules are parsed and emitted into the output binary.</li>
+<li>Duplicate imports are idempotent.</li>
+<li>Imported module names occupy the top-level namespace; declaring a variable,
+function, struct, or protocol with the same name is a compile error.</li>
+<li>Exported functions and structs are accessed through <code>module.member</code>, and
+module struct types are written <code>module.StructName</code>. See the
+<a href="modules.html">Modules page</a> for the <code>io</code> and <code>paath</code> APIs.</li>
+</ul>
+<h2 id="grammar">Grammar</h2>
+<p>The complete, canonical EBNF grammar lives on the <a href="grammar.html">Grammar</a> page
+and in <a href="https://github.com/AnuragAmbuj/bhailang/blob/mainline/grammar/bhailang.ebnf" target="_blank" rel="noopener noreferrer"><code>grammar/bhailang.ebnf</code></a>.
+The grammar page is generated from that file.</p>
 <p>The built-in names listed in <a href="builtins.html">Built-ins</a> are parsed as calls;
-the sized-type names (<code>i8</code>, <code>ank32</code>, ...) are casts and behave like unary
+the type names (<code>i8</code>, <code>ank32</code>, <code>f64</code>, ...) are casts and behave like unary
 operators.</p>
 <h2 id="runtime-errors">Runtime errors</h2>
 <p>The generated program terminates with exit status 1 and a message on stderr in
@@ -622,11 +933,19 @@ these cases:</p>
 </tr>
 <tr>
 <td><code>Runtime error: invalid operand types</code></td>
-<td>an operation received a value of the wrong kind</td>
+<td>an operation received a value of the wrong kind, including a float where an integer or byte is required</td>
+</tr>
+<tr>
+<td><code>Runtime error: invalid float conversion</code></td>
+<td>casting <code>nan</code> or an out-of-range <code>f64</code> to an integer</td>
 </tr>
 <tr>
 <td><code>Runtime error: index out of bounds</code></td>
 <td>negative index or index <code>&gt;= len</code></td>
+</tr>
+<tr>
+<td><code>Runtime error: nil protocol value</code></td>
+<td>a protocol value with a null dispatch-table pointer (only reachable through a compiler bug or hand-written assembly)</td>
 </tr>
 </tbody></table></div>
 <h2 id="implementation-limits">Implementation limits</h2>
@@ -658,12 +977,40 @@ these cases:</p>
 <td align="right">1,024</td>
 </tr>
 <tr>
-<td>Functions</td>
+<td>Functions and methods</td>
 <td align="right">256</td>
 </tr>
 <tr>
 <td>Parameters per function</td>
 <td align="right">16</td>
+</tr>
+<tr>
+<td>Structs per program</td>
+<td align="right">64</td>
+</tr>
+<tr>
+<td>Fields per struct</td>
+<td align="right">32</td>
+</tr>
+<tr>
+<td>Struct size</td>
+<td align="right">256 bytes</td>
+</tr>
+<tr>
+<td>Protocols per program</td>
+<td align="right">32</td>
+</tr>
+<tr>
+<td>Methods per protocol</td>
+<td align="right">16</td>
+</tr>
+<tr>
+<td>Implementors per protocol</td>
+<td align="right">8</td>
+</tr>
+<tr>
+<td>Protocol payload</td>
+<td align="right">256 bytes (value at most 264 bytes)</td>
 </tr>
 <tr>
 <td>Nested lexical scopes</td>
@@ -690,7 +1037,7 @@ the implementation.</p>
         </footer>
       </article>
       <nav class="page-nav" aria-label="Previous and next pages"><a class="page-nav-link prev" href="getting-started.html"><span>Previous</span><strong>← Getting started</strong></a>
-<a class="page-nav-link next" href="builtins.html"><span>Next</span><strong>Built-ins →</strong></a></nav>
+<a class="page-nav-link next" href="grammar.html"><span>Next</span><strong>Grammar →</strong></a></nav>
       <footer class="site-footer">
         <p>Bhailang is an experimental language and compiler. Documentation is generated from <code>docs/src</code>.</p>
         <p><a href="https://github.com/AnuragAmbuj/bhailang" target="_blank" rel="noopener noreferrer">Source</a> · <a href="https://github.com/AnuragAmbuj/bhailang/issues" target="_blank" rel="noopener noreferrer">Issues</a> · <a href="manpage.html">Manual</a></p>

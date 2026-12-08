@@ -579,6 +579,324 @@ iter 1
 iter 3
 ```
 
+## 13 — Floating point
+
+**Teaches:** `f64` literals, mixed integer/float arithmetic, comparisons,
+casts, special values, and typed declarations.
+
+```bhai
+hi bhai
+    bol bhai "basic:", 1.5, 0.25, 1e3, 1.5e-2;
+    bol bhai "math:", 1.5 + 2, 3.0 * 2, 1.0 / 3.0;
+    bol bhai "promote:", 1.5 + sahi, f64(7);
+    bol bhai "compare:", 1.5 < 2, 2.0 >= 2, 1.5 == 1.5, 1.5 != "x";
+    bol bhai "cast:", i32(3.9), i32(-3.9), i64(1e3);
+    bol bhai "special:", 1.0 / 0.0, -1.0 / 0.0, 0.0 / 0.0;
+
+    bhai ye hai x: f64 = 1.25;
+    bol bhai "typed:", x;
+    x = x * 2;
+    bol bhai "doubled:", x;
+    bol bhai "truthy:", !0.0, !1.5;
+bye bhai
+```
+
+Output:
+
+```text
+basic: 1.5 0.25 1000 0.015
+math: 3.5 6 0.333333
+promote: 2.5 7
+compare: sahi sahi sahi sahi
+cast: 3 -3 1000
+special: inf -inf nan
+typed: 1.25
+doubled: 2.5
+truthy: sahi galat
+```
+
+Float division by zero follows IEEE-754 and does not raise. Integer division by
+zero still does. Use an explicit integer cast before passing a float to a
+built-in that expects a size, index, or byte.
+
+## 14 — Structs
+
+**Teaches:** value structs, nested structs, struct literals, field access,
+methods with `khud`, struct parameters and returns, and copy semantics.
+
+```bhai
+hi bhai
+    // Value structs: inline, copied on assignment, no heap for the struct itself.
+    dhancha bhai Point {
+        x: i32;
+        y: i32;
+    }
+
+    dhancha bhai Line {
+        start: Point;
+        end: Point;
+        label: shabd;
+    }
+
+    // Methods get the receiver as `khud`.
+    kaam bhai Point.sum(): i32 {
+        wapas bhai khud.x + khud.y;
+    }
+
+    kaam bhai Point.shift(dx: i32, dy: i32) {
+        khud.x = khud.x + dx;
+        khud.y = khud.y + dy;
+    }
+
+    kaam bhai add_points(a: Point, b: Point): Point {
+        wapas bhai Point(x: a.x + b.x, y: a.y + b.y);
+    }
+
+    bhai ye hai p: Point = Point(x: 1, y: 2);
+    bhai ye hai q: Point = Point(x: 10, y: 20);
+    bol bhai "literal:", p.x, p.y, "sum:", p.sum();
+
+    p.x = 5;
+    bol bhai "field write:", p.x, p.sum();
+
+    p.shift(3, 4);
+    bol bhai "after shift:", p.x, p.y, p.sum();
+
+    bhai ye hai r: Point = add_points(p, q);
+    bol bhai "add_points:", r.x, r.y, r.sum();
+
+    // Assignment copies the value; later changes to p do not touch r.
+    bhai ye hai copy: Point = p;
+    p.x = 99;
+    bol bhai "copy vs source:", copy.x, p.x;
+
+    bhai ye hai l: Line = Line(start: p, end: q, label: "edge");
+    l.start.y = 7;
+    bol bhai "nested:", l.start.x, l.start.y, l.end.y, l.label;
+bye bhai
+```
+
+Output:
+
+```text
+literal: 1 2 sum: 3
+field write: 5 7
+after shift: 8 6 14
+add_points: 18 26 44
+copy vs source: 8 99
+nested: 99 7 20 edge
+```
+
+Structs are copied, not shared: `copy` keeps its own `x` after `p.x` changes.
+A direct method call may mutate its receiver through `khud`, but passing a
+struct to a function still passes a copy. Keep hot structs small to avoid
+copying more than necessary.
+
+## 15 — Protocols
+
+**Teaches:** explicit protocol contracts, boxing a struct into a protocol value,
+protocol-typed parameters and returns, dynamic dispatch, and independent copies.
+
+```bhai
+hi bhai
+    // Protocols are explicit contracts. A protocol value is an inline
+    // [dispatch-table][payload] box, so boxing, passing and assigning never
+    // allocate the value on the heap and never alias the source struct.
+    niyam bhai Shape {
+        kaam bhai area(): f64;
+        kaam bhai scaled(f: f64): f64;
+        kaam bhai name(): shabd;
+    }
+
+    dhancha bhai Circle niyam bhai Shape {
+        r: f64;
+    }
+
+    dhancha bhai Rect niyam bhai Shape {
+        w: f64;
+        h: f64;
+    }
+
+    kaam bhai Circle.area(): f64 {
+        wapas bhai 3.14 * khud.r * khud.r;
+    }
+
+    kaam bhai Circle.scaled(f: f64): f64 {
+        wapas bhai 3.14 * khud.r * khud.r * f;
+    }
+
+    kaam bhai Circle.name(): shabd {
+        wapas bhai "circle";
+    }
+
+    kaam bhai Rect.area(): f64 {
+        wapas bhai khud.w * khud.h;
+    }
+
+    kaam bhai Rect.scaled(f: f64): f64 {
+        wapas bhai khud.w * khud.h * f;
+    }
+
+    kaam bhai Rect.name(): shabd {
+        wapas bhai "rect";
+    }
+
+    // A protocol-typed parameter accepts any implementor. A struct argument is
+    // boxed into a temporary protocol slot; a protocol argument is copied.
+    kaam bhai describe(s: Shape) {
+        bol bhai s.name(), s.area();
+    }
+
+    // Returning a struct where a protocol is expected boxes it into the
+    // caller-provided return slot.
+    kaam bhai make_circle(r: f64): Shape {
+        wapas bhai Circle(r: r);
+    }
+
+    bhai ye hai c = Circle(r: 2.0);
+    bhai ye hai s: Shape = c;
+    c.r = 10.0;                 // s keeps its own copy of the payload
+    bol bhai "boxed copy:";
+    describe(s);
+    bol bhai "source struct:";
+    describe(c);
+
+    bhai ye hai r = Rect(w: 3.0, h: 4.0);
+    bhai ye hai t: Shape = r;
+    bol bhai "rect:";
+    describe(t);
+
+    s = r;                      // protocol assignment copies the payload
+    bol bhai "after protocol assignment:";
+    describe(s);
+
+    bhai ye hai made = make_circle(1.0);
+    bol bhai "returned from function:";
+    describe(made);
+
+    bhai ye hai copy = s;       // copying a protocol value is independent
+    bol bhai "independent copy:";
+    describe(copy);
+
+    // Protocol methods may take typed parameters and return scalars.
+    bol bhai "scaled rect:";
+    bol bhai s.scaled(2.0);
+bye bhai
+```
+
+Output:
+
+```text
+boxed copy:
+circle 12.56
+source struct:
+circle 314
+rect:
+rect 12
+after protocol assignment:
+rect 12
+returned from function:
+circle 3.14
+independent copy:
+rect 12
+scaled rect:
+24
+```
+
+`s` keeps the value it was boxed with: changing `c.r` afterwards does not touch
+it. A protocol value stores its own copy of the payload, so assignment and
+passing never alias the original struct. The protocol's payload is fixed at its
+first use, which is why every implementor must be declared before that point.
+
+## 16. Embedded modules (`16_modules.bhai`)
+
+Importing the embedded `io` and `paath` modules, using typed result structs, and
+handling missing files or out-of-range slices without raw file descriptors:
+
+```bhai
+hi bhai
+    mangao bhai "io";
+    mangao bhai "paath";
+
+    bhai ye hai path = "/tmp/bhailang_mod_example.txt";
+    bhai ye hai text = paath.jodo("Namaste ", "Bhailang!");
+
+    bhai ye hai wr = io.likho(path, text);
+    bol bhai "write:", wr.ok, wr.likhe, wr.err;
+
+    bhai ye hai rd: io.PadhoNatija = io.padho(path);
+    bol bhai "read:", rd.ok, rd.data, rd.err;
+
+    bhai ye hai missing = io.padho("/tmp/bhailang_no_such_file_xyz.txt");
+    bol bhai "missing:", missing.ok, missing.err;
+
+    bhai ye hai printed = io.chhapo("chhapo: ok\n");
+    bol bhai "stdout:", printed.ok, printed.likhe;
+
+    bol bhai "len:", paath.lambai(rd.data);
+    bol bhai "eq:", paath.barabar(rd.data, "Namaste Bhailang!"), paath.barabar(rd.data, "other");
+
+    bhai ye hai sub = paath.kaato(rd.data, 8, 8);
+    bol bhai "slice:", sub.ok, sub.data, sub.err;
+
+    bhai ye hai bad = paath.kaato(rd.data, 50, 4);
+    bol bhai "bad_slice:", bad.ok, bad.err;
+
+    bhai ye hai manual = io.PadhoNatija(ok: sahi, data: "manual", err: 0);
+    bol bhai "manual:", manual.ok, manual.data;
+
+    syscall(87, path);
+bye bhai
+```
+
+Output:
+
+```text
+write: sahi 17 0
+read: sahi Namaste Bhailang! 0
+missing: galat -1
+chhapo: ok
+stdout: sahi 11
+len: 17
+eq: sahi galat
+slice: sahi Bhailang 0
+bad_slice: galat 1
+manual: sahi manual
+```
+
+## 17. Geometry pipeline (`17_geometry_pipeline.bhai`)
+
+Combines nested structs (`Vec2`), two protocols (`Shape` and `Movable`)
+implemented by two structs (`Circle` and `Rect`), protocol-typed parameters
+and returns, `jagah bhai` string promotion, value-copy independence, and `io` /
+`paath` persistence (see [examples/17_geometry_pipeline.bhai](https://github.com/AnuragAmbuj/bhailang/blob/mainline/examples/17_geometry_pipeline.bhai)):
+
+```text
+ring_shape 78.5 31.4
+box_shape 12 14
+combined: 90.5
+moved_proto: 15 17
+orig_struct: 10 20
+moved_struct: 11 21
+io: sahi sahi ring_shape:box_shape ring_shape
+```
+
+## 18. Ledger parser (`18_ledger_parser.bhai`)
+
+Combines nested structs (`Item` inside `Batch`), `Summarizable` protocol
+dispatch, `jagah bhai` promotion in a loop, byte-buffer assembly, `io.likho` /
+`io.padho`, and record counting with `paath.kaato` (see [examples/18_ledger_parser.bhai](https://github.com/AnuragAmbuj/bhailang/blob/mainline/examples/18_ledger_parser.bhai)):
+
+```text
+row_ok:active 2.5
+row_ok:active 5
+row_ok:inactive 0
+row_ok:active 10
+batch/top_ok:active 15
+grand_total: 17.5
+ledger_io: sahi sahi lines: 4 bytes: 58
+```
+
 ## What to try next
 
 - Change the FizzBuzz limit and add a `Buzz` branch.

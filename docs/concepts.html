@@ -51,8 +51,13 @@
 <div class="nav-group" data-nav-group>
   <p class="nav-label">Reference</p>
   <a href="language-reference.html" data-nav-link><span>Language reference</span></a>
+<a href="grammar.html" data-nav-link><span>Grammar</span></a>
 <a href="builtins.html" data-nav-link><span>Built-ins</span></a>
 <a href="memory-and-arenas.html" data-nav-link><span>Memory and arenas</span></a>
+<a href="structs.html" data-nav-link><span>Value structs</span></a>
+<a href="protocols.html" data-nav-link><span>Protocols</span></a>
+<a href="modules.html" data-nav-link><span>Modules</span></a>
+<a href="best-practices.html" data-nav-link><span>Best practices</span></a>
 <a href="manpage.html" data-nav-link><span>Man page</span></a>
 </div>
 <div class="nav-group" data-nav-group>
@@ -188,6 +193,10 @@ cost is a little memory per value and a small check at runtime.</p>
 useful when you care about the exact width of a number. Arithmetic itself uses
 64-bit integers; a sized variable or an explicit cast stores the value at the
 requested width.</p>
+<p><strong>Floating-point</strong> values use <code>f64</code>, the IEEE-754 binary64 format. A literal
+with a decimal point or exponent is an <code>f64</code>, and mixed integer/float
+arithmetic promotes to <code>f64</code>. The bits travel in the same tag/payload pair as
+other values, so a float does not need its own allocation.</p>
 <h2 id="the-stack-and-the-heap">The stack and the heap</h2>
 <p>When a program runs, it uses two broad areas of memory:</p>
 <ul>

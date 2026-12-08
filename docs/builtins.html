@@ -51,8 +51,13 @@
 <div class="nav-group" data-nav-group>
   <p class="nav-label">Reference</p>
   <a href="language-reference.html" data-nav-link><span>Language reference</span></a>
+<a href="grammar.html" data-nav-link><span>Grammar</span></a>
 <a href="builtins.html" data-nav-link aria-current="page"><span>Built-ins</span></a>
 <a href="memory-and-arenas.html" data-nav-link><span>Memory and arenas</span></a>
+<a href="structs.html" data-nav-link><span>Value structs</span></a>
+<a href="protocols.html" data-nav-link><span>Protocols</span></a>
+<a href="modules.html" data-nav-link><span>Modules</span></a>
+<a href="best-practices.html" data-nav-link><span>Best practices</span></a>
 <a href="manpage.html" data-nav-link><span>Man page</span></a>
 </div>
 <div class="nav-group" data-nav-group>
@@ -107,6 +112,10 @@ bye bhai
 <p>Arguments are evaluated left to right and passed by value. Wrong argument
 counts are compile-time errors. Type errors are detected at runtime and
 terminate the program with <code>Runtime error: invalid operand types</code>.</p>
+<p>Where a built-in expects an integer or a byte (indices, sizes, file
+descriptors, flags, modes, ports, syscall numbers, and buffer values), an <code>f64</code>
+argument is a type error rather than being reinterpreted through its bits. Use
+an explicit integer cast such as <code>i64(x)</code> when a float must be converted.</p>
 <h2 id="core">Core</h2>
 <div class="table-wrap"><table>
 <thead>
@@ -521,13 +530,19 @@ i16(expr)   ank16(expr)
 i32(expr)   ank32(expr)
 i64(expr)   ank64(expr)
 ank(expr)   // i64
+f64(expr)   // IEEE-754 binary64
 </code></pre>
 <p>Casts reinterpret the low bits and sign-extend to 64 bits:</p>
 <pre><code class="language-bhai">bol bhai i8(255);     // -1
 bol bhai i16(65535);  // -1
 bol bhai i32(4294967295); // -1
 bol bhai ank8(127);   // 127
+bol bhai f64(42);     // 42
 </code></pre>
+<p><code>f64(x)</code> accepts an <code>f64</code>, an integer, or a boolean. Anything else is a runtime
+type error. Casting an <code>f64</code> to a sized integer truncates toward zero; <code>nan</code> or
+a value outside the signed 64-bit range raises
+<code>Runtime error: invalid float conversion</code>.</p>
 <p>A cast does not modify the expression it is applied to; it produces a new
 value of the requested tag. Storing into a typed variable performs the same
 cast automatically.</p>
@@ -653,7 +668,7 @@ cast automatically.</p>
           <a class="edit-link" href="https://github.com/AnuragAmbuj/bhailang/edit/mainline/docs/src/builtins.md" target="_blank" rel="noopener noreferrer">Edit this page on GitHub ↗</a>
         </footer>
       </article>
-      <nav class="page-nav" aria-label="Previous and next pages"><a class="page-nav-link prev" href="language-reference.html"><span>Previous</span><strong>← Language reference</strong></a>
+      <nav class="page-nav" aria-label="Previous and next pages"><a class="page-nav-link prev" href="grammar.html"><span>Previous</span><strong>← Grammar</strong></a>
 <a class="page-nav-link next" href="memory-and-arenas.html"><span>Next</span><strong>Memory and arenas →</strong></a></nav>
       <footer class="site-footer">
         <p>Bhailang is an experimental language and compiler. Documentation is generated from <code>docs/src</code>.</p>

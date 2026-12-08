@@ -1,0 +1,35 @@
+dhancha bhai PadhoNatija {
+    ok: sach;
+    data: shabd;
+    err: i32;
+}
+
+dhancha bhai LikhoNatija {
+    ok: sach;
+    likhe: i64;
+    err: i32;
+}
+
+kaam bhai padho(path: shabd): PadhoNatija {
+    bhai ye hai raw = file_read_all(path);
+    agar bhai (raw == nalla) {
+        wapas bhai PadhoNatija(ok: galat, data: "", err: -1);
+    }
+    wapas bhai PadhoNatija(ok: sahi, data: raw, err: 0);
+}
+
+kaam bhai likho(path: shabd, data: shabd): LikhoNatija {
+    bhai ye hai n = file_write_all(path, data);
+    agar bhai (n < 0) {
+        wapas bhai LikhoNatija(ok: galat, likhe: 0, err: -n);
+    }
+    wapas bhai LikhoNatija(ok: sahi, likhe: n, err: 0);
+}
+
+kaam bhai chhapo(data: shabd): LikhoNatija {
+    bhai ye hai n = file_write(1, data, len(data));
+    agar bhai (n < 0) {
+        wapas bhai LikhoNatija(ok: galat, likhe: 0, err: -n);
+    }
+    wapas bhai LikhoNatija(ok: sahi, likhe: n, err: 0);
+}

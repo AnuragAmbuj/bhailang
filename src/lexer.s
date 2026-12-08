@@ -32,11 +32,20 @@ kw_ank8:    .asciz "ank8"
 kw_ank16:   .asciz "ank16"
 kw_ank32:   .asciz "ank32"
 kw_ank64:   .asciz "ank64"
+kw_f64:     .asciz "f64"
+kw_f32:     .asciz "f32"
+kw_sach:    .asciz "sach"
+kw_shabd:   .asciz "shabd"
+kw_khud:    .asciz "khud"
+kw_dhancha: .asciz "dhancha"
+kw_niyam:   .asciz "niyam"
+kw_mangao:  .asciz "mangao"
 
 err_lex_prefix:     .asciz "Lexer error on line "
 err_lex_unterm_str: .asciz ": unterminated string literal\n"
 err_lex_unterm_cmt: .asciz ": unterminated block comment\n"
 err_lex_unknown:    .asciz ": unexpected character\n"
+err_lex_float_exp:  .asciz ": invalid float exponent\n"
 err_lex_too_many:   .asciz "Lexer error: too many tokens\n"
 
 .section .text
@@ -96,7 +105,8 @@ add_token:
     jge .Lat_overflow
     mov rcx, TOKEN_SIZE
     imul rcx, rax
-    lea r8, [tokens_buf + rcx]
+    mov r8, qword ptr [cur_token_buf]
+    add r8, rcx
     mov qword ptr [r8], rdi
     mov qword ptr [r8 + 8], rsi
     mov qword ptr [r8 + 16], rdx
@@ -202,6 +212,19 @@ peek_next_word:
 
 # tokenize() - tokenizes src_buffer[0..src_len] into tokens_buf
 tokenize:
+    lea rax, [tokens_buf]
+    mov qword ptr [cur_token_buf], rax
+    lea rdi, [src_buffer]
+    mov rsi, qword ptr [src_len]
+    jmp tokenize_source
+
+# tokenize_into(rdi: source_ptr, rsi: length, rdx: token_buffer)
+tokenize_into:
+    mov qword ptr [cur_token_buf], rdx
+    jmp tokenize_source
+
+# tokenize_source(rdi: source_ptr, rsi: length)
+tokenize_source:
     push rbx
     push r12
     push r13
@@ -211,9 +234,8 @@ tokenize:
     mov qword ptr [tok_count], 0
     mov qword ptr [cur_line], 1
 
-    lea r12, [src_buffer]     # cur ptr
-    mov rax, qword ptr [src_len]
-    lea r13, [r12 + rax]      # end ptr
+    mov r12, rdi              # cur ptr
+    lea r13, [rdi + rsi]      # end ptr
 
 .Llex_loop:
     cmp r12, r13
@@ -301,7 +323,11 @@ tokenize:
     cmp al, '\''
     je .Llex_string
 
-    # Integer literal
+    # Float literal beginning with '.'
+    cmp al, '.'
+    je .Llex_float_dot
+
+    # Integer or float literal beginning with a digit
     call is_digit
     test rax, rax
     jnz .Llex_int
@@ -397,42 +423,161 @@ tokenize:
     call lex_error
 
 .Llex_int:
-    xor r14, r14              # accumulated value
-    # Check 0x hex literal
+    # Check 0x / 0X hex literal
     cmp byte ptr [r12], '0'
-    jne .Llex_int_loop
+    jne .Llex_dec
     lea rax, [r12 + 1]
     cmp rax, r13
-    jge .Llex_int_loop
+    jge .Llex_dec
     mov bl, byte ptr [rax]
     cmp bl, 'x'
     je .Llex_hex
     cmp bl, 'X'
     je .Llex_hex
-    jmp .Llex_int_loop
+
+.Llex_dec:
+    mov r14, r12              # start of literal text
+    xor r15, r15              # accumulated integer value
+.Llex_dec_loop:
+    cmp r12, r13
+    jge .Llex_dec_done
+    movzx rax, byte ptr [r12]
+    cmp al, '0'
+    jl .Llex_dec_marker
+    cmp al, '9'
+    jg .Llex_dec_marker
+    sub rax, '0'
+    imul r15, r15, 10
+    add r15, rax
+    inc r12
+    jmp .Llex_dec_loop
+.Llex_dec_marker:
+    cmp al, '.'
+    je .Llex_float_after_digits
+    cmp al, 'e'
+    je .Llex_float_exp
+    cmp al, 'E'
+    je .Llex_float_exp
+.Llex_dec_done:
+    mov rdi, TOK_INT
+    mov rsi, r15
+    xor rdx, rdx
+    call add_token
+    jmp .Llex_loop
+
+.Llex_float_after_digits:
+    inc r12                   # consume '.'
+.Llex_float_frac:
+    cmp r12, r13
+    jge .Llex_float_emit
+    movzx rax, byte ptr [r12]
+    cmp al, '0'
+    jl .Llex_float_exp_chk
+    cmp al, '9'
+    jg .Llex_float_exp_chk
+    inc r12
+    jmp .Llex_float_frac
+.Llex_float_exp_chk:
+    cmp al, 'e'
+    je .Llex_float_exp
+    cmp al, 'E'
+    je .Llex_float_exp
+    jmp .Llex_float_emit
+
+# Float literal starting with '.', e.g. .5 or .5e-2
+.Llex_float_dot:
+    mov r14, r12              # start of literal text
+    lea rax, [r12 + 1]
+    cmp rax, r13
+    jge .Llex_dot
+    mov bl, byte ptr [rax]
+    cmp bl, '0'
+    jl .Llex_dot
+    cmp bl, '9'
+    jg .Llex_dot
+    inc r12                   # consume '.'
+.Llex_dot_digits:
+    cmp r12, r13
+    jge .Llex_float_emit
+    movzx rax, byte ptr [r12]
+    cmp al, '0'
+    jl .Llex_dot_exp_chk
+    cmp al, '9'
+    jg .Llex_dot_exp_chk
+    inc r12
+    jmp .Llex_dot_digits
+.Llex_dot_exp_chk:
+    cmp al, 'e'
+    je .Llex_float_exp
+    cmp al, 'E'
+    je .Llex_float_exp
+    jmp .Llex_float_emit
+
+.Llex_float_exp:
+    inc r12                   # consume e/E
+    cmp r12, r13
+    jge .Llex_float_exp_err
+    mov al, byte ptr [r12]
+    cmp al, '+'
+    je .Llex_float_exp_sign
+    cmp al, '-'
+    jne .Llex_float_exp_digits
+.Llex_float_exp_sign:
+    inc r12
+    cmp r12, r13
+    jge .Llex_float_exp_err
+.Llex_float_exp_digits:
+    movzx rax, byte ptr [r12]
+    cmp al, '0'
+    jl .Llex_float_exp_err
+    cmp al, '9'
+    jg .Llex_float_exp_err
+.Llex_float_exp_loop:
+    inc r12
+    cmp r12, r13
+    jge .Llex_float_emit
+    movzx rax, byte ptr [r12]
+    cmp al, '0'
+    jl .Llex_float_emit
+    cmp al, '9'
+    jg .Llex_float_emit
+    jmp .Llex_float_exp_loop
+
+.Llex_float_emit:
+    mov rdi, TOK_FLOAT
+    mov rsi, r14
+    mov rdx, r12
+    sub rdx, r14
+    call add_token
+    jmp .Llex_loop
+
+.Llex_float_exp_err:
+    lea rdi, [err_lex_float_exp]
+    call lex_error
 
 .Llex_hex:
+    xor r14, r14              # accumulated value
     add r12, 2
 .Llex_hex_loop:
     cmp r12, r13
-    jge .Llex_int_done
+    jge .Llex_hex_done
     mov al, byte ptr [r12]
     cmp al, '0'
-    jl .Llex_int_done
+    jl .Llex_hex_done
     cmp al, '9'
     jle .Llex_hex_dig
     cmp al, 'a'
     jl .Llex_hex_up
     cmp al, 'f'
-    jg .Llex_int_done
+    jg .Llex_hex_done
     sub al, 'a'
     add al, 10
     jmp .Llex_hex_acc
 .Llex_hex_up:
     cmp al, 'A'
-    jl .Llex_int_done
+    jl .Llex_hex_done
     cmp al, 'F'
-    jg .Llex_int_done
+    jg .Llex_hex_done
     sub al, 'A'
     add al, 10
     jmp .Llex_hex_acc
@@ -444,21 +589,7 @@ tokenize:
     add r14, rax
     inc r12
     jmp .Llex_hex_loop
-
-.Llex_int_loop:
-    cmp r12, r13
-    jge .Llex_int_done
-    mov al, byte ptr [r12]
-    call is_digit
-    test rax, rax
-    jz .Llex_int_done
-    movzx rax, byte ptr [r12]
-    sub rax, '0'
-    imul r14, r14, 10
-    add r14, rax
-    inc r12
-    jmp .Llex_int_loop
-.Llex_int_done:
+.Llex_hex_done:
     mov rdi, TOK_INT
     mov rsi, r14
     xor rdx, rdx
@@ -576,6 +707,47 @@ tokenize:
     call streq_len
     test rax, rax
     jnz .Lkw_i64
+
+    # Float type keywords: f64 (implemented), f32 (reserved)
+    mov rdi, r14
+    mov rsi, r15
+    lea rdx, [kw_f64]
+    mov rcx, 3
+    call streq_len
+    test rax, rax
+    jnz .Lkw_f64
+
+    mov rdi, r14
+    mov rsi, r15
+    lea rdx, [kw_f32]
+    mov rcx, 3
+    call streq_len
+    test rax, rax
+    jnz .Lkw_f32
+
+    mov rdi, r14
+    mov rsi, r15
+    lea rdx, [kw_sach]
+    mov rcx, 4
+    call streq_len
+    test rax, rax
+    jnz .Lkw_sach
+
+    mov rdi, r14
+    mov rsi, r15
+    lea rdx, [kw_shabd]
+    mov rcx, 5
+    call streq_len
+    test rax, rax
+    jnz .Lkw_shabd
+
+    mov rdi, r14
+    mov rsi, r15
+    lea rdx, [kw_khud]
+    mov rcx, 4
+    call streq_len
+    test rax, rax
+    jnz .Lkw_khud
 
     # Multi-word keywords:
     # "hi bhai"
@@ -928,7 +1100,7 @@ tokenize:
     mov rcx, 5
     call streq_len
     test rax, rax
-    jz .Lemit_ident
+    jz .Lchk_dhancha
     mov rdi, r12
     mov rsi, r13
     lea rdx, [kw_bhai]
@@ -939,6 +1111,99 @@ tokenize:
     add qword ptr [cur_line], r8
     mov r12, rax
     mov rdi, TOK_JAGAH_BHAI
+    xor rsi, rsi
+    xor rdx, rdx
+    call add_token
+    jmp .Llex_loop
+
+.Lchk_dhancha:
+    # "dhancha bhai"
+    mov rdi, r14
+    mov rsi, r15
+    lea rdx, [kw_dhancha]
+    mov rcx, 7
+    call streq_len
+    test rax, rax
+    jz .Lchk_niyam
+    mov rdi, r12
+    mov rsi, r13
+    lea rdx, [kw_bhai]
+    mov rcx, 4
+    call peek_next_word
+    test rax, rax
+    jz .Lemit_ident
+    add qword ptr [cur_line], r8
+    mov r12, rax
+    mov rdi, TOK_DHANCHA_BHAI
+    xor rsi, rsi
+    xor rdx, rdx
+    call add_token
+    jmp .Llex_loop
+
+.Lchk_niyam:
+    # "niyam bhai"
+    mov rdi, r14
+    mov rsi, r15
+    lea rdx, [kw_niyam]
+    mov rcx, 5
+    call streq_len
+    test rax, rax
+    jz .Lchk_mangao
+    mov rdi, r12
+    mov rsi, r13
+    lea rdx, [kw_bhai]
+    mov rcx, 4
+    call peek_next_word
+    test rax, rax
+    jz .Lemit_ident
+    add qword ptr [cur_line], r8
+    mov r12, rax
+    mov rdi, TOK_NIYAM_BHAI
+    xor rsi, rsi
+    xor rdx, rdx
+    call add_token
+    jmp .Llex_loop
+
+.Lchk_mangao:
+    # "mangao bhai"
+    mov rdi, r14
+    mov rsi, r15
+    lea rdx, [kw_mangao]
+    mov rcx, 6
+    call streq_len
+    test rax, rax
+    jz .Lemit_ident
+    mov rdi, r12
+    mov rsi, r13
+    lea rdx, [kw_bhai]
+    mov rcx, 4
+    call peek_next_word
+    test rax, rax
+    jz .Lemit_ident
+    add qword ptr [cur_line], r8
+    mov r12, rax
+    mov rdi, TOK_MANGAO_BHAI
+    xor rsi, rsi
+    xor rdx, rdx
+    call add_token
+    jmp .Llex_loop
+
+.Lkw_sach:
+    mov rdi, TOK_SACH
+    xor rsi, rsi
+    xor rdx, rdx
+    call add_token
+    jmp .Llex_loop
+
+.Lkw_shabd:
+    mov rdi, TOK_SHABD
+    xor rsi, rsi
+    xor rdx, rdx
+    call add_token
+    jmp .Llex_loop
+
+.Lkw_khud:
+    mov rdi, TOK_KHUD
     xor rsi, rsi
     xor rdx, rdx
     call add_token
@@ -967,6 +1232,20 @@ tokenize:
 
 .Lkw_i64:
     mov rdi, TOK_I64
+    xor rsi, rsi
+    xor rdx, rdx
+    call add_token
+    jmp .Llex_loop
+
+.Lkw_f64:
+    mov rdi, TOK_F64
+    xor rsi, rsi
+    xor rdx, rdx
+    call add_token
+    jmp .Llex_loop
+
+.Lkw_f32:
+    mov rdi, TOK_F32
     xor rsi, rsi
     xor rdx, rdx
     call add_token
@@ -1027,6 +1306,9 @@ tokenize:
     jmp .Llex_op1
 .Llex_colon:
     mov rdi, TOK_COLON
+    jmp .Llex_op1
+.Llex_dot:
+    mov rdi, TOK_DOT
     jmp .Llex_op1
 .Llex_bit_xor:
     mov rdi, TOK_BIT_XOR

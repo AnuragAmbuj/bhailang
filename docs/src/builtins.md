@@ -22,6 +22,11 @@ Arguments are evaluated left to right and passed by value. Wrong argument
 counts are compile-time errors. Type errors are detected at runtime and
 terminate the program with `Runtime error: invalid operand types`.
 
+Where a built-in expects an integer or a byte (indices, sizes, file
+descriptors, flags, modes, ports, syscall numbers, and buffer values), an `f64`
+argument is a type error rather than being reinterpreted through its bits. Use
+an explicit integer cast such as `i64(x)` when a float must be converted.
+
 ## Core
 
 | English | Hinglish | Arguments | Returns |
@@ -277,6 +282,7 @@ i16(expr)   ank16(expr)
 i32(expr)   ank32(expr)
 i64(expr)   ank64(expr)
 ank(expr)   // i64
+f64(expr)   // IEEE-754 binary64
 ```
 
 Casts reinterpret the low bits and sign-extend to 64 bits:
@@ -286,7 +292,13 @@ bol bhai i8(255);     // -1
 bol bhai i16(65535);  // -1
 bol bhai i32(4294967295); // -1
 bol bhai ank8(127);   // 127
+bol bhai f64(42);     // 42
 ```
+
+`f64(x)` accepts an `f64`, an integer, or a boolean. Anything else is a runtime
+type error. Casting an `f64` to a sized integer truncates toward zero; `nan` or
+a value outside the signed 64-bit range raises
+`Runtime error: invalid float conversion`.
 
 A cast does not modify the expression it is applied to; it produces a new
 value of the requested tag. Storing into a typed variable performs the same

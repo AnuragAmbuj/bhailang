@@ -1,5 +1,5 @@
 .\" Man page for bhaic, the Serious Bhailang compiler.
-.TH BHAIC 1 "2026-12-03" "bhailang" "User Commands"
+.TH BHAIC 1 "2026-12-04" "bhailang" "User Commands"
 .SH NAME
 bhaic \- compile Serious Bhailang source to a native Linux x86-64 executable
 .SH SYNOPSIS
@@ -25,8 +25,9 @@ The source language is delimited by
 .B hi bhai
 and
 .BR "bye bhai" .
-It supports dynamically tagged values, sized integers, strings, byte buffers,
-arenas, file I/O, CLI arguments, raw syscalls, and TCP or UNIX-domain sockets.
+It supports dynamically tagged values, sized integers, IEEE-754 binary64
+floats, strings, byte buffers, arenas, file I/O, CLI arguments, raw syscalls,
+and TCP or UNIX-domain sockets.
 .SH OPTIONS
 .TP
 .BI \-o " output"
@@ -89,13 +90,42 @@ is
 .BR \-1 .
 An untyped integer is a 64-bit signed value.
 .PP
+Floating-point values have type
+.B f64
+and use the IEEE-754 binary64 representation.  A literal containing a decimal
+point or exponent, such as
+.BR 1.5 ,
+.BR .5 ,
+.BR 1. ,
+or
+.BR 1.5e-2 ,
+is an
+.B f64
+value.  A bare integer remains an integer; use
+.B f64(42)
+to convert it.  The reserved type
+.B f32
+is rejected for now.
+.PP
+The type names
+.B sach
+and
+.B shabd
+name the boolean and string types.  A previously declared struct name may also
+be used as a type; see
+.BR STRUCTS .
+A previously declared protocol name may be used as a protocol-typed variable,
+parameter, or return type; see
+.BR PROTOCOLS .
+.PP
 Values are dynamically tagged.  The runtime distinguishes
 .BR nalla ,
 integers, booleans
 .RB ( sahi
 and
 .BR galat ),
-strings, byte buffers, and arenas.
+strings, byte buffers, arenas, and
+.BR f64 .
 .SS Operators
 Arithmetic operators are
 .BR + ,
@@ -108,6 +138,27 @@ The
 .B +
 operator also concatenates strings; if either operand is a string, both
 operands are converted to text.
+.PP
+If either operand of
+.BR + ,
+.BR \- ,
+.BR * ,
+or
+.B /
+is an
+.BR f64 ,
+the other operand is converted to
+.B f64
+and the result is
+.BR f64 .
+Float division by zero yields
+.BR inf ,
+.BR \-inf ,
+or
+.BR nan .
+The remainder operator
+.B %
+is integer-only.
 .PP
 Compound assignments are
 .BR += ,
@@ -130,6 +181,15 @@ String equality compares contents, not addresses.  Only
 and
 .B !=
 are meaningful for strings.
+.B f64
+values compare numerically with integers and booleans; comparing a float with
+.BR nalla ,
+a string, buffer, or arena is false for
+.B ==
+and true for
+.BR != .
+NaN is not equal to itself.  Ordered comparison with a non-numeric value is a
+runtime type error.
 .PP
 Logical operators are
 .B &&
@@ -139,9 +199,15 @@ which short-circuit, and
 .BR ! .
 In a condition,
 .B nalla
-is false, the integer zero is false, an empty string is false, and
+is false, the integer zero is false, the float
+.B 0.0
+or
+.B \-0.0
+is false, an empty string is false, and
 .B galat
-is false; everything else is true.
+is false; everything else, including
+.BR nan ,
+is true.
 .PP
 Bitwise operators are
 .BR & ,
@@ -152,12 +218,48 @@ Bitwise operators are
 and
 .BR >> .
 Shifts are arithmetic (sign-preserving) and use the low six bits of the
-shift count.
+shift count.  Bitwise operators reject
+.B f64
+operands with a runtime type error.
 .PP
 The
 .B []
 operator reads or writes one byte of a string or buffer.
 Indexing is bounds checked at runtime.
+.SS Floating point
+The cast
+.B f64(
+.IR expression )
+accepts an
+.BR f64 ,
+an integer, or a boolean.  Casting an
+.B f64
+to a sized integer truncates toward zero; NaN or an out-of-range value raises
+.RB ` "Runtime error: invalid float conversion" '.
+.PP
+A typed declaration
+.BI "bhai ye hai " name ": f64 = " expression ;
+casts the initialiser.  A declaration without an initialiser stores
+.BR nalla ;
+assigning
+.B nalla
+to an
+.B f64
+variable is a runtime error.
+.PP
+Floats print in fixed-point form when the magnitude is at least 1e-6 and less
+than 1e15, with up to six fractional digits and trailing zeros removed.
+Otherwise they print in scientific notation.
+.BR nan ,
+.BR inf ,
+and
+.B \-inf
+print by name, and negative zero prints as
+.BR 0 .
+Where a built-in expects an integer or byte, an
+.B f64
+argument is a runtime type error; cast it explicitly with
+.BR i64(x) .
 .SS Control flow
 .BI "agar bhai (" condition ") { " ... " }"
 runs a block when the condition is true.
@@ -192,6 +294,80 @@ or
 Parameters are passed by value, there are at most 16 of them, and functions
 may recurse.  Nested function declarations are not allowed.  Functions do
 not capture variables from the caller.
+.SS Structs
+A struct is a fixed-size value type declared with
+.BI "dhancha bhai " Name " { " field ": " type ";" ... " }" .
+Fields may be sized integers,
+.BR f64 ,
+.BR sach ,
+.BR shabd ,
+or another already-declared struct.  A struct must have at least one field,
+at most 32 fields, and at most 256 bytes.  It may not contain itself.
+.PP
+Values are built with a named-field literal such as
+.B "Point(x: 1, y: 2)"
+and read or written with a dot:
+.BR "p.x" .
+A struct variable must be initialised.  Assignment, parameter passing, and
+return copy the whole value; the struct itself is stored inline and is never
+allocated on the heap.
+.PP
+Methods are declared with a dotted name and receive the value as
+.BR khud :
+.BI "kaam bhai " Type ".method(params) { ... }" .
+A direct method call may mutate the receiver through
+.BR khud .
+Struct values may not be printed, used in a condition or arithmetic, or passed
+where a scalar is required.
+.SS Protocols
+A protocol is an explicit, nominal contract declared with
+.BI "niyam bhai " Name " { " "kaam bhai " method "(params): type;" " ... }" .
+A protocol has between 1 and 16 methods; the declaration order is the dispatch
+order.  Method signatures may use scalar types or already-declared structs, but
+not protocol types.
+.PP
+A struct implements one or more protocols by listing them after its name:
+.BI "dhancha bhai " Name " niyam bhai " P1 ", " P2 " { ... }"
+(or by repeating
+.BR "niyam bhai" ).
+The struct must define every claimed method with an exactly matching signature
+before the protocol is first used as a type.  A protocol must have at least one
+implementor at that point, and later implementors are rejected, because the
+first use freezes the maximum payload size.  Implementation is explicit: having
+a matching method without the clause does not implement the protocol.
+.PP
+A protocol value is stored inline as a dispatch-table pointer followed by a
+byte-for-byte copy of the concrete struct.  It is at most 264 bytes (8 plus a
+256-byte payload), never heap-allocated, and copied on assignment, parameter
+passing, and return.  A protocol-typed variable must be initialised;
+.B nalla
+may not be assigned to it.  Protocol values may not be printed, compared, used
+in arithmetic, indexed, cast, stored as a struct field, or converted back to
+their concrete struct.  A method call on a protocol value is one indirect call
+through the table.
+.SS Modules and standard library
+Embedded standard library modules are imported immediately after
+.B hi bhai
+with
+.BI "mangao bhai " """name"";" .
+Only imported modules are parsed and emitted into the output binary.
+The v1 embedded modules are
+.B io
+.RI ( padho ,
+.IR likho ,
+.IR chhapo ,
+returning
+.I PadhoNatija
+and
+.IR LikhoNatija )
+and
+.B paath
+.RI ( lambai ,
+.IR jodo ,
+.IR barabar ,
+.IR kaato ,
+returning
+.IR KaatNatija ).
 .SS Built-in functions
 The following built-ins are available.  Hinglish aliases are shown in
 parentheses.
@@ -352,6 +528,65 @@ hi bhai
 bye bhai
 .fi
 .RE
+.PP
+Floating point:
+.PP
+.RS 4
+.nf
+hi bhai
+    bhai ye hai x: f64 = 1.5;
+    bol bhai "x =", x, "double =", x * 2;
+    bol bhai i32(3.9), 1.0 / 3.0;
+bye bhai
+.fi
+.RE
+.PP
+prints
+.BR "x = 1.5 double = 3" ,
+then
+.BR "3 0.333333" .
+.PP
+A struct with a method:
+.PP
+.RS 4
+.nf
+hi bhai
+    dhancha bhai Point { x: i32; y: i32; }
+    kaam bhai Point.sum(): i32 {
+        wapas bhai khud.x + khud.y;
+    }
+    bhai ye hai p = Point(x: 3, y: 4);
+    bol bhai p.sum();
+bye bhai
+.fi
+.RE
+.PP
+prints
+.BR 7 .
+.PP
+A protocol with two implementors:
+.PP
+.RS 4
+.nf
+hi bhai
+    niyam bhai Shape { kaam bhai area(): f64; }
+    dhancha bhai Circle niyam bhai Shape { r: f64; }
+    dhancha bhai Rect niyam bhai Shape { w: f64; h: f64; }
+    kaam bhai Circle.area(): f64 { wapas bhai 3.14 * khud.r * khud.r; }
+    kaam bhai Rect.area(): f64 { wapas bhai khud.w * khud.h; }
+    kaam bhai show(s: Shape) { bol bhai s.area(); }
+    bhai ye hai c = Circle(r: 2.0);
+    bhai ye hai r = Rect(w: 3.0, h: 4.0);
+    show(c);
+    show(r);
+bye bhai
+.fi
+.RE
+.PP
+prints
+.BR "12.56" ,
+then
+.BR 12 .
 .SH EXIT STATUS
 .TP
 .B 0
@@ -365,7 +600,8 @@ A compiled program's exit status is controlled by
 .BR exit_bhai ;
 falling off the end of
 .B main
-exits with status 0.
+exits with status 0.  An uncaught runtime error prints a message on standard
+error and exits with status 1.
 .SH FILES
 .TP
 .B /usr/bin/as
@@ -398,8 +634,10 @@ separate output directory or serialize the builds.
 .PP
 The source buffer is limited to 1 MiB, the token stream to 65536 tokens,
 the generated assembly to 4 MiB, and the read-only data to 512 KiB.
-Programs are limited to 1024 local variables, 256 functions, 16 parameters
-per function, 64 nested scopes, 64 nested
+Programs are limited to 1024 local variables, 256 functions and methods, 16
+parameters per function, 64 structs, 32 fields per struct, 256 bytes per
+struct, 32 protocols, 16 methods per protocol, 8 implementors per protocol,
+64 nested scopes, 64 nested
 .B jagah bhai
 regions, and 64 nested loops.
 .SH BUGS

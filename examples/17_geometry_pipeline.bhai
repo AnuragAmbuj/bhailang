@@ -1,0 +1,123 @@
+hi bhai
+    mangao bhai "io";
+    mangao bhai "paath";
+
+    niyam bhai Shape {
+        kaam bhai area(): f64;
+        kaam bhai perimeter(): f64;
+        kaam bhai label(): shabd;
+    }
+
+    niyam bhai Movable {
+        kaam bhai translate(dx: f64, dy: f64);
+        kaam bhai pos_x(): f64;
+        kaam bhai pos_y(): f64;
+    }
+
+    dhancha bhai Vec2 {
+        x: f64;
+        y: f64;
+    }
+
+    dhancha bhai Circle niyam bhai Shape, Movable {
+        center: Vec2;
+        radius: f64;
+        tag: shabd;
+    }
+
+    kaam bhai Circle.area(): f64 {
+        wapas bhai 3.14 * khud.radius * khud.radius;
+    }
+
+    kaam bhai Circle.perimeter(): f64 {
+        wapas bhai 2.0 * 3.14 * khud.radius;
+    }
+
+    kaam bhai Circle.label(): shabd {
+        wapas bhai khud.tag;
+    }
+
+    kaam bhai Circle.translate(dx: f64, dy: f64) {
+        khud.center.x = khud.center.x + dx;
+        khud.center.y = khud.center.y + dy;
+    }
+
+    kaam bhai Circle.pos_x(): f64 {
+        wapas bhai khud.center.x;
+    }
+
+    kaam bhai Circle.pos_y(): f64 {
+        wapas bhai khud.center.y;
+    }
+
+    dhancha bhai Rect niyam bhai Shape, Movable {
+        origin: Vec2;
+        w: f64;
+        h: f64;
+        tag: shabd;
+    }
+
+    kaam bhai Rect.area(): f64 {
+        wapas bhai khud.w * khud.h;
+    }
+
+    kaam bhai Rect.perimeter(): f64 {
+        wapas bhai 2.0 * (khud.w + khud.h);
+    }
+
+    kaam bhai Rect.label(): shabd {
+        wapas bhai khud.tag;
+    }
+
+    kaam bhai Rect.translate(dx: f64, dy: f64) {
+        khud.origin.x = khud.origin.x + dx;
+        khud.origin.y = khud.origin.y + dy;
+    }
+
+    kaam bhai Rect.pos_x(): f64 {
+        wapas bhai khud.origin.x;
+    }
+
+    kaam bhai Rect.pos_y(): f64 {
+        wapas bhai khud.origin.y;
+    }
+
+    kaam bhai build_shape(kind: i32, prefix: shabd): Shape {
+        jagah bhai {
+            bhai ye hai name = paath.jodo(prefix, "_shape");
+            agar bhai (kind == 1) {
+                wapas bhai Circle(center: Vec2(x: 1.0, y: 2.0), radius: 5.0, tag: name);
+            }
+            wapas bhai Rect(origin: Vec2(x: 0.0, y: 0.0), w: 3.0, h: 4.0, tag: name);
+        }
+    }
+
+    kaam bhai total_area(a: Shape, b: Shape): f64 {
+        wapas bhai a.area() + b.area();
+    }
+
+    bhai ye hai s1 = build_shape(1, "ring");
+    bhai ye hai s2 = build_shape(2, "box");
+    bol bhai s1.label(), s1.area(), s1.perimeter();
+    bol bhai s2.label(), s2.area(), s2.perimeter();
+    bol bhai "combined:", total_area(s1, s2);
+
+    // Value-copy independence across Movable protocol and concrete struct
+    bhai ye hai c = Circle(center: Vec2(x: 10.0, y: 20.0), radius: 2.0, tag: "unit");
+    bhai ye hai m: Movable = c;
+    m.translate(5.0, -3.0);
+    bol bhai "moved_proto:", m.pos_x(), m.pos_y();
+    bol bhai "orig_struct:", c.center.x, c.center.y;
+
+    c.translate(1.0, 1.0);
+    bol bhai "moved_struct:", c.center.x, c.center.y;
+
+    // Persist summary via io + paath
+    bhai ye hai report_path = "/tmp/bhailang_geo_report.txt";
+    bhai ye hai line = paath.jodo(s1.label(), paath.jodo(":", s2.label()));
+    bhai ye hai wr = io.likho(report_path, line);
+    bhai ye hai rd = io.padho(report_path);
+    bhai ye hai head = paath.kaato(rd.data, 0, 10);
+    syscall(87, report_path);
+    bol bhai "io:", wr.ok, rd.ok, rd.data, head.data;
+bye bhai

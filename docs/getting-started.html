@@ -51,8 +51,13 @@
 <div class="nav-group" data-nav-group>
   <p class="nav-label">Reference</p>
   <a href="language-reference.html" data-nav-link><span>Language reference</span></a>
+<a href="grammar.html" data-nav-link><span>Grammar</span></a>
 <a href="builtins.html" data-nav-link><span>Built-ins</span></a>
 <a href="memory-and-arenas.html" data-nav-link><span>Memory and arenas</span></a>
+<a href="structs.html" data-nav-link><span>Value structs</span></a>
+<a href="protocols.html" data-nav-link><span>Protocols</span></a>
+<a href="modules.html" data-nav-link><span>Modules</span></a>
+<a href="best-practices.html" data-nav-link><span>Best practices</span></a>
 <a href="manpage.html" data-nav-link><span>Man page</span></a>
 </div>
 <div class="nav-group" data-nav-group>
@@ -179,6 +184,15 @@ bye bhai
 </code></pre>
 <p><code>i8</code>/<code>i16</code>/<code>i32</code>/<code>i64</code> and <code>ank8</code>/<code>ank16</code>/<code>ank32</code>/<code>ank64</code>/<code>ank</code> are the same
 types. An untyped integer is a signed 64-bit value.</p>
+<p>Floating-point numbers use <code>f64</code>. Write a decimal literal such as <code>1.5</code> or
+<code>1e3</code>, or convert with <code>f64(42)</code>:</p>
+<pre><code class="language-bhai">hi bhai
+    bhai ye hai ratio: f64 = 1.5;
+    bol bhai ratio * 2;        // 3
+    bol bhai 1.0 / 3.0;        // 0.333333
+    bol bhai i32(3.9);         // 3
+bye bhai
+</code></pre>
 <h2 id="5-expressions-and-operators">5. Expressions and operators</h2>
 <pre><code class="language-bhai">hi bhai
     bhai ye hai a = 10;

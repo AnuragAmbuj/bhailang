@@ -1,0 +1,28 @@
+hi bhai
+    // A struct may implement several protocols. Separate them with commas
+    // (or repeat the `niyam bhai` keyword).
+    niyam bhai Shape {
+        kaam bhai area(): i32;
+    }
+
+    niyam bhai Labeled {
+        kaam bhai label(): shabd;
+    }
+
+    dhancha bhai Square niyam bhai Shape, Labeled {
+        side: i32;
+    }
+
+    kaam bhai Square.area(): i32 {
+        wapas bhai khud.side * khud.side;
+    }
+
+    kaam bhai Square.label(): shabd {
+        wapas bhai "square";
+    }
+
+    bhai ye hai sq = Square(side: 3);
+    bhai ye hai s: Shape = sq;
+    bhai ye hai l: Labeled = sq;
+    bol bhai s.area(), l.label();
+bye bhai

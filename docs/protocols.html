@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Protocols · Bhailang docs</title>
+  <meta name="description" content="Nominal niyam bhai contracts, explicit struct implementation, and O(1) inline dispatch.">
+  <link rel="canonical" href="https://anuragambuj.github.io/bhailang/protocols.html">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Protocols · Bhailang docs">
+  <meta property="og:description" content="Nominal niyam bhai contracts, explicit struct implementation, and O(1) inline dispatch.">
+  <meta property="og:url" content="https://anuragambuj.github.io/bhailang/protocols.html">
+  <meta name="twitter:card" content="summary">
+  <link rel="stylesheet" href="assets/style.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23c2410c'/%3E%3Ctext x='32' y='43' font-family='monospace' font-size='30' font-weight='700' text-anchor='middle' fill='white'%3E%E0%A4%AD%3C/text%3E%3C/svg%3E">
+  <script>(function(){try{var t=localStorage.getItem("bhailang-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}})();</script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="topbar">
+    <button class="icon-button menu-toggle" id="menu-toggle" aria-label="Open navigation" aria-expanded="false" aria-controls="sidebar">
+      <span aria-hidden="true">☰</span>
+    </button>
+    <a class="brand" href="index.html">
+      <span class="brand-mark" aria-hidden="true">भ</span>
+      <span class="brand-text">Bhailang <span class="brand-sub">docs</span></span>
+    </a>
+    <div class="topbar-spacer"></div>
+    <a class="topbar-link" href="https://github.com/AnuragAmbuj/bhailang" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+    <button class="icon-button theme-toggle" id="theme-toggle" aria-label="Toggle color theme">
+      <span class="theme-icon-light" aria-hidden="true">☀</span>
+      <span class="theme-icon-dark" aria-hidden="true">☾</span>
+    </button>
+  </header>
+
+  <div class="shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-inner">
+        <label class="search">
+          <span class="sr-only">Filter pages</span>
+          <input id="nav-filter" type="search" placeholder="Filter pages…" autocomplete="off">
+        </label>
+        <nav class="site-nav" aria-label="Documentation">
+          <div class="nav-group" data-nav-group>
+  <p class="nav-label">Learn</p>
+  <a href="index.html" data-nav-link><span>Home</span></a>
+<a href="concepts.html" data-nav-link><span>Big ideas</span></a>
+<a href="installation.html" data-nav-link><span>Installation</span></a>
+<a href="getting-started.html" data-nav-link><span>Getting started</span></a>
+</div>
+<div class="nav-group" data-nav-group>
+  <p class="nav-label">Reference</p>
+  <a href="language-reference.html" data-nav-link><span>Language reference</span></a>
+<a href="grammar.html" data-nav-link><span>Grammar</span></a>
+<a href="builtins.html" data-nav-link><span>Built-ins</span></a>
+<a href="memory-and-arenas.html" data-nav-link><span>Memory and arenas</span></a>
+<a href="structs.html" data-nav-link><span>Value structs</span></a>
+<a href="protocols.html" data-nav-link aria-current="page"><span>Protocols</span></a>
+<a href="modules.html" data-nav-link><span>Modules</span></a>
+<a href="best-practices.html" data-nav-link><span>Best practices</span></a>
+<a href="manpage.html" data-nav-link><span>Man page</span></a>
+</div>
+<div class="nav-group" data-nav-group>
+  <p class="nav-label">Explore</p>
+  <a href="examples.html" data-nav-link><span>Examples</span></a>
+<a href="compiler-internals.html" data-nav-link><span>Compiler internals</span></a>
+<a href="testing-and-troubleshooting.html" data-nav-link><span>Testing &amp; troubleshooting</span></a>
+</div>
+        </nav>
+        <div class="sidebar-footer">
+          <p class="sidebar-meta">Linux x86-64 · pure assembly</p>
+          <p class="sidebar-meta"><a href="manpage.html">bhaic(1)</a> · <a href="https://github.com/AnuragAmbuj/bhailang/releases" target="_blank" rel="noopener noreferrer">Releases</a></p>
+        </div>
+      </div>
+    </aside>
+    <div class="nav-scrim" id="nav-scrim" hidden></div>
+
+    <main class="content" id="main">
+      <article class="prose">
+        <nav class="page-toc" aria-label="On this page">
+  <p class="toc-title">On this page</p>
+  <ul><li class="toc-level-2"><a href="#declaration-and-implementation">Declaration and implementation</a></li>
+<li class="toc-level-2"><a href="#protocol-values-and-dispatch">Protocol values and dispatch</a></li>
+<li class="toc-level-2"><a href="#limits">Limits</a></li></ul>
+</nav>
+        <h1 id="protocols-niyam-bhai">Protocols (<code>niyam bhai</code>)</h1>
+<p>Protocols define named method contracts that structs can explicitly implement.
+A protocol can be used as the type of a variable, parameter, or return value.</p>
+<h2 id="declaration-and-implementation">Declaration and implementation</h2>
+<p>Protocol method signatures may use scalar types (<code>i8</code>–<code>i64</code>, <code>f64</code>, <code>sach</code>,
+<code>shabd</code>) or concrete structs, not protocol types:</p>
+<pre><code class="language-bhai">niyam bhai Shape {
+    kaam bhai area(): f64;
+    kaam bhai label(): shabd;
+}
+
+dhancha bhai Circle niyam bhai Shape {
+    r: f64;
+}
+
+kaam bhai Circle.area(): f64 {
+    wapas bhai 3.14 * khud.r * khud.r;
+}
+
+kaam bhai Circle.label(): shabd {
+    wapas bhai &quot;circle&quot;;
+}
+</code></pre>
+<p>Implementation is explicit (<code>dhancha bhai Type niyam bhai Proto</code>) and nominal:
+every method in the protocol must be implemented on the struct with an exact
+matching signature.</p>
+<h2 id="protocol-values-and-dispatch">Protocol values and dispatch</h2>
+<p>A protocol value is an inline, heap-free tagged union:</p>
+<pre><code class="language-text">[ dispatch_table_ptr (8 bytes) ][ inline payload (up to 256 bytes) ]
+</code></pre>
+<ul>
+<li>Assigning an implementing struct to a protocol variable copies the struct into
+the inline payload and sets the dispatch table pointer.</li>
+<li>Dispatching a method is an O(1) indirect call through the dispatch table.</li>
+<li>Protocol values are copied by value and cannot be <code>nalla</code>.</li>
+<li>Structs implementing a protocol and their protocol methods must be declared
+<strong>before</strong> the protocol is first used as a type. At least one implementor
+must exist at first use.</li>
+</ul>
+<h2 id="limits">Limits</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Limit</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Protocols per program</td>
+<td>32</td>
+</tr>
+<tr>
+<td>Methods per protocol</td>
+<td>16</td>
+</tr>
+<tr>
+<td>Implementors per protocol</td>
+<td>8</td>
+</tr>
+<tr>
+<td>Protocol payload</td>
+<td>256 bytes (max 264 bytes total)</td>
+</tr>
+</tbody></table></div>
+
+        <footer class="page-footer">
+          <a class="edit-link" href="https://github.com/AnuragAmbuj/bhailang/edit/mainline/docs/src/protocols.md" target="_blank" rel="noopener noreferrer">Edit this page on GitHub ↗</a>
+        </footer>
+      </article>
+      <nav class="page-nav" aria-label="Previous and next pages"><a class="page-nav-link prev" href="structs.html"><span>Previous</span><strong>← Value structs</strong></a>
+<a class="page-nav-link next" href="modules.html"><span>Next</span><strong>Modules →</strong></a></nav>
+      <footer class="site-footer">
+        <p>Bhailang is an experimental language and compiler. Documentation is generated from <code>docs/src</code>.</p>
+        <p><a href="https://github.com/AnuragAmbuj/bhailang" target="_blank" rel="noopener noreferrer">Source</a> · <a href="https://github.com/AnuragAmbuj/bhailang/issues" target="_blank" rel="noopener noreferrer">Issues</a> · <a href="manpage.html">Manual</a></p>
+      </footer>
+    </main>
+  </div>
+
+  <script src="assets/app.js"></script>
+</body>
+</html>

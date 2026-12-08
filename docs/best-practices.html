@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Best practices · Bhailang docs</title>
+  <meta name="description" content="Memory-use recommendations for structs, protocols, strings, and jagah bhai arenas.">
+  <link rel="canonical" href="https://anuragambuj.github.io/bhailang/best-practices.html">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Best practices · Bhailang docs">
+  <meta property="og:description" content="Memory-use recommendations for structs, protocols, strings, and jagah bhai arenas.">
+  <meta property="og:url" content="https://anuragambuj.github.io/bhailang/best-practices.html">
+  <meta name="twitter:card" content="summary">
+  <link rel="stylesheet" href="assets/style.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23c2410c'/%3E%3Ctext x='32' y='43' font-family='monospace' font-size='30' font-weight='700' text-anchor='middle' fill='white'%3E%E0%A4%AD%3C/text%3E%3C/svg%3E">
+  <script>(function(){try{var t=localStorage.getItem("bhailang-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}})();</script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="topbar">
+    <button class="icon-button menu-toggle" id="menu-toggle" aria-label="Open navigation" aria-expanded="false" aria-controls="sidebar">
+      <span aria-hidden="true">☰</span>
+    </button>
+    <a class="brand" href="index.html">
+      <span class="brand-mark" aria-hidden="true">भ</span>
+      <span class="brand-text">Bhailang <span class="brand-sub">docs</span></span>
+    </a>
+    <div class="topbar-spacer"></div>
+    <a class="topbar-link" href="https://github.com/AnuragAmbuj/bhailang" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+    <button class="icon-button theme-toggle" id="theme-toggle" aria-label="Toggle color theme">
+      <span class="theme-icon-light" aria-hidden="true">☀</span>
+      <span class="theme-icon-dark" aria-hidden="true">☾</span>
+    </button>
+  </header>
+
+  <div class="shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-inner">
+        <label class="search">
+          <span class="sr-only">Filter pages</span>
+          <input id="nav-filter" type="search" placeholder="Filter pages…" autocomplete="off">
+        </label>
+        <nav class="site-nav" aria-label="Documentation">
+          <div class="nav-group" data-nav-group>
+  <p class="nav-label">Learn</p>
+  <a href="index.html" data-nav-link><span>Home</span></a>
+<a href="concepts.html" data-nav-link><span>Big ideas</span></a>
+<a href="installation.html" data-nav-link><span>Installation</span></a>
+<a href="getting-started.html" data-nav-link><span>Getting started</span></a>
+</div>
+<div class="nav-group" data-nav-group>
+  <p class="nav-label">Reference</p>
+  <a href="language-reference.html" data-nav-link><span>Language reference</span></a>
+<a href="grammar.html" data-nav-link><span>Grammar</span></a>
+<a href="builtins.html" data-nav-link><span>Built-ins</span></a>
+<a href="memory-and-arenas.html" data-nav-link><span>Memory and arenas</span></a>
+<a href="structs.html" data-nav-link><span>Value structs</span></a>
+<a href="protocols.html" data-nav-link><span>Protocols</span></a>
+<a href="modules.html" data-nav-link><span>Modules</span></a>
+<a href="best-practices.html" data-nav-link aria-current="page"><span>Best practices</span></a>
+<a href="manpage.html" data-nav-link><span>Man page</span></a>
+</div>
+<div class="nav-group" data-nav-group>
+  <p class="nav-label">Explore</p>
+  <a href="examples.html" data-nav-link><span>Examples</span></a>
+<a href="compiler-internals.html" data-nav-link><span>Compiler internals</span></a>
+<a href="testing-and-troubleshooting.html" data-nav-link><span>Testing &amp; troubleshooting</span></a>
+</div>
+        </nav>
+        <div class="sidebar-footer">
+          <p class="sidebar-meta">Linux x86-64 · pure assembly</p>
+          <p class="sidebar-meta"><a href="manpage.html">bhaic(1)</a> · <a href="https://github.com/AnuragAmbuj/bhailang/releases" target="_blank" rel="noopener noreferrer">Releases</a></p>
+        </div>
+      </div>
+    </aside>
+    <div class="nav-scrim" id="nav-scrim" hidden></div>
+
+    <main class="content" id="main">
+      <article class="prose">
+        
+        <h1 id="best-practices-and-memory-recommendations">Best practices and memory recommendations</h1>
+<p>Bhailang gives you direct control over stack values and arena allocations. Follow
+these guidelines to keep programs fast, safe, and compact:</p>
+<ol>
+<li><strong>Structs are inline stack memory.</strong> Constructing, copying, passing, and
+returning a <code>dhancha bhai</code> struct never calls the allocator.</li>
+<li><strong>String fields share pointers on copy.</strong> Copying a struct copies its <code>shabd</code>
+pointer rather than duplicating the string bytes.</li>
+<li><strong>Keep protocol implementors small.</strong> A protocol value reserves
+<code>8 + largest_implementor</code> bytes on the stack. Avoid putting a 256-byte struct
+into a protocol alongside tiny implementors.</li>
+<li><strong>Watch stack usage in deep recursion.</strong> Every struct/protocol local lives
+for the entire function frame. Prefer small structs or pass only needed
+fields in recursive functions.</li>
+<li><strong>Avoid string concatenation in loops.</strong> Each <code>+</code> allocates a new string in
+the active arena. Use <code>buf_new</code> / <code>buf_push</code> and convert once with
+<code>buf_to_str</code>.</li>
+<li><strong>Use <code>jagah bhai</code> for temporary loop allocations.</strong> Everything allocated
+inside the region is reclaimed when the region exits.</li>
+<li><strong>Return values from <code>jagah bhai</code> with <code>wapas bhai</code>.</strong> Returning a struct or
+protocol from a <code>jagah bhai</code> block promotes its <code>shabd</code> fields into the
+caller&#39;s arena. Assigning a struct to an outer variable inside a region does
+not promote it.</li>
+<li><strong>Prefer <code>io</code> and <code>paath</code> over raw built-ins.</strong> <code>io.padho</code>, <code>io.likho</code>,
+<code>io.chhapo</code>, and <code>paath.*</code> return structured <code>{ ok, data, err }</code> results
+instead of raw file descriptors or negative errnos.</li>
+</ol>
+
+        <footer class="page-footer">
+          <a class="edit-link" href="https://github.com/AnuragAmbuj/bhailang/edit/mainline/docs/src/best-practices.md" target="_blank" rel="noopener noreferrer">Edit this page on GitHub ↗</a>
+        </footer>
+      </article>
+      <nav class="page-nav" aria-label="Previous and next pages"><a class="page-nav-link prev" href="modules.html"><span>Previous</span><strong>← Modules</strong></a>
+<a class="page-nav-link next" href="examples.html"><span>Next</span><strong>Examples →</strong></a></nav>
+      <footer class="site-footer">
+        <p>Bhailang is an experimental language and compiler. Documentation is generated from <code>docs/src</code>.</p>
+        <p><a href="https://github.com/AnuragAmbuj/bhailang" target="_blank" rel="noopener noreferrer">Source</a> · <a href="https://github.com/AnuragAmbuj/bhailang/issues" target="_blank" rel="noopener noreferrer">Issues</a> · <a href="manpage.html">Manual</a></p>
+      </footer>
+    </main>
+  </div>
+
+  <script src="assets/app.js"></script>
+</body>
+</html>

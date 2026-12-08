@@ -58,7 +58,11 @@ waiting. There is no C runtime, allocator, or libc.
 | `src/codegen.s` | Assembly and rodata emission helpers |
 | `src/symtab.s` | Scope stack, symbol table, function table |
 | `src/lexer.s` | Tokenizer and keyword recognition |
+| `src/f64_literal.s` | Compile-time decimal-text to IEEE-754 binary64 conversion |
 | `src/parser.s` | Recursive-descent parser and code emission |
+| `src/structs.s` | Struct table, field lookup, layout, and type-size helpers |
+| `src/protocols.s` | Protocol table, method lookup, payload freezing, and implementor tracking |
+| `src/modules.s` | Embedded module descriptors (`lib/*.bhai`), import parsing, and prefix mangling |
 | `src/runtime_emit.s` | Runtime support blob embedded into every output |
 
 `main.s` `.include`s the other files, so the build is a single `as` invocation:
@@ -96,11 +100,18 @@ and `nahi to bhai` can be split across lines.
 Token types and capacities live in `src/constants.s`:
 
 ```text
-TOK_EOF 0, TOK_INT 1, TOK_IDENT 2, TOK_STR 3
+TOK_EOF 0, TOK_INT 1, TOK_IDENT 2, TOK_STR 3, TOK_FLOAT 4
 TOK_HI_BHAI 10 ... TOK_JAGAH_BHAI 29
 TOK_I8 25 ... TOK_I64 28
 TOK_PLUS 30 ... TOK_SHR 64
+TOK_F64 65, TOK_F32 66, TOK_SACH 67, TOK_SHABD 68
+TOK_KHUD 69, TOK_DHANCHA_BHAI 70, TOK_NIYAM_BHAI 71
+TOK_MANGAO_BHAI 72, TOK_DOT 73
 ```
+
+`TOK_FLOAT` stores a pointer to the literal text rather than a pre-parsed
+value. The parser calls `f64_parse_literal` to turn the decimal text into
+binary64 bits, which keeps the lexer independent of floating-point conversion.
 
 ## Parser and code generation
 
@@ -202,13 +213,32 @@ The runtime is emitted into every program. It defines the tag constants:
 | 6 | `i32` |
 | 7 | buffer |
 | 8 | arena |
+| 9 | `f64` |
+| 10 | `f32` (reserved) |
+| 11 | struct / protocol reference (internal) |
+
+An `f64` value stores its IEEE-754 bits directly in the payload, so floats are
+never heap-allocated. The runtime converts integers and booleans to `f64` on
+demand with `__rt_to_f64`, compares with `__rt_cmp_f64`, and formats with
+`__rt_f64_to_str`.
+
+Structs and protocol values use internal tag 11 and carry the address of the
+value in the payload. A struct is laid out inline with no header. A protocol
+value is `[dispatch-table pointer][payload]`, where the payload is a byte-for-byte
+copy of the concrete struct. Protocol method calls load the table pointer and
+perform one indirect call at `[table + 24 + slot * 8]`; table offset 0 holds the
+concrete struct id, 8 the payload size, and 16 a promotion hook. Runtime helpers
+`__bhai_mem_copy`, `__bhai_mem_zero`, `__bhai_proto_copy`,
+`__bhai_proto_size`, and `__bhai_proto_promote` support boxing, copying, and
+string promotion across arenas.
 
 Runtime helpers include:
 
-- value printing and conversion (`__bhai_print_val`, `__bhai_val_to_str`),
+- value printing and conversion (`__bhai_print_val`, `__bhai_val_to_str`,
+  `__rt_f64_to_str`),
 - truthiness, arithmetic, bitwise, and comparison (`__bhai_add`,
   `__bhai_div`, ...),
-- casts (`__bhai_cast_i8` ...),
+- casts (`__bhai_cast_i8` ... `__bhai_cast_f64`, `__rt_f64_to_i64`),
 - allocation (`__bhai_alloc`, `__bhai_arena_*`, `__bhai_promote`),
 - strings and buffers (`__bhai_len`, `__bhai_buf_*`, `__bhai_index_*`),
 - file, network, and syscall wrappers,
@@ -275,6 +305,11 @@ The capacities are compile-time constants in `src/constants.s`:
 | `MAX_SYMBOLS` | 1,024 | locals in a scope/function |
 | `MAX_USER_FNS` | 256 | functions |
 | `MAX_PARAMS` | 16 | parameters per function |
+| `MAX_STRUCTS` | 64 | struct types |
+| `MAX_STRUCT_SIZE` | 256 | bytes per struct |
+| `MAX_PROTOCOLS` | 32 | protocol types |
+| `MAX_PROTO_METHODS` | 16 | methods per protocol |
+| `MAX_PROTO_IMPLS` | 8 | implementors per protocol |
 | `MAX_SCOPES` | 64 | nested lexical scopes |
 | `MAX_REGIONS` | 64 | nested `jagah bhai` regions |
 | `MAX_LOOP_DEPTH` | 64 | nested loops |

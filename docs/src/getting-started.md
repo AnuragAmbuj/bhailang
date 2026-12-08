@@ -130,6 +130,18 @@ bye bhai
 `i8`/`i16`/`i32`/`i64` and `ank8`/`ank16`/`ank32`/`ank64`/`ank` are the same
 types. An untyped integer is a signed 64-bit value.
 
+Floating-point numbers use `f64`. Write a decimal literal such as `1.5` or
+`1e3`, or convert with `f64(42)`:
+
+```bhai
+hi bhai
+    bhai ye hai ratio: f64 = 1.5;
+    bol bhai ratio * 2;        // 3
+    bol bhai 1.0 / 3.0;        // 0.333333
+    bol bhai i32(3.9);         // 3
+bye bhai
+```
+
 ## 5. Expressions and operators
 
 ```bhai
