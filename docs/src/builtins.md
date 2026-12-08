@@ -262,6 +262,7 @@ Low-level arena-backed memory primitives used by the standard library data struc
 | `mem_get_str(ptr, idx)` | `i64` ptr, element index | `shabd` value at `ptr[idx * 8]` |
 | `mem_set_str(ptr, idx, s)` | `i64` ptr, element index, `shabd` s | `nalla` |
 | `mem_copy(dst, src, nbytes)` | `i64` dst, `i64` src, byte count | `nalla` |
+| `str_ptr(s)` | `shabd` s | `i64` pointer to null-terminated C string bytes |
 
 ## Arenas
 

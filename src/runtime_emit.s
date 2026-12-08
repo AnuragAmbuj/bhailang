@@ -2338,4 +2338,11 @@ runtime_asm_blob:
 .ascii "    pop rbx\n"
 .ascii "    ret\n"
 .ascii "\n"
+.ascii "__bhai_str_ptr:\n"
+.ascii "    cmp rdi, 3\n"
+.ascii "    jne .Lrt_type_err\n"
+.ascii "    lea rdx, [rsi + 8]\n"
+.ascii "    mov rax, 1\n"
+.ascii "    ret\n"
+.ascii "\n"
 .equ runtime_asm_blob_len, (. - runtime_asm_blob)

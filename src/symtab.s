@@ -6,6 +6,9 @@ err_sym_full:   .asciz "Compiler error: symbol table full\n"
 err_scope_full: .asciz "Compiler error: scope stack overflow\n"
 err_fn_dup:     .asciz "Semantic error: function already defined\n"
 err_fn_full:    .asciz "Compiler error: function table full\n"
+ins_glob_pfx:   .asciz "__g_"
+ins_glob_skip:  .asciz ": .skip "
+ins_glob_nl:    .asciz "\n"
 
 .section .text
 
@@ -131,21 +134,77 @@ sym_add_sized:
     mov rdi, qword ptr [rsp]
     add rdi, 15
     and rdi, -16
-    mov rax, qword ptr [cur_stack_offset]
-    add rax, rdi
-    mov qword ptr [cur_stack_offset], rax
-    mov qword ptr [rbx + 72], rax
     mov qword ptr [rbx + 80], r15
     mov r8, qword ptr [cur_region_id]
     mov qword ptr [rbx + 88], r8
     mov qword ptr [rbx + 96], 0
     mov qword ptr [rbx + 104], rdi
+    mov qword ptr [rbx + 120], 0
 
+    cmp qword ptr [in_function], 0
+    jne .Lsa_local
+    cmp qword ptr [scope_depth], 1
+    jne .Lsa_local
+
+    # Global variable: allocate in globals_bss_buf and record in global_symtab_buf
+    mov qword ptr [rbx + 72], 0
+    mov r14, qword ptr [next_global_id]
+    inc qword ptr [next_global_id]
+    mov qword ptr [rbx + 112], r14
+
+    push qword ptr [emit_buf_ptr]
+    push qword ptr [emit_len_ptr]
+    push qword ptr [emit_max_size]
+    push rdi
+    lea rax, [globals_bss_buf]
+    mov qword ptr [emit_buf_ptr], rax
+    lea rax, [globals_bss_len]
+    mov qword ptr [emit_len_ptr], rax
+    mov qword ptr [emit_max_size], GLOBALS_BSS_BUF_SIZE
+
+    lea rdi, [ins_glob_pfx]
+    call emit_cstr
+    mov rdi, r14
+    call emit_int
+    lea rdi, [ins_glob_skip]
+    call emit_cstr
+    pop rdi
+    call emit_int
+    lea rdi, [ins_glob_nl]
+    call emit_cstr
+
+    pop qword ptr [emit_max_size]
+    pop qword ptr [emit_len_ptr]
+    pop qword ptr [emit_buf_ptr]
+
+    mov rax, qword ptr [global_sym_count]
+    cmp rax, MAX_SYMBOLS
+    jge .Lsa_full
+    imul rax, SYMBOL_SIZE
+    lea rdi, [global_symtab_buf + rax]
+    mov rsi, rbx
+    mov rdx, SYMBOL_SIZE
+    call memcpy_bytes
+    inc qword ptr [global_sym_count]
+
+    inc qword ptr [sym_count]
+    xor rax, rax
+    mov rdx, r14
+    jmp .Lsa_ret
+
+.Lsa_local:
+    mov rax, qword ptr [cur_stack_offset]
+    add rax, rdi
+    mov qword ptr [cur_stack_offset], rax
+    mov qword ptr [rbx + 72], rax
+    mov qword ptr [rbx + 112], -1
     cmp rax, qword ptr [max_stack_offset]
     jle .Lsa_max_ok
     mov qword ptr [max_stack_offset], rax
 .Lsa_max_ok:
     inc qword ptr [sym_count]
+    mov rdx, -1
+.Lsa_ret:
     add rsp, 16
     pop r15
     pop r14
@@ -199,6 +258,8 @@ sym_add_param:
     mov qword ptr [rbx + 88], 0
     mov qword ptr [rbx + 96], 0
     mov qword ptr [rbx + 104], 16
+    mov qword ptr [rbx + 112], -1
+    mov qword ptr [rbx + 120], 0
     inc qword ptr [sym_count]
     pop r15
     pop r14
@@ -223,7 +284,7 @@ sym_lookup_full:
     dec r14
 .Lslf_loop:
     cmp r14, 0
-    jl .Lslf_not_found
+    jl .Lslf_not_in_local
     mov rax, r14
     imul rax, SYMBOL_SIZE
     lea rbx, [symtab_buf + rax]
@@ -236,6 +297,26 @@ sym_lookup_full:
     jnz .Lslf_found
     dec r14
     jmp .Lslf_loop
+.Lslf_not_in_local:
+    cmp qword ptr [in_function], 0
+    je .Lslf_not_found
+    mov r14, qword ptr [global_sym_count]
+    dec r14
+.Lslf_glob_loop:
+    cmp r14, 0
+    jl .Lslf_not_found
+    mov rax, r14
+    imul rax, SYMBOL_SIZE
+    lea rbx, [global_symtab_buf + rax]
+    mov rdi, rbx
+    mov rsi, qword ptr [rbx + 64]
+    mov rdx, r12
+    mov rcx, r13
+    call streq_len
+    test rax, rax
+    jnz .Lslf_found
+    dec r14
+    jmp .Lslf_glob_loop
 .Lslf_found:
     mov rax, rbx
     pop r14

@@ -88,7 +88,8 @@
 <li class="toc-level-2"><a href="#samuh-module">samuh module</a></li>
 <li class="toc-level-2"><a href="#jaal-module">jaal module</a></li>
 <li class="toc-level-2"><a href="#tcp-module">tcp module</a></li>
-<li class="toc-level-2"><a href="#udp-module">udp module</a></li></ul>
+<li class="toc-level-2"><a href="#udp-module">udp module</a></li>
+<li class="toc-level-2"><a href="#prakriya-module">prakriya module</a></li></ul>
 </nav>
         <h1 id="modules-and-standard-library-mangao-bhai">Modules and standard library (<code>mangao bhai</code>)</h1>
 <p>Bhailang supports explicit imports of embedded standard library modules via
@@ -231,6 +232,9 @@ bounds-checked O(n) substring extraction.</li>
 <p>Result struct:</p>
 <ul>
 <li><code>jaal.JaalNatija</code>: <code>{ ok: sach; val: i64; err: i32; }</code></li>
+<li><code>jaal.EpollGhatna</code>: <code>{ fd: i64; events: i64; }</code></li>
+<li><code>jaal.EpollGhatnaNatija</code>: <code>{ ok: sach; ready: sach; ghatna: EpollGhatna; err: i32; }</code></li>
+<li><code>jaal.EpollWaitNatija</code>: <code>{ ok: sach; count: i64; err: i32; }</code></li>
 </ul>
 <p>Functions:</p>
 <ul>
@@ -240,6 +244,13 @@ bounds-checked O(n) substring extraction.</li>
 <li><code>jaal.set_nodelay(fd: i64, on: sach): jaal.JaalNatija</code></li>
 <li><code>jaal.poll_read(fd: i64, timeout_ms: i64): jaal.JaalNatija</code> (<code>val = 1</code> if readable, <code>0</code> on timeout)</li>
 <li><code>jaal.close_fd(fd: i64): jaal.JaalNatija</code></li>
+<li><code>jaal.epoll_create(): jaal.JaalNatija</code></li>
+<li><code>jaal.epoll_add(epfd: i64, fd: i64, events: i64): jaal.JaalNatija</code></li>
+<li><code>jaal.epoll_mod(epfd: i64, fd: i64, events: i64): jaal.JaalNatija</code></li>
+<li><code>jaal.epoll_del(epfd: i64, fd: i64): jaal.JaalNatija</code></li>
+<li><code>jaal.epoll_wait_one(epfd: i64, timeout_ms: i64): jaal.EpollGhatnaNatija</code> (retries <code>EINTR</code>)</li>
+<li><code>jaal.epoll_events_alloc(max_events: i64): i64</code>, <code>jaal.epoll_wait_buf(epfd: i64, events_ptr: i64, max_events: i64, timeout_ms: i64): jaal.JaalNatija</code>, <code>jaal.epoll_wait(epfd: i64, events_ptr: i64, max_events: i64, timeout_ms: i64): jaal.EpollWaitNatija</code>, <code>jaal.epoll_event_fd(events_ptr: i64, idx: i64): i64</code>, <code>jaal.epoll_event_events(events_ptr: i64, idx: i64): i64</code></li>
+<li><code>jaal.pollfd_alloc(n: i64): i64</code>, <code>jaal.pollfd_set(ptr: i64, idx: i64, fd: i64, events: i64)</code>, <code>jaal.pollfd_revents(ptr: i64, idx: i64): i64</code>, <code>jaal.poll_many(fds_ptr: i64, nfds: i64, timeout_ms: i64): jaal.JaalNatija</code></li>
 </ul>
 <h2 id="tcp-module"><code>tcp</code> module</h2>
 <p>High-level IPv4 TCP server and client sockets.</p>
@@ -278,6 +289,28 @@ bounds-checked O(n) substring extraction.</li>
 <li><code>UdpSocket.bhejo_ko(ip: shabd, port: i64, data: shabd): udp.UdpSendNatija</code></li>
 <li><code>UdpSocket.lo_se(max_bytes: i64): udp.UdpRecvNatija</code></li>
 <li><code>UdpSocket.set_timeout(recv_ms: i64, send_ms: i64): i32</code>, <code>UdpSocket.set_broadcast(on: sach): i32</code>, <code>UdpSocket.band(): i32</code></li>
+</ul>
+<h2 id="prakriya-module"><code>prakriya</code> module</h2>
+<p>Multi-process and pipe concurrency primitives (<code>pipe2</code>, <code>fork</code>, <code>wait4</code>, <code>kill</code>, <code>dup2</code>, <code>execve</code>).</p>
+<p>Structs:</p>
+<ul>
+<li><code>prakriya.PrakriyaNatija</code>: <code>{ ok: sach; val: i64; err: i32; }</code></li>
+<li><code>prakriya.PipeNatija</code>: <code>{ ok: sach; read_fd: i64; write_fd: i64; err: i32; }</code></li>
+<li><code>prakriya.WaitNatija</code>: <code>{ ok: sach; pid: i64; code: i64; exited: sach; err: i32; }</code></li>
+<li><code>prakriya.ReadNatija</code>: <code>{ ok: sach; data: shabd; n: i64; eof: sach; err: i32; }</code></li>
+</ul>
+<p>Functions:</p>
+<ul>
+<li><code>prakriya.pipe_banao(): prakriya.PipeNatija</code></li>
+<li><code>prakriya.fork_karo(): prakriya.PrakriyaNatija</code> (<code>val = 0</code> in child, child PID in parent)</li>
+<li><code>prakriya.wait_pid(pid: i64, nohang: sach): prakriya.WaitNatija</code> (retries <code>EINTR</code>; extracts exit code when <code>exited</code> is <code>sahi</code>)</li>
+<li><code>prakriya.bhejo_signal(pid: i64, sig: i64): prakriya.PrakriyaNatija</code></li>
+<li><code>prakriya.dup2_fd(oldfd: i64, newfd: i64): prakriya.PrakriyaNatija</code></li>
+<li><code>prakriya.band_fd(fd: i64): prakriya.PrakriyaNatija</code></li>
+<li><code>prakriya.pipe_likho(fd: i64, data: shabd): prakriya.PrakriyaNatija</code></li>
+<li><code>prakriya.pipe_padho(fd: i64, max_bytes: i64): prakriya.ReadNatija</code></li>
+<li><code>prakriya.exec_argv(path: shabd, argv_ptr: i64)</code> (exits with status <code>127</code> if <code>execve</code> fails)</li>
+<li><code>prakriya.exec_cmd(path: shabd, arg1: shabd, arg2: shabd)</code> (builds <code>argv</code> via <code>str_ptr</code> and calls <code>exec_argv</code>)</li>
 </ul>
 
         <footer class="page-footer">

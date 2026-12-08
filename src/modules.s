@@ -30,6 +30,9 @@ mod_tcp_end:
 mod_udp_name:       .ascii "udp"
 mod_udp_src:        .incbin "lib/udp.bhai"
 mod_udp_end:
+mod_prakriya_name:  .ascii "prakriya"
+mod_prakriya_src:   .incbin "lib/prakriya.bhai"
+mod_prakriya_end:
 
 .align 8
 module_table:
@@ -42,6 +45,7 @@ module_table:
     .quad mod_jaal_name, 4, mod_jaal_src, mod_jaal_end - mod_jaal_src
     .quad mod_tcp_name, 3, mod_tcp_src, mod_tcp_end - mod_tcp_src
     .quad mod_udp_name, 3, mod_udp_src, mod_udp_end - mod_udp_src
+    .quad mod_prakriya_name, 8, mod_prakriya_src, mod_prakriya_end - mod_prakriya_src
 
 err_expect_module_name: .asciz ": expected module name string\n"
 err_import_order:       .asciz ": imports must appear immediately after 'hi bhai'\n"

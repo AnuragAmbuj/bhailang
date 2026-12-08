@@ -273,12 +273,15 @@ LANGUAGE OVERVIEW
        naksha     (ShabdIntNaksha,     ShabdNaksha,     IntIntNaksha,     with
        shuru/agla/kunji_at/maan_at cursor iteration), samuh (IntSamuh,  Shabd‐
        Samuh,  with  shuru/agla/tattva_at  cursor iteration), jaal (set_reuse‐
-       addr, set_timeout, set_nonblocking, set_nodelay, poll_read,  close_fd),
-       tcp  (TcpServer,  TcpConn,  listen, connect), and udp (UdpSocket, bind,
-       client).
+       addr, set_timeout, set_nonblocking, set_nodelay,  poll_read,  close_fd,
+       epoll_create,    epoll_add,   epoll_mod,   epoll_del,   epoll_wait_one,
+       epoll_wait, poll_many), tcp (TcpServer, TcpConn, listen, connect),  udp
+       (UdpSocket,   bind,   client),  and  prakriya  (pipe_banao,  fork_karo,
+       wait_pid,  bhejo_signal,  dup2_fd,  band_fd,  pipe_likho,   pipe_padho,
+       exec_argv, exec_cmd).
 
    Built-in functions
-       The following built-ins are available.  Hinglish aliases are  shown  in
+       The  following  built-ins are available.  Hinglish aliases are shown in
        parentheses.
 
        len(value)
@@ -292,7 +295,7 @@ LANGUAGE OVERVIEW
               range.
 
        buf_new(capacity)
-              (dabba_banao)  Create a byte buffer.  The capacity is rounded up
+              (dabba_banao) Create a byte buffer.  The capacity is rounded  up
               to at least 16 bytes.
 
        buf_push(buffer, byte)
@@ -302,16 +305,16 @@ LANGUAGE OVERVIEW
               (dabba_se_shabd) Copy a buffer into a new string.
 
        file_open(path, flags, mode)
-              (panna_kholo) Open a file and return a file  descriptor.   Flags
-              and  mode  are  the raw Linux values, for example O_RDONLY=0 and
+              (panna_kholo)  Open  a file and return a file descriptor.  Flags
+              and mode are the raw Linux values, for  example  O_RDONLY=0  and
               O_CREAT|O_TRUNC=576.
 
        file_read(fd, buffer, count)
-              (panna_padho) Read at most count bytes into a buffer and  return
+              (panna_padho)  Read at most count bytes into a buffer and return
               the byte count.
 
        file_write(fd, data, count)
-              (panna_likho)  Write count bytes from a string or buffer and re‐
+              (panna_likho) Write count bytes from a string or buffer and  re‐
               turn the byte count.
 
        file_close(fd)
@@ -321,7 +324,7 @@ LANGUAGE OVERVIEW
               (pura_padho) Read an entire file into a string.
 
        file_write_all(path, data)
-              (pura_likho) Create or truncate a file, write a string  or  buf‐
+              (pura_likho)  Create  or truncate a file, write a string or buf‐
               fer, and return the byte count.
 
        net_socket(domain, type, protocol)
@@ -362,7 +365,7 @@ LANGUAGE OVERVIEW
               Copy a byte slice of a buffer into a new string.
 
        mem_alloc(bytes)
-              Allocate raw bytes in  the  current  arena  and  return  an  i64
+              Allocate  raw  bytes  in  the  current  arena  and return an i64
               pointer.
 
        mem_realloc(ptr, old_bytes, new_bytes)
@@ -377,6 +380,10 @@ LANGUAGE OVERVIEW
 
        mem_get_str(ptr, idx), mem_set_str(ptr, idx, s)
               Read or write a shabd reference at element index idx.
+
+       str_ptr(s)
+              Return  the  raw  i64  pointer to the null-terminated bytes of a
+              shabd value (for building C argv / envp arrays).
 
        mem_copy(dst, src, nbytes)
               Copy nbytes from src to dst.

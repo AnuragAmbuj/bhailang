@@ -158,6 +158,9 @@ Low-level socket helpers wrapping `setsockopt`, `fcntl`, `poll`, and `close`.
 Result struct:
 
 - `jaal.JaalNatija`: `{ ok: sach; val: i64; err: i32; }`
+- `jaal.EpollGhatna`: `{ fd: i64; events: i64; }`
+- `jaal.EpollGhatnaNatija`: `{ ok: sach; ready: sach; ghatna: EpollGhatna; err: i32; }`
+- `jaal.EpollWaitNatija`: `{ ok: sach; count: i64; err: i32; }`
 
 Functions:
 
@@ -167,6 +170,13 @@ Functions:
 - `jaal.set_nodelay(fd: i64, on: sach): jaal.JaalNatija`
 - `jaal.poll_read(fd: i64, timeout_ms: i64): jaal.JaalNatija` (`val = 1` if readable, `0` on timeout)
 - `jaal.close_fd(fd: i64): jaal.JaalNatija`
+- `jaal.epoll_create(): jaal.JaalNatija`
+- `jaal.epoll_add(epfd: i64, fd: i64, events: i64): jaal.JaalNatija`
+- `jaal.epoll_mod(epfd: i64, fd: i64, events: i64): jaal.JaalNatija`
+- `jaal.epoll_del(epfd: i64, fd: i64): jaal.JaalNatija`
+- `jaal.epoll_wait_one(epfd: i64, timeout_ms: i64): jaal.EpollGhatnaNatija` (retries `EINTR`)
+- `jaal.epoll_events_alloc(max_events: i64): i64`, `jaal.epoll_wait_buf(epfd: i64, events_ptr: i64, max_events: i64, timeout_ms: i64): jaal.JaalNatija`, `jaal.epoll_wait(epfd: i64, events_ptr: i64, max_events: i64, timeout_ms: i64): jaal.EpollWaitNatija`, `jaal.epoll_event_fd(events_ptr: i64, idx: i64): i64`, `jaal.epoll_event_events(events_ptr: i64, idx: i64): i64`
+- `jaal.pollfd_alloc(n: i64): i64`, `jaal.pollfd_set(ptr: i64, idx: i64, fd: i64, events: i64)`, `jaal.pollfd_revents(ptr: i64, idx: i64): i64`, `jaal.poll_many(fds_ptr: i64, nfds: i64, timeout_ms: i64): jaal.JaalNatija`
 
 ## `tcp` module
 
@@ -209,3 +219,27 @@ Functions & methods:
 - `UdpSocket.bhejo_ko(ip: shabd, port: i64, data: shabd): udp.UdpSendNatija`
 - `UdpSocket.lo_se(max_bytes: i64): udp.UdpRecvNatija`
 - `UdpSocket.set_timeout(recv_ms: i64, send_ms: i64): i32`, `UdpSocket.set_broadcast(on: sach): i32`, `UdpSocket.band(): i32`
+
+## `prakriya` module
+
+Multi-process and pipe concurrency primitives (`pipe2`, `fork`, `wait4`, `kill`, `dup2`, `execve`).
+
+Structs:
+
+- `prakriya.PrakriyaNatija`: `{ ok: sach; val: i64; err: i32; }`
+- `prakriya.PipeNatija`: `{ ok: sach; read_fd: i64; write_fd: i64; err: i32; }`
+- `prakriya.WaitNatija`: `{ ok: sach; pid: i64; code: i64; exited: sach; err: i32; }`
+- `prakriya.ReadNatija`: `{ ok: sach; data: shabd; n: i64; eof: sach; err: i32; }`
+
+Functions:
+
+- `prakriya.pipe_banao(): prakriya.PipeNatija`
+- `prakriya.fork_karo(): prakriya.PrakriyaNatija` (`val = 0` in child, child PID in parent)
+- `prakriya.wait_pid(pid: i64, nohang: sach): prakriya.WaitNatija` (retries `EINTR`; extracts exit code when `exited` is `sahi`)
+- `prakriya.bhejo_signal(pid: i64, sig: i64): prakriya.PrakriyaNatija`
+- `prakriya.dup2_fd(oldfd: i64, newfd: i64): prakriya.PrakriyaNatija`
+- `prakriya.band_fd(fd: i64): prakriya.PrakriyaNatija`
+- `prakriya.pipe_likho(fd: i64, data: shabd): prakriya.PrakriyaNatija`
+- `prakriya.pipe_padho(fd: i64, max_bytes: i64): prakriya.ReadNatija`
+- `prakriya.exec_argv(path: shabd, argv_ptr: i64)` (exits with status `127` if `execve` fails)
+- `prakriya.exec_cmd(path: shabd, arg1: shabd, arg2: shabd)` (builds `argv` via `str_ptr` and calls `exec_argv`)

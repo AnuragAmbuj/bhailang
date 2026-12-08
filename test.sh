@@ -295,5 +295,22 @@ printf '%s\n' $'hi bhai\n    mangao bhai "paath";\n    bhai ye hai j = paath.sha
 run_test "paath_builder_utils" "/tmp/bhai_paath_utils.bhai" $'27 abc:42,-9223372036854775808\n0\n6 -1\nsahi galat\nsahi sahi\nabc!1 ABC!1\nhi\nbaz bar baz\nsahi -42 sahi -9223372036854775808 galat 2 galat 1'
 rm -f /tmp/bhai_paath_utils.bhai
 
+# PR10: .bss globals, jaal epoll/poll_many, prakriya process & pipe concurrency
+run_test "21_concurrency_globals" "examples/21_concurrency_globals.bhai" $'globals: 17 107 5 999 17\nepoll: sahi sahi sahi sahi\npipe: sahi Namaste from child 18\nwait: sahi sahi 42'
+
+printf '%s\n' $'hi bhai\n    niyam bhai Val { kaam bhai get(): i64; }\n    dhancha bhai Box niyam bhai Val { x: i64; }\n    kaam bhai Box.get(): i64 { wapas bhai khud.x; }\n    bhai ye hai g_x: i64 = 5;\n    bhai ye hai g_box = Box(x: 20);\n    bhai ye hai g_val: Val = Box(x: 30);\n    kaam bhai mutate(d: i64): i64 {\n        g_x = g_x + d;\n        g_box.x = g_box.x + d;\n        wapas bhai g_val.get();\n    }\n    kaam bhai shadow(g_x: i64): i64 {\n        bhai ye hai g_box = Box(x: 1);\n        wapas bhai g_x + g_box.x;\n    }\n    bhai ye hai pv = mutate(4);\n    bol bhai g_x, g_box.x, pv, shadow(100), g_x;\nbye bhai' > /tmp/bhai_globals_fn.bhai
+run_test "globals_functions_shadowing" "/tmp/bhai_globals_fn.bhai" $'9 24 30 101 9'
+rm -f /tmp/bhai_globals_fn.bhai
+
+run_compile_err_test "global_jagah_escape" $'hi bhai\n    bhai ye hai g_s = "";\n    kaam bhai f() {\n        jagah bhai {\n            bhai ye hai local_s = "abc" + "def";\n            g_s = local_s;\n        }\n    }\n    f();\nbye bhai' "escape"
+
+printf '%s\n' $'hi bhai\n    mangao bhai "jaal";\n    mangao bhai "prakriya";\n    bhai ye hai p = prakriya.pipe_banao();\n    bhai ye hai ep = jaal.epoll_create();\n    bhai ye hai a1 = jaal.epoll_add(ep.val, p.read_fd, 1);\n    bhai ye hai m1 = jaal.epoll_mod(ep.val, p.read_fd, 1);\n    prakriya.pipe_likho(p.write_fd, "ping");\n\n    bhai ye hai evs = jaal.epoll_events_alloc(4);\n    bhai ye hai ew = jaal.epoll_wait(ep.val, evs, 4, 500);\n    bol bhai a1.ok, m1.ok, ew.ok, ew.count, jaal.epoll_event_fd(evs, 0) == p.read_fd, (jaal.epoll_event_events(evs, 0) & 1) != 0;\n\n    bhai ye hai d1 = jaal.epoll_del(ep.val, p.read_fd);\n    bhai ye hai pfds = jaal.pollfd_alloc(1);\n    jaal.pollfd_set(pfds, 0, p.read_fd, 1);\n    bhai ye hai pm = jaal.poll_many(pfds, 1, 500);\n    bol bhai d1.ok, pm.ok, pm.val, (jaal.pollfd_revents(pfds, 0) & 1) != 0;\n\n    prakriya.band_fd(p.read_fd);\n    prakriya.band_fd(p.write_fd);\n    prakriya.band_fd(ep.val);\nbye bhai' > /tmp/bhai_jaal_epoll.bhai
+run_test "jaal_epoll_poll_many" "/tmp/bhai_jaal_epoll.bhai" $'sahi sahi sahi 1 sahi sahi\nsahi sahi 1 sahi'
+rm -f /tmp/bhai_jaal_epoll.bhai
+
+printf '%s\n' $'hi bhai\n    mangao bhai "prakriya";\n    bhai ye hai p = prakriya.pipe_banao();\n    bhai ye hai fk = prakriya.fork_karo();\n    agar bhai (fk.val == 0) {\n        prakriya.band_fd(p.read_fd);\n        prakriya.dup2_fd(p.write_fd, 1);\n        prakriya.band_fd(p.write_fd);\n        prakriya.exec_cmd("/bin/echo", "hello_exec", "");\n    }\n    prakriya.band_fd(p.write_fd);\n    bhai ye hai rd = prakriya.pipe_padho(p.read_fd, 64);\n    bhai ye hai wt = prakriya.wait_pid(fk.val, galat);\n    prakriya.band_fd(p.read_fd);\n    bol bhai rd.ok, rd.n, wt.ok, wt.exited, wt.code;\n\n    bhai ye hai fk2 = prakriya.fork_karo();\n    agar bhai (fk2.val == 0) {\n        prakriya.exec_cmd("/bin/true", "", "");\n    }\n    bhai ye hai wt2 = prakriya.wait_pid(fk2.val, galat);\n    bol bhai wt2.ok, wt2.exited, wt2.code;\nbye bhai' > /tmp/bhai_prakriya_exec.bhai
+run_test "prakriya_process_pipe_exec" "/tmp/bhai_prakriya_exec.bhai" $'sahi 11 sahi sahi 0\nsahi sahi 0'
+rm -f /tmp/bhai_prakriya_exec.bhai
+
 echo "Summary: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
