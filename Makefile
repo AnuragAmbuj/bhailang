@@ -32,7 +32,8 @@ LIBS = lib/io.bhai \
        lib/dns.bhai \
        lib/tls.bhai \
        lib/json.bhai \
-       lib/krypto.bhai
+       lib/krypto.bhai \
+       lib/dhaga.bhai
 
 TARGET = bhaic
 

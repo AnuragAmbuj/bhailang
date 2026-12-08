@@ -44,6 +44,7 @@ err_struct_collide: .asciz ": name already used\n"
 err_uninit_local:   .asciz ": struct variable must be initialized\n"
 err_missing_field:  .asciz ": missing struct field in literal\n"
 err_expect_colon:   .asciz ": expected ':'\n"
+err_expect_comma:   .asciz ": expected ','\n"
 err_dup_field_init: .asciz ": duplicate struct field in literal\n"
 err_proto_ctx:      .asciz ": protocol value not allowed here\n"
 err_proto_impl:     .asciz ": struct does not implement protocol\n"
@@ -92,6 +93,17 @@ bi_net_sendto:      .asciz "net_sendto"
 bi_net_recvfrom:    .asciz "net_recvfrom"
 bi_net_accept_addr: .asciz "net_accept_addr"
 bi_str_ptr:         .asciz "str_ptr"
+bi_mem_free:        .asciz "mem_free"
+bi_atomic_load:     .asciz "atomic_load"
+bi_atomic_store:    .asciz "atomic_store"
+bi_atomic_add:      .asciz "atomic_add"
+bi_atomic_cas:      .asciz "atomic_cas"
+bi_futex_wait:      .asciz "futex_wait"
+bi_futex_wake:      .asciz "futex_wake"
+bi_dhaga_spawn:     .asciz "dhaga_spawn"
+bi_thread_join:     .asciz "thread_join"
+bi_thread_detach:   .asciz "thread_detach"
+bi_thread_tid:      .asciz "thread_tid"
 
 # Hinglish built-in aliases
 hi_lambai:          .asciz "lambai"
@@ -265,6 +277,19 @@ ins_call_bi_net_sendto:    .asciz "    call __bhai_net_sendto\n"
 ins_call_bi_net_recvfrom:  .asciz "    call __bhai_net_recvfrom\n"
 ins_call_bi_net_accept_addr: .asciz "    call __bhai_net_accept_addr\n"
 ins_call_bi_str_ptr:       .asciz "    call __bhai_str_ptr\n"
+ins_call_bi_mem_free:      .asciz "    call __bhai_mem_free\n"
+ins_call_bi_atomic_load:   .asciz "    call __bhai_atomic_load\n"
+ins_call_bi_atomic_store:  .asciz "    call __bhai_atomic_store\n"
+ins_call_bi_atomic_add:    .asciz "    call __bhai_atomic_add\n"
+ins_call_bi_atomic_cas:    .asciz "    call __bhai_atomic_cas\n"
+ins_call_bi_futex_wait:    .asciz "    call __bhai_futex_wait\n"
+ins_call_bi_futex_wake:    .asciz "    call __bhai_futex_wake\n"
+ins_call_bi_thread_join:   .asciz "    call __bhai_thread_join\n"
+ins_call_bi_thread_detach: .asciz "    call __bhai_thread_detach\n"
+ins_call_bi_thread_tid:    .asciz "    call __bhai_thread_self_tid\n"
+ins_ds_mov_rsi_rax:        .asciz "    mov rsi, rax\n"
+ins_ds_lea_rdi_1:          .asciz "    lea rdi, ["
+ins_ds_lea_rdi_2:          .asciz " + rip]\n    call __bhai_thread_spawn\n"
 ins_glob_load_1:           .asciz "    mov rax, qword ptr [__g_"
 ins_glob_load_2:           .asciz " + rip]\n    mov rdx, qword ptr [__g_"
 ins_glob_load_3:           .asciz " + 8 + rip]\n"
@@ -5881,6 +5906,13 @@ parse_primary:
 .Lp_call:
     call advance_tok          # consume ident
     call advance_tok          # consume '('
+    mov rdi, qword ptr [rsp + 8]
+    mov rsi, qword ptr [rsp]
+    lea rdx, [bi_dhaga_spawn]
+    mov rcx, 11
+    call streq_len
+    test rax, rax
+    jnz .Lp_bi_dhaga_spawn
     mov rax, qword ptr [cur_tok_idx]
     mov qword ptr [last_call_arg_tok], rax
     call parse_call_args      # rax = arg_count, arg_types_buf filled
@@ -5909,6 +5941,14 @@ parse_primary:
     call streq_len
     test rax, rax
     jnz .Lp_bi_argc
+
+    mov rdi, r12
+    mov rsi, r13
+    lea rdx, [bi_thread_tid]
+    mov rcx, 10
+    call streq_len
+    test rax, rax
+    jnz .Lp_bi_thread_tid
 
     # 1-arg: len, argv, buf_new, buf_to_str, file_close, file_read_all, net_accept, exit_bhai
     mov rdi, r12
@@ -6031,6 +6071,38 @@ parse_primary:
     test rax, rax
     jnz .Lp_bi_str_ptr
 
+    mov rdi, r12
+    mov rsi, r13
+    lea rdx, [bi_mem_free]
+    mov rcx, 8
+    call streq_len
+    test rax, rax
+    jnz .Lp_bi_mem_free
+
+    mov rdi, r12
+    mov rsi, r13
+    lea rdx, [bi_atomic_load]
+    mov rcx, 11
+    call streq_len
+    test rax, rax
+    jnz .Lp_bi_atomic_load
+
+    mov rdi, r12
+    mov rsi, r13
+    lea rdx, [bi_thread_join]
+    mov rcx, 11
+    call streq_len
+    test rax, rax
+    jnz .Lp_bi_thread_join
+
+    mov rdi, r12
+    mov rsi, r13
+    lea rdx, [bi_thread_detach]
+    mov rcx, 13
+    call streq_len
+    test rax, rax
+    jnz .Lp_bi_thread_detach
+
     # 2-arg: buf_push, file_write_all, net_listen, arena_alloc, mem_get_i64, mem_get_u8, mem_get_str, buf_set_len, net_accept_addr
     mov rdi, r12
     mov rsi, r13
@@ -6103,6 +6175,38 @@ parse_primary:
     call streq_len
     test rax, rax
     jnz .Lp_bi_net_accept_addr
+
+    mov rdi, r12
+    mov rsi, r13
+    lea rdx, [bi_atomic_store]
+    mov rcx, 12
+    call streq_len
+    test rax, rax
+    jnz .Lp_bi_atomic_store
+
+    mov rdi, r12
+    mov rsi, r13
+    lea rdx, [bi_atomic_add]
+    mov rcx, 10
+    call streq_len
+    test rax, rax
+    jnz .Lp_bi_atomic_add
+
+    mov rdi, r12
+    mov rsi, r13
+    lea rdx, [bi_futex_wait]
+    mov rcx, 10
+    call streq_len
+    test rax, rax
+    jnz .Lp_bi_futex_wait
+
+    mov rdi, r12
+    mov rsi, r13
+    lea rdx, [bi_futex_wake]
+    mov rcx, 10
+    call streq_len
+    test rax, rax
+    jnz .Lp_bi_futex_wake
 
     # 3-arg: file_open, file_read, file_write, net_socket, net_bind, net_connect, net_send, net_recv, mem_realloc, mem_set_i64, mem_set_u8, mem_set_str, mem_copy, buf_slice_to_str
     mov rdi, r12
@@ -6216,6 +6320,14 @@ parse_primary:
     call streq_len
     test rax, rax
     jnz .Lp_bi_buf_slice_to_str
+
+    mov rdi, r12
+    mov rsi, r13
+    lea rdx, [bi_atomic_cas]
+    mov rcx, 10
+    call streq_len
+    test rax, rax
+    jnz .Lp_bi_atomic_cas
 
     # 4-arg: net_recvfrom
     mov rdi, r12
@@ -6552,6 +6664,9 @@ parse_primary:
 .Lp_bi_argc:
     lea rdi, [ins_call_bi_argc]
     jmp .Lp_bi_emit0
+.Lp_bi_thread_tid:
+    lea rdi, [ins_call_bi_thread_tid]
+    jmp .Lp_bi_emit0
 .Lp_bi_len:
     lea rdi, [ins_call_bi_len]
     jmp .Lp_bi_emit1
@@ -6597,6 +6712,18 @@ parse_primary:
 .Lp_bi_str_ptr:
     lea rdi, [ins_call_bi_str_ptr]
     jmp .Lp_bi_emit1
+.Lp_bi_mem_free:
+    lea rdi, [ins_call_bi_mem_free]
+    jmp .Lp_bi_emit1
+.Lp_bi_atomic_load:
+    lea rdi, [ins_call_bi_atomic_load]
+    jmp .Lp_bi_emit1
+.Lp_bi_thread_join:
+    lea rdi, [ins_call_bi_thread_join]
+    jmp .Lp_bi_emit1
+.Lp_bi_thread_detach:
+    lea rdi, [ins_call_bi_thread_detach]
+    jmp .Lp_bi_emit1
 
 .Lp_bi_buf_push:
     lea rdi, [ins_call_bi_buf_push]
@@ -6624,6 +6751,18 @@ parse_primary:
     jmp .Lp_bi_emit2
 .Lp_bi_net_accept_addr:
     lea rdi, [ins_call_bi_net_accept_addr]
+    jmp .Lp_bi_emit2
+.Lp_bi_atomic_store:
+    lea rdi, [ins_call_bi_atomic_store]
+    jmp .Lp_bi_emit2
+.Lp_bi_atomic_add:
+    lea rdi, [ins_call_bi_atomic_add]
+    jmp .Lp_bi_emit2
+.Lp_bi_futex_wait:
+    lea rdi, [ins_call_bi_futex_wait]
+    jmp .Lp_bi_emit2
+.Lp_bi_futex_wake:
+    lea rdi, [ins_call_bi_futex_wake]
     jmp .Lp_bi_emit2
 
 .Lp_bi_file_open:
@@ -6668,6 +6807,44 @@ parse_primary:
 .Lp_bi_buf_slice_to_str:
     lea rdi, [ins_call_bi_buf_slice_to_str]
     jmp .Lp_bi_emit3
+.Lp_bi_atomic_cas:
+    lea rdi, [ins_call_bi_atomic_cas]
+    jmp .Lp_bi_emit3
+
+.Lp_bi_dhaga_spawn:
+    add rsp, 16
+    call peek_tok
+    cmp rax, TOK_IDENT
+    jne .Lp_call_arg_err
+    mov rdi, rdx
+    mov rsi, rcx
+    call fn_lookup
+    test rax, rax
+    jnz .Lp_ds_fn_ok
+    lea rdi, [err_undef_fn]
+    call parse_error
+.Lp_ds_fn_ok:
+    cmp qword ptr [rax + 72], 1
+    jne .Lp_call_arg_err
+    push rax
+    call advance_tok
+    mov rdi, TOK_COMMA
+    lea rsi, [err_expect_comma]
+    call expect_tok
+    call parse_expr
+    lea rdi, [ins_ds_mov_rsi_rax]
+    call emit_cstr
+    lea rdi, [ins_ds_lea_rdi_1]
+    call emit_cstr
+    pop rdi
+    call emit_fn_label
+    lea rdi, [ins_ds_lea_rdi_2]
+    call emit_cstr
+    mov rdi, TOK_RPAREN
+    lea rsi, [err_expect_rparen]
+    call expect_tok
+    mov qword ptr [expr_type], 0
+    ret
 
 .Lp_bi_net_recvfrom:
     lea rdi, [ins_call_bi_net_recvfrom]

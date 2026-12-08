@@ -45,6 +45,9 @@ mod_json_end:
 mod_krypto_name:    .ascii "krypto"
 mod_krypto_src:     .incbin "lib/krypto.bhai"
 mod_krypto_end:
+mod_dhaga_name:     .ascii "dhaga"
+mod_dhaga_src:      .incbin "lib/dhaga.bhai"
+mod_dhaga_end:
 
 .align 8
 module_table:
@@ -62,6 +65,7 @@ module_table:
     .quad mod_tls_name, 3, mod_tls_src, mod_tls_end - mod_tls_src
     .quad mod_json_name, 4, mod_json_src, mod_json_end - mod_json_src
     .quad mod_krypto_name, 6, mod_krypto_src, mod_krypto_end - mod_krypto_src
+    .quad mod_dhaga_name, 5, mod_dhaga_src, mod_dhaga_end - mod_dhaga_src
 
 err_expect_module_name: .asciz ": expected module name string\n"
 err_import_order:       .asciz ": imports must appear immediately after 'hi bhai'\n"

@@ -137,7 +137,7 @@
 .equ MAX_PROTO_IMPLS, 8
 
 # Module limits. Module ids are 1-based; 0 means the user program.
-.equ MAX_MODULES, 14
+.equ MAX_MODULES, 15
 .equ MAX_IMPORTS, 16
 .equ MODULE_ENTRY_SIZE, 32     # name_ptr(8) + name_len(8) + source_ptr(8) + source_len(8)
 .equ MODULE_ID_IO, 1
@@ -154,6 +154,7 @@
 .equ MODULE_ID_TLS, 12
 .equ MODULE_ID_JSON, 13
 .equ MODULE_ID_KRYPTO, 14
+.equ MODULE_ID_DHAGA, 15
 
 # Buffer & Table Capacities
 .equ SRC_BUF_SIZE, 1048576        # 1 MB source buffer
