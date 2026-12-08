@@ -897,6 +897,14 @@ grand_total: 17.5
 ledger_io: sahi sahi lines: 4 bytes: 58
 ```
 
+## 19. Data structures (`19_data_structures.bhai`)
+
+Exercises the four embedded data structure modules (`soochi`, `katara`, `naksha`, `samuh`): dynamic arrays (`IntSoochi`, `ShabdSoochi`), ring-buffer deques/stacks/queues (`IntDeque`, `ShabdDeque`, `IntDher`, `ShabdDher`, `IntKatar`, `ShabdKatar`), open-addressing hash maps with rehashing and tombstones (`ShabdIntNaksha`, `ShabdNaksha`, `IntIntNaksha`), and hash sets (`IntSamuh`, `ShabdSamuh`) (see [examples/19_data_structures.bhai](https://github.com/AnuragAmbuj/bhailang/blob/mainline/examples/19_data_structures.bhai)).
+
+## 20. Networking (`20_networking.bhai`)
+
+Exercises `jaal`, `tcp`, and `udp` over loopback (`127.0.0.1`): TCP `listen`/`connect`/`accept` with peer IP/port, `set_nodelay`, `set_timeout`, `poll_read`, `bhejo`, `lo`/`lo_exact`, `shutdown`/EOF, and `band`; and UDP `bind`/`client`, `set_broadcast`, `set_timeout`, `set_nonblocking`, `bhejo_ko`, `lo_se` with peer IP/port, and `band` (see [examples/20_networking.bhai](https://github.com/AnuragAmbuj/bhailang/blob/mainline/examples/20_networking.bhai)).
+
 ## What to try next
 
 - Change the FizzBuzz limit and add a `Buzz` branch.

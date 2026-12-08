@@ -120,6 +120,8 @@ agar bhai (argc() < 2) {
 | `buf_new(n)` | `dabba_banao(n)` | integer size | zero-filled buffer of length `n` |
 | `buf_push(b, byte)` | `dabba_daalo(b, byte)` | buffer, integer | new length |
 | `buf_to_str(b)` | `dabba_se_shabd(b)` | buffer | new string copy |
+| `buf_set_len(b, n)` | — | buffer, integer | `nalla` (updates logical length, clamped to capacity) |
+| `buf_slice_to_str(b, start, len)` | — | buffer, start, length | new string copy of slice |
 
 `buf_new(n)` allocates a buffer with **logical length `n`** and capacity
 `max(n, 16)`. The bytes start at zero. Negative sizes are treated as zero.
@@ -207,9 +209,12 @@ bye bhai
 | `net_bind(socket, host, port)` | `jaal_bandho(socket, host, port)` | fd, IPv4 string, integer | `0` or negative errno |
 | `net_listen(socket, backlog)` | `jaal_suno(socket, backlog)` | fd, integer | `0` or negative errno |
 | `net_accept(socket)` | `jaal_pakdo(socket)` | fd | new fd or negative errno |
+| `net_accept_addr(socket, addr_buf)` | — | fd, 6-byte buffer | new fd or negative errno; writes 4-byte IP + 2-byte big-endian port |
 | `net_connect(socket, host, port)` | `jaal_jodo(socket, host, port)` | fd, IPv4 string, integer | `0` or negative errno |
 | `net_send(socket, data, count)` | `jaal_bhejo(socket, data, count)` | fd, string/buffer, integer | bytes sent or negative errno |
 | `net_recv(socket, buffer, count)` | `jaal_lo(socket, buffer, count)` | fd, buffer, integer | bytes received or negative errno |
+| `net_sendto(fd, data, len, ip, port)` | — | fd, string/buffer, count, IPv4 string, port | bytes sent or negative errno |
+| `net_recvfrom(fd, buf, len, addr_buf)` | — | fd, buffer, count, 6-byte buffer | bytes received or negative errno; writes peer IP+port |
 
 `net_socket`, `net_bind`, `net_listen`, `net_accept`, `net_connect`,
 `net_send`, and `net_recv` wrap the corresponding Linux syscalls. Domains,
@@ -241,6 +246,22 @@ example using `fork`.
 For an `AF_UNIX` socketpair, use the raw `syscall` built-in and read the two
 descriptors out of the returned buffer. See
 `examples/08_network.bhai`.
+
+## Raw Memory
+
+Low-level arena-backed memory primitives used by the standard library data structures:
+
+| Built-in | Arguments | Returns |
+|---|---|---|
+| `mem_alloc(bytes)` | integer size | raw `i64` pointer in current arena |
+| `mem_realloc(ptr, old_bytes, new_bytes)` | `i64` ptr, old size, new size | new `i64` pointer |
+| `mem_get_i64(ptr, idx)` | `i64` ptr, element index | `i64` value at `ptr[idx * 8]` |
+| `mem_set_i64(ptr, idx, val)` | `i64` ptr, element index, `i64` val | `nalla` |
+| `mem_get_u8(ptr, idx)` | `i64` ptr, byte index | `i64` unsigned byte `0..255` |
+| `mem_set_u8(ptr, idx, val)` | `i64` ptr, byte index, integer val | `nalla` |
+| `mem_get_str(ptr, idx)` | `i64` ptr, element index | `shabd` value at `ptr[idx * 8]` |
+| `mem_set_str(ptr, idx, s)` | `i64` ptr, element index, `shabd` s | `nalla` |
+| `mem_copy(dst, src, nbytes)` | `i64` dst, `i64` src, byte count | `nalla` |
 
 ## Arenas
 

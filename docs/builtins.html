@@ -88,6 +88,7 @@
 <li class="toc-level-2"><a href="#buffers">Buffers</a></li>
 <li class="toc-level-2"><a href="#files">Files</a></li>
 <li class="toc-level-2"><a href="#networking">Networking</a></li>
+<li class="toc-level-2"><a href="#raw-memory">Raw Memory</a></li>
 <li class="toc-level-2"><a href="#arenas">Arenas</a></li>
 <li class="toc-level-2"><a href="#casts">Casts</a></li>
 <li class="toc-level-2"><a href="#aliases-at-a-glance">Aliases at a glance</a></li></ul>
@@ -264,6 +265,18 @@ arenas are reclaimed by the kernel when the process exits.</p>
 <td>buffer</td>
 <td>new string copy</td>
 </tr>
+<tr>
+<td><code>buf_set_len(b, n)</code></td>
+<td>—</td>
+<td>buffer, integer</td>
+<td><code>nalla</code> (updates logical length, clamped to capacity)</td>
+</tr>
+<tr>
+<td><code>buf_slice_to_str(b, start, len)</code></td>
+<td>—</td>
+<td>buffer, start, length</td>
+<td>new string copy of slice</td>
+</tr>
 </tbody></table></div>
 <p><code>buf_new(n)</code> allocates a buffer with <strong>logical length <code>n</code></strong> and capacity
 <code>max(n, 16)</code>. The bytes start at zero. Negative sizes are treated as zero.</p>
@@ -422,6 +435,12 @@ bye bhai
 <td>new fd or negative errno</td>
 </tr>
 <tr>
+<td><code>net_accept_addr(socket, addr_buf)</code></td>
+<td>—</td>
+<td>fd, 6-byte buffer</td>
+<td>new fd or negative errno; writes 4-byte IP + 2-byte big-endian port</td>
+</tr>
+<tr>
 <td><code>net_connect(socket, host, port)</code></td>
 <td><code>jaal_jodo(socket, host, port)</code></td>
 <td>fd, IPv4 string, integer</td>
@@ -438,6 +457,18 @@ bye bhai
 <td><code>jaal_lo(socket, buffer, count)</code></td>
 <td>fd, buffer, integer</td>
 <td>bytes received or negative errno</td>
+</tr>
+<tr>
+<td><code>net_sendto(fd, data, len, ip, port)</code></td>
+<td>—</td>
+<td>fd, string/buffer, count, IPv4 string, port</td>
+<td>bytes sent or negative errno</td>
+</tr>
+<tr>
+<td><code>net_recvfrom(fd, buf, len, addr_buf)</code></td>
+<td>—</td>
+<td>fd, buffer, count, 6-byte buffer</td>
+<td>bytes received or negative errno; writes peer IP+port</td>
 </tr>
 </tbody></table></div>
 <p><code>net_socket</code>, <code>net_bind</code>, <code>net_listen</code>, <code>net_accept</code>, <code>net_connect</code>,
@@ -463,6 +494,62 @@ example using <code>fork</code>.</p>
 <p>For an <code>AF_UNIX</code> socketpair, use the raw <code>syscall</code> built-in and read the two
 descriptors out of the returned buffer. See
 <code>examples/08_network.bhai</code>.</p>
+<h2 id="raw-memory">Raw Memory</h2>
+<p>Low-level arena-backed memory primitives used by the standard library data structures:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Built-in</th>
+<th>Arguments</th>
+<th>Returns</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>mem_alloc(bytes)</code></td>
+<td>integer size</td>
+<td>raw <code>i64</code> pointer in current arena</td>
+</tr>
+<tr>
+<td><code>mem_realloc(ptr, old_bytes, new_bytes)</code></td>
+<td><code>i64</code> ptr, old size, new size</td>
+<td>new <code>i64</code> pointer</td>
+</tr>
+<tr>
+<td><code>mem_get_i64(ptr, idx)</code></td>
+<td><code>i64</code> ptr, element index</td>
+<td><code>i64</code> value at <code>ptr[idx * 8]</code></td>
+</tr>
+<tr>
+<td><code>mem_set_i64(ptr, idx, val)</code></td>
+<td><code>i64</code> ptr, element index, <code>i64</code> val</td>
+<td><code>nalla</code></td>
+</tr>
+<tr>
+<td><code>mem_get_u8(ptr, idx)</code></td>
+<td><code>i64</code> ptr, byte index</td>
+<td><code>i64</code> unsigned byte <code>0..255</code></td>
+</tr>
+<tr>
+<td><code>mem_set_u8(ptr, idx, val)</code></td>
+<td><code>i64</code> ptr, byte index, integer val</td>
+<td><code>nalla</code></td>
+</tr>
+<tr>
+<td><code>mem_get_str(ptr, idx)</code></td>
+<td><code>i64</code> ptr, element index</td>
+<td><code>shabd</code> value at <code>ptr[idx * 8]</code></td>
+</tr>
+<tr>
+<td><code>mem_set_str(ptr, idx, s)</code></td>
+<td><code>i64</code> ptr, element index, <code>shabd</code> s</td>
+<td><code>nalla</code></td>
+</tr>
+<tr>
+<td><code>mem_copy(dst, src, nbytes)</code></td>
+<td><code>i64</code> dst, <code>i64</code> src, byte count</td>
+<td><code>nalla</code></td>
+</tr>
+</tbody></table></div>
 <h2 id="arenas">Arenas</h2>
 <div class="table-wrap"><table>
 <thead>
