@@ -41,6 +41,14 @@ A healthy run looks like this:
 [PASS] 14_structs
 [PASS] 15_protocols
 [PASS] 15b_protocols_multi
+[PASS] 16_modules
+[PASS] 17_geometry_pipeline
+[PASS] 18_ledger_parser
+[PASS] 19_data_structures
+[PASS] 20_networking
+[PASS] stdlib_edge_cases
+[PASS] mod_dup_import
+[PASS] unified_pr6
 [PASS] compile_uaf
 [PASS] compile_escape
 [PASS] compile_f32_decl
@@ -63,12 +71,23 @@ A healthy run looks like this:
 [PASS] proto_print
 [PASS] proto_sig_type
 [PASS] proto_untyped_param
+[PASS] mod_unknown
+[PASS] mod_not_imported
+[PASS] mod_no_member
+[PASS] mod_import_order
+[PASS] mod_alias_var
+[PASS] mod_alias_fn
+[PASS] mod_alias_struct
+[PASS] mod_alias_proto
+[PASS] mod_type_not_imported
 [PASS] runtime_f64_from_nalla
 [PASS] runtime_float_bad_arith
 [PASS] runtime_float_cast_range
 [PASS] runtime_float_cast_nan
 [PASS] emit_asm_flag
-Summary: 42 passed, 0 failed
+[PASS] mod_selective_emit
+[PASS] mod_selective_emit_soochi
+Summary: 61 passed, 0 failed
 ```
 
 `test.sh` compiles each example, runs the resulting binary, and compares the
@@ -165,7 +184,7 @@ program is parsed. These messages identify the specific problem:
 
 | Message | Meaning | Fix |
 |---|---|---|
-| `unknown module "..."` | `mangao bhai` names a module that is not embedded | Import `"io"` or `"paath"` |
+| `unknown module "..."` | `mangao bhai` names a module that is not embedded | Import one of `"io"`, `"paath"`, `"soochi"`, `"katara"`, `"naksha"`, `"samuh"`, `"jaal"`, `"tcp"`, or `"udp"` |
 | `module "..." is not imported` | A module member or type was used without an import | Add `mangao bhai "...";` right after `hi bhai` |
 | `module "..." has no member "..."` | The module does not export that function or struct | Check the exported names on the [modules page](modules.html) |
 | `imports must appear immediately after 'hi bhai'` | `mangao bhai` appeared after a declaration or statement | Move all imports to the top of the program |

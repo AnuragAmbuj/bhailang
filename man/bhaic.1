@@ -351,7 +351,7 @@ Embedded standard library modules are imported immediately after
 with
 .BI "mangao bhai " """name"";" .
 Only imported modules are parsed and emitted into the output binary.
-The v1 embedded modules are
+The embedded modules are
 .B io
 .RI ( padho ,
 .IR likho ,
@@ -359,15 +359,48 @@ The v1 embedded modules are
 returning
 .I PadhoNatija
 and
-.IR LikhoNatija )
-and
+.IR LikhoNatija ),
 .B paath
 .RI ( lambai ,
 .IR jodo ,
 .IR barabar ,
 .IR kaato ,
 returning
-.IR KaatNatija ).
+.IR KaatNatija ),
+.B soochi
+.RI ( IntSoochi ,
+.IR ShabdSoochi ),
+.B katara
+.RI ( IntDeque ,
+.IR ShabdDeque ,
+.IR IntDher ,
+.IR ShabdDher ,
+.IR IntKatar ,
+.IR ShabdKatar ),
+.B naksha
+.RI ( ShabdIntNaksha ,
+.IR ShabdNaksha ,
+.IR IntIntNaksha ),
+.B samuh
+.RI ( IntSamuh ,
+.IR ShabdSamuh ),
+.B jaal
+.RI ( set_reuseaddr ,
+.IR set_timeout ,
+.IR set_nonblocking ,
+.IR set_nodelay ,
+.IR poll_read ,
+.IR close_fd ),
+.B tcp
+.RI ( TcpServer ,
+.IR TcpConn ,
+.IR listen ,
+.IR connect ),
+and
+.B udp
+.RI ( UdpSocket ,
+.IR bind ,
+.IR client ).
 .SS Built-in functions
 The following built-ins are available.  Hinglish aliases are shown in
 parentheses.
@@ -460,6 +493,60 @@ Send bytes from a string or buffer.
 .BI net_recv( socket ", " buffer ", " count )
 .RB ( jaal_lo )
 Receive bytes into a buffer.
+.TP
+.BI net_accept_addr( socket ", " addr_buf )
+Accept a connection, return a new socket fd, and write peer IPv4 + port into
+.IR addr_buf .
+.TP
+.BI net_sendto( fd ", " data ", " len ", " ip ", " port )
+Send a UDP datagram to
+.IR ip : port .
+.TP
+.BI net_recvfrom( fd ", " buf ", " len ", " addr_buf )
+Receive a UDP datagram and write peer IPv4 + port into
+.IR addr_buf .
+.TP
+.BI buf_set_len( buf ", " n )
+Update a buffer's logical length (clamped to capacity).
+.TP
+.BI buf_slice_to_str( buf ", " start ", " len )
+Copy a byte slice of a buffer into a new string.
+.TP
+.BI mem_alloc( bytes )
+Allocate raw bytes in the current arena and return an
+.B i64
+pointer.
+.TP
+.BI mem_realloc( ptr ", " old_bytes ", " new_bytes )
+Allocate a larger block, copy
+.I old_bytes
+from
+.IR ptr ,
+and return the new pointer.
+.TP
+.BI mem_get_i64( ptr ", " idx ) ", " mem_set_i64( ptr ", " idx ", " val )
+Read or write an
+.B i64
+at element index
+.IR idx .
+.TP
+.BI mem_get_u8( ptr ", " idx ) ", " mem_set_u8( ptr ", " idx ", " val )
+Read or write an unsigned byte at byte index
+.IR idx .
+.TP
+.BI mem_get_str( ptr ", " idx ) ", " mem_set_str( ptr ", " idx ", " s )
+Read or write a
+.B shabd
+reference at element index
+.IR idx .
+.TP
+.BI mem_copy( dst ", " src ", " nbytes )
+Copy
+.I nbytes
+from
+.I src
+to
+.IR dst .
 .TP
 .BI arena_new( bytes )
 .RB ( jagah_banao )
@@ -639,7 +726,7 @@ parameters per function, 64 structs, 32 fields per struct, 256 bytes per
 struct, 32 protocols, 16 methods per protocol, 8 implementors per protocol,
 64 nested scopes, 64 nested
 .B jagah bhai
-regions, and 64 nested loops.
+regions, 64 nested loops, and 9 embedded modules.
 .SH BUGS
 Strings are byte strings; UTF-8 text is stored and indexed byte by byte.
 There is no garbage collector: strings and buffers live in arenas and are

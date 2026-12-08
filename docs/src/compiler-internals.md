@@ -313,6 +313,7 @@ The capacities are compile-time constants in `src/constants.s`:
 | `MAX_SCOPES` | 64 | nested lexical scopes |
 | `MAX_REGIONS` | 64 | nested `jagah bhai` regions |
 | `MAX_LOOP_DEPTH` | 64 | nested loops |
+| `MAX_MODULES` | 9 | embedded standard library modules |
 
 If a limit is exceeded, the compiler prints a specific error (for example
 `loop nesting too deep` or `too many function parameters`) or exits during

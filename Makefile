@@ -20,7 +20,14 @@ SRCS = src/main.s \
        src/runtime_emit.s
 
 LIBS = lib/io.bhai \
-       lib/paath.bhai
+       lib/paath.bhai \
+       lib/soochi.bhai \
+       lib/katara.bhai \
+       lib/naksha.bhai \
+       lib/samuh.bhai \
+       lib/jaal.bhai \
+       lib/tcp.bhai \
+       lib/udp.bhai
 
 TARGET = bhaic
 

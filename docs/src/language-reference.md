@@ -779,7 +779,8 @@ bye bhai
   function, struct, or protocol with the same name is a compile error.
 - Exported functions and structs are accessed through `module.member`, and
   module struct types are written `module.StructName`. See the
-  [Modules page](modules.html) for the `io` and `paath` APIs.
+  [Modules page](modules.html) for all 9 embedded modules (`io`, `paath`,
+  `soochi`, `katara`, `naksha`, `samuh`, `jaal`, `tcp`, `udp`).
 
 ## Grammar
 
@@ -826,6 +827,7 @@ these cases:
 | Nested `jagah bhai` regions | 64 |
 | Nested loops | 64 |
 | Identifier length | 63 bytes |
+| Embedded modules | 9 |
 
 See [Compiler internals](compiler-internals.html) for how these limits map to
 the implementation.

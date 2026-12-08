@@ -1,0 +1,201 @@
+dhancha bhai IntNatija {
+    ok: sach;
+    val: i64;
+    err: i32;
+}
+
+dhancha bhai ShabdNatija {
+    ok: sach;
+    val: shabd;
+    err: i32;
+}
+
+dhancha bhai IntSoochi {
+    ptr: i64;
+    len: i64;
+    cap: i64;
+}
+
+dhancha bhai ShabdSoochi {
+    ptr: i64;
+    len: i64;
+    cap: i64;
+}
+
+kaam bhai IntSoochi.naya_cap(cap: i64) {
+    bhai ye hai c = cap;
+    agar bhai (c < 1) {
+        c = 1;
+    }
+    khud.ptr = mem_alloc(c * 8);
+    khud.len = 0;
+    khud.cap = c;
+}
+
+kaam bhai IntSoochi.naya() {
+    khud.naya_cap(8);
+}
+
+kaam bhai IntSoochi.daalo(x: i64) {
+    agar bhai (khud.cap <= 0 || khud.ptr == 0) {
+        khud.naya();
+    }
+    agar bhai (khud.len >= khud.cap) {
+        bhai ye hai new_cap = khud.cap * 2;
+        khud.ptr = mem_realloc(khud.ptr, khud.cap * 8, new_cap * 8);
+        khud.cap = new_cap;
+    }
+    mem_set_i64(khud.ptr, khud.len, x);
+    khud.len = khud.len + 1;
+}
+
+kaam bhai IntSoochi.nikalo(): IntNatija {
+    agar bhai (khud.len <= 0) {
+        wapas bhai IntNatija(ok: galat, val: 0, err: 1);
+    }
+    khud.len = khud.len - 1;
+    bhai ye hai v = mem_get_i64(khud.ptr, khud.len);
+    wapas bhai IntNatija(ok: sahi, val: v, err: 0);
+}
+
+kaam bhai IntSoochi.pao(i: i64): IntNatija {
+    agar bhai (i < 0 || i >= khud.len) {
+        wapas bhai IntNatija(ok: galat, val: 0, err: 1);
+    }
+    wapas bhai IntNatija(ok: sahi, val: mem_get_i64(khud.ptr, i), err: 0);
+}
+
+kaam bhai IntSoochi.rakho(i: i64, x: i64): IntNatija {
+    agar bhai (i < 0 || i >= khud.len) {
+        wapas bhai IntNatija(ok: galat, val: 0, err: 1);
+    }
+    mem_set_i64(khud.ptr, i, x);
+    wapas bhai IntNatija(ok: sahi, val: x, err: 0);
+}
+
+kaam bhai IntSoochi.hatao(i: i64): IntNatija {
+    agar bhai (i < 0 || i >= khud.len) {
+        wapas bhai IntNatija(ok: galat, val: 0, err: 1);
+    }
+    bhai ye hai v = mem_get_i64(khud.ptr, i);
+    bhai ye hai j = i;
+    jab tak bhai (j < khud.len - 1) {
+        mem_set_i64(khud.ptr, j, mem_get_i64(khud.ptr, j + 1));
+        j = j + 1;
+    }
+    khud.len = khud.len - 1;
+    wapas bhai IntNatija(ok: sahi, val: v, err: 0);
+}
+
+kaam bhai IntSoochi.lambai(): i64 {
+    wapas bhai khud.len;
+}
+
+kaam bhai IntSoochi.khali(): sach {
+    wapas bhai khud.len == 0;
+}
+
+kaam bhai IntSoochi.saaf() {
+    khud.len = 0;
+}
+
+kaam bhai ShabdSoochi.naya_cap(cap: i64) {
+    bhai ye hai c = cap;
+    agar bhai (c < 1) {
+        c = 1;
+    }
+    khud.ptr = mem_alloc(c * 8);
+    khud.len = 0;
+    khud.cap = c;
+}
+
+kaam bhai ShabdSoochi.naya() {
+    khud.naya_cap(8);
+}
+
+kaam bhai ShabdSoochi.daalo(x: shabd) {
+    agar bhai (khud.cap <= 0 || khud.ptr == 0) {
+        khud.naya();
+    }
+    agar bhai (khud.len >= khud.cap) {
+        bhai ye hai new_cap = khud.cap * 2;
+        khud.ptr = mem_realloc(khud.ptr, khud.cap * 8, new_cap * 8);
+        khud.cap = new_cap;
+    }
+    mem_set_str(khud.ptr, khud.len, x);
+    khud.len = khud.len + 1;
+}
+
+kaam bhai ShabdSoochi.nikalo(): ShabdNatija {
+    agar bhai (khud.len <= 0) {
+        wapas bhai ShabdNatija(ok: galat, val: "", err: 1);
+    }
+    khud.len = khud.len - 1;
+    bhai ye hai v = mem_get_str(khud.ptr, khud.len);
+    wapas bhai ShabdNatija(ok: sahi, val: v, err: 0);
+}
+
+kaam bhai ShabdSoochi.pao(i: i64): ShabdNatija {
+    agar bhai (i < 0 || i >= khud.len) {
+        wapas bhai ShabdNatija(ok: galat, val: "", err: 1);
+    }
+    wapas bhai ShabdNatija(ok: sahi, val: mem_get_str(khud.ptr, i), err: 0);
+}
+
+kaam bhai ShabdSoochi.rakho(i: i64, x: shabd): ShabdNatija {
+    agar bhai (i < 0 || i >= khud.len) {
+        wapas bhai ShabdNatija(ok: galat, val: "", err: 1);
+    }
+    mem_set_str(khud.ptr, i, x);
+    wapas bhai ShabdNatija(ok: sahi, val: x, err: 0);
+}
+
+kaam bhai ShabdSoochi.hatao(i: i64): ShabdNatija {
+    agar bhai (i < 0 || i >= khud.len) {
+        wapas bhai ShabdNatija(ok: galat, val: "", err: 1);
+    }
+    bhai ye hai v = mem_get_str(khud.ptr, i);
+    bhai ye hai j = i;
+    jab tak bhai (j < khud.len - 1) {
+        mem_set_str(khud.ptr, j, mem_get_str(khud.ptr, j + 1));
+        j = j + 1;
+    }
+    khud.len = khud.len - 1;
+    wapas bhai ShabdNatija(ok: sahi, val: v, err: 0);
+}
+
+kaam bhai ShabdSoochi.lambai(): i64 {
+    wapas bhai khud.len;
+}
+
+kaam bhai ShabdSoochi.khali(): sach {
+    wapas bhai khud.len == 0;
+}
+
+kaam bhai ShabdSoochi.saaf() {
+    khud.len = 0;
+}
+
+kaam bhai int_soochi(): IntSoochi {
+    bhai ye hai s = IntSoochi(ptr: 0, len: 0, cap: 0);
+    s.naya();
+    wapas bhai s;
+}
+
+kaam bhai int_soochi_cap(cap: i64): IntSoochi {
+    bhai ye hai s = IntSoochi(ptr: 0, len: 0, cap: 0);
+    s.naya_cap(cap);
+    wapas bhai s;
+}
+
+kaam bhai shabd_soochi(): ShabdSoochi {
+    bhai ye hai s = ShabdSoochi(ptr: 0, len: 0, cap: 0);
+    s.naya();
+    wapas bhai s;
+}
+
+kaam bhai shabd_soochi_cap(cap: i64): ShabdSoochi {
+    bhai ye hai s = ShabdSoochi(ptr: 0, len: 0, cap: 0);
+    s.naya_cap(cap);
+    wapas bhai s;
+}

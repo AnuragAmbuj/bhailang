@@ -1,0 +1,353 @@
+dhancha bhai IntSamuh {
+    states: i64;
+    keys: i64;
+    len: i64;
+    tombstones: i64;
+    cap: i64;
+}
+
+dhancha bhai ShabdSamuh {
+    states: i64;
+    keys: i64;
+    len: i64;
+    tombstones: i64;
+    cap: i64;
+}
+
+kaam bhai _hash_shabd(s: shabd): i64 {
+    bhai ye hai h = 2166136261;
+    bhai ye hai n = len(s);
+    bhai ye hai i = 0;
+    jab tak bhai (i < n) {
+        h = (h ^ s[i]) * 16777619;
+        h = h & 9223372036854775807;
+        i = i + 1;
+    }
+    wapas bhai h;
+}
+
+kaam bhai _hash_i64(k: i64): i64 {
+    bhai ye hai h = k * 7046029254386353131;
+    h = (h ^ (h >> 32)) * 2246822519;
+    wapas bhai h & 9223372036854775807;
+}
+
+kaam bhai _zero_bytes(ptr: i64, n: i64) {
+    bhai ye hai i = 0;
+    jab tak bhai (i < n) {
+        mem_set_u8(ptr, i, 0);
+        i = i + 1;
+    }
+}
+
+// --- IntSamuh ---
+
+kaam bhai IntSamuh.naya_cap(cap: i64) {
+    bhai ye hai c = cap;
+    agar bhai (c < 8) {
+        c = 8;
+    }
+    khud.states = mem_alloc(c);
+    _zero_bytes(khud.states, c);
+    khud.keys = mem_alloc(c * 8);
+    khud.len = 0;
+    khud.tombstones = 0;
+    khud.cap = c;
+}
+
+kaam bhai IntSamuh.naya() {
+    khud.naya_cap(16);
+}
+
+kaam bhai IntSamuh._rehash(new_cap: i64) {
+    bhai ye hai old_states = khud.states;
+    bhai ye hai old_keys = khud.keys;
+    bhai ye hai old_cap = khud.cap;
+
+    khud.states = mem_alloc(new_cap);
+    _zero_bytes(khud.states, new_cap);
+    khud.keys = mem_alloc(new_cap * 8);
+    khud.cap = new_cap;
+    khud.tombstones = 0;
+
+    bhai ye hai i = 0;
+    jab tak bhai (i < old_cap) {
+        agar bhai (mem_get_u8(old_states, i) == 1) {
+            bhai ye hai k = mem_get_i64(old_keys, i);
+            bhai ye hai idx = _hash_i64(k) % new_cap;
+            jab tak bhai (mem_get_u8(khud.states, idx) == 1) {
+                idx = (idx + 1) % new_cap;
+            }
+            mem_set_u8(khud.states, idx, 1);
+            mem_set_i64(khud.keys, idx, k);
+        }
+        i = i + 1;
+    }
+}
+
+kaam bhai IntSamuh.daalo(x: i64): sach {
+    agar bhai (khud.cap <= 0 || khud.states == 0) {
+        khud.naya();
+    }
+    agar bhai ((khud.len + khud.tombstones + 1) * 10 >= khud.cap * 7) {
+        khud._rehash(khud.cap * 2);
+    }
+    bhai ye hai idx = _hash_i64(x) % khud.cap;
+    bhai ye hai first_tomb = -1;
+    bhai ye hai steps = 0;
+    jab tak bhai (steps < khud.cap) {
+        bhai ye hai st = mem_get_u8(khud.states, idx);
+        agar bhai (st == 0) {
+            bhai ye hai target = idx;
+            agar bhai (first_tomb != -1) {
+                target = first_tomb;
+                khud.tombstones = khud.tombstones - 1;
+            }
+            mem_set_u8(khud.states, target, 1);
+            mem_set_i64(khud.keys, target, x);
+            khud.len = khud.len + 1;
+            wapas bhai sahi;
+        }
+        agar bhai (st == 1) {
+            agar bhai (mem_get_i64(khud.keys, idx) == x) {
+                wapas bhai galat;
+            }
+        } warna bhai {
+            agar bhai (first_tomb == -1) {
+                first_tomb = idx;
+            }
+        }
+        idx = (idx + 1) % khud.cap;
+        steps = steps + 1;
+    }
+    agar bhai (first_tomb != -1) {
+        khud.tombstones = khud.tombstones - 1;
+        mem_set_u8(khud.states, first_tomb, 1);
+        mem_set_i64(khud.keys, first_tomb, x);
+        khud.len = khud.len + 1;
+        wapas bhai sahi;
+    }
+    wapas bhai galat;
+}
+
+kaam bhai IntSamuh.hai(x: i64): sach {
+    agar bhai (khud.len <= 0 || khud.cap <= 0) {
+        wapas bhai galat;
+    }
+    bhai ye hai idx = _hash_i64(x) % khud.cap;
+    bhai ye hai steps = 0;
+    jab tak bhai (steps < khud.cap) {
+        bhai ye hai st = mem_get_u8(khud.states, idx);
+        agar bhai (st == 0) {
+            wapas bhai galat;
+        }
+        agar bhai (st == 1 && mem_get_i64(khud.keys, idx) == x) {
+            wapas bhai sahi;
+        }
+        idx = (idx + 1) % khud.cap;
+        steps = steps + 1;
+    }
+    wapas bhai galat;
+}
+
+kaam bhai IntSamuh.hatao(x: i64): sach {
+    agar bhai (khud.len <= 0 || khud.cap <= 0) {
+        wapas bhai galat;
+    }
+    bhai ye hai idx = _hash_i64(x) % khud.cap;
+    bhai ye hai steps = 0;
+    jab tak bhai (steps < khud.cap) {
+        bhai ye hai st = mem_get_u8(khud.states, idx);
+        agar bhai (st == 0) {
+            wapas bhai galat;
+        }
+        agar bhai (st == 1 && mem_get_i64(khud.keys, idx) == x) {
+            mem_set_u8(khud.states, idx, 2);
+            khud.len = khud.len - 1;
+            khud.tombstones = khud.tombstones + 1;
+            wapas bhai sahi;
+        }
+        idx = (idx + 1) % khud.cap;
+        steps = steps + 1;
+    }
+    wapas bhai galat;
+}
+
+kaam bhai IntSamuh.lambai(): i64 {
+    wapas bhai khud.len;
+}
+
+kaam bhai IntSamuh.khali(): sach {
+    wapas bhai khud.len == 0;
+}
+
+kaam bhai IntSamuh.saaf() {
+    agar bhai (khud.states != 0 && khud.cap > 0) {
+        _zero_bytes(khud.states, khud.cap);
+    }
+    khud.len = 0;
+    khud.tombstones = 0;
+}
+
+// --- ShabdSamuh ---
+
+kaam bhai ShabdSamuh.naya_cap(cap: i64) {
+    bhai ye hai c = cap;
+    agar bhai (c < 8) {
+        c = 8;
+    }
+    khud.states = mem_alloc(c);
+    _zero_bytes(khud.states, c);
+    khud.keys = mem_alloc(c * 8);
+    khud.len = 0;
+    khud.tombstones = 0;
+    khud.cap = c;
+}
+
+kaam bhai ShabdSamuh.naya() {
+    khud.naya_cap(16);
+}
+
+kaam bhai ShabdSamuh._rehash(new_cap: i64) {
+    bhai ye hai old_states = khud.states;
+    bhai ye hai old_keys = khud.keys;
+    bhai ye hai old_cap = khud.cap;
+
+    khud.states = mem_alloc(new_cap);
+    _zero_bytes(khud.states, new_cap);
+    khud.keys = mem_alloc(new_cap * 8);
+    khud.cap = new_cap;
+    khud.tombstones = 0;
+
+    bhai ye hai i = 0;
+    jab tak bhai (i < old_cap) {
+        agar bhai (mem_get_u8(old_states, i) == 1) {
+            bhai ye hai k = mem_get_str(old_keys, i);
+            bhai ye hai idx = _hash_shabd(k) % new_cap;
+            jab tak bhai (mem_get_u8(khud.states, idx) == 1) {
+                idx = (idx + 1) % new_cap;
+            }
+            mem_set_u8(khud.states, idx, 1);
+            mem_set_str(khud.keys, idx, k);
+        }
+        i = i + 1;
+    }
+}
+
+kaam bhai ShabdSamuh.daalo(x: shabd): sach {
+    agar bhai (khud.cap <= 0 || khud.states == 0) {
+        khud.naya();
+    }
+    agar bhai ((khud.len + khud.tombstones + 1) * 10 >= khud.cap * 7) {
+        khud._rehash(khud.cap * 2);
+    }
+    bhai ye hai idx = _hash_shabd(x) % khud.cap;
+    bhai ye hai first_tomb = -1;
+    bhai ye hai steps = 0;
+    jab tak bhai (steps < khud.cap) {
+        bhai ye hai st = mem_get_u8(khud.states, idx);
+        agar bhai (st == 0) {
+            bhai ye hai target = idx;
+            agar bhai (first_tomb != -1) {
+                target = first_tomb;
+                khud.tombstones = khud.tombstones - 1;
+            }
+            mem_set_u8(khud.states, target, 1);
+            mem_set_str(khud.keys, target, x);
+            khud.len = khud.len + 1;
+            wapas bhai sahi;
+        }
+        agar bhai (st == 1) {
+            agar bhai (mem_get_str(khud.keys, idx) == x) {
+                wapas bhai galat;
+            }
+        } warna bhai {
+            agar bhai (first_tomb == -1) {
+                first_tomb = idx;
+            }
+        }
+        idx = (idx + 1) % khud.cap;
+        steps = steps + 1;
+    }
+    agar bhai (first_tomb != -1) {
+        khud.tombstones = khud.tombstones - 1;
+        mem_set_u8(khud.states, first_tomb, 1);
+        mem_set_str(khud.keys, first_tomb, x);
+        khud.len = khud.len + 1;
+        wapas bhai sahi;
+    }
+    wapas bhai galat;
+}
+
+kaam bhai ShabdSamuh.hai(x: shabd): sach {
+    agar bhai (khud.len <= 0 || khud.cap <= 0) {
+        wapas bhai galat;
+    }
+    bhai ye hai idx = _hash_shabd(x) % khud.cap;
+    bhai ye hai steps = 0;
+    jab tak bhai (steps < khud.cap) {
+        bhai ye hai st = mem_get_u8(khud.states, idx);
+        agar bhai (st == 0) {
+            wapas bhai galat;
+        }
+        agar bhai (st == 1 && mem_get_str(khud.keys, idx) == x) {
+            wapas bhai sahi;
+        }
+        idx = (idx + 1) % khud.cap;
+        steps = steps + 1;
+    }
+    wapas bhai galat;
+}
+
+kaam bhai ShabdSamuh.hatao(x: shabd): sach {
+    agar bhai (khud.len <= 0 || khud.cap <= 0) {
+        wapas bhai galat;
+    }
+    bhai ye hai idx = _hash_shabd(x) % khud.cap;
+    bhai ye hai steps = 0;
+    jab tak bhai (steps < khud.cap) {
+        bhai ye hai st = mem_get_u8(khud.states, idx);
+        agar bhai (st == 0) {
+            wapas bhai galat;
+        }
+        agar bhai (st == 1 && mem_get_str(khud.keys, idx) == x) {
+            mem_set_u8(khud.states, idx, 2);
+            khud.len = khud.len - 1;
+            khud.tombstones = khud.tombstones + 1;
+            wapas bhai sahi;
+        }
+        idx = (idx + 1) % khud.cap;
+        steps = steps + 1;
+    }
+    wapas bhai galat;
+}
+
+kaam bhai ShabdSamuh.lambai(): i64 {
+    wapas bhai khud.len;
+}
+
+kaam bhai ShabdSamuh.khali(): sach {
+    wapas bhai khud.len == 0;
+}
+
+kaam bhai ShabdSamuh.saaf() {
+    agar bhai (khud.states != 0 && khud.cap > 0) {
+        _zero_bytes(khud.states, khud.cap);
+    }
+    khud.len = 0;
+    khud.tombstones = 0;
+}
+
+// --- Module Constructors ---
+
+kaam bhai int_samuh(): IntSamuh {
+    bhai ye hai s = IntSamuh(states: 0, keys: 0, len: 0, tombstones: 0, cap: 0);
+    s.naya();
+    wapas bhai s;
+}
+
+kaam bhai shabd_samuh(): ShabdSamuh {
+    bhai ye hai s = ShabdSamuh(states: 0, keys: 0, len: 0, tombstones: 0, cap: 0);
+    s.naya();
+    wapas bhai s;
+}

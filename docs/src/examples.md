@@ -897,6 +897,69 @@ grand_total: 17.5
 ledger_io: sahi sahi lines: 4 bytes: 58
 ```
 
+## 19. Data structures (`19_data_structures.bhai`)
+
+Exercises the four embedded data structure modules (`soochi`, `katara`, `naksha`,
+`samuh`): dynamic arrays (`IntSoochi`, `ShabdSoochi`), ring-buffer
+deques/stacks/queues (`IntDeque`, `ShabdDeque`, `IntDher`, `ShabdDher`,
+`IntKatar`, `ShabdKatar`), open-addressing hash maps with rehashing and
+tombstones (`ShabdIntNaksha`, `ShabdNaksha`, `IntIntNaksha`), and hash sets
+(`IntSamuh`, `ShabdSamuh`) (see
+[examples/19_data_structures.bhai](https://github.com/AnuragAmbuj/bhailang/blob/mainline/examples/19_data_structures.bhai)):
+
+```text
+il_empty: sahi 0
+il_empty_pop: galat 1
+il_len_cap: 10 16
+il_pao_3: sahi 30
+il_after_rakho: 999
+il_hatao_3: sahi 999 9 40
+il_oob: galat 1
+il_nikalo: sahi 90 8
+il_saaf: sahi 0
+sl: 3 do ek teen 1
+dq_len: 11 front: 5 back: 100
+dq_pops: 5 100 9
+sdq: a c b galat
+dher: 200 200 100 galat
+sdher: y x 1
+katar: 1 1 2 3 galat
+skatar: first second sahi
+sin_get: 22 sahi galat
+sin_del: sahi galat galat 2
+sin_rehash: 28 64 222 72
+sin_saaf: 0 galat
+sn: Bhailang sahi galat
+iin: 29 64 144 galat 841
+iset_add: sahi sahi galat
+iset_state: 27 64 sahi sahi galat
+iset_saaf: sahi 0
+sset_add: sahi sahi galat
+sset_ops: sahi sahi galat 1
+```
+
+## 20. TCP & UDP networking (`20_networking.bhai`)
+
+Exercises `jaal`, `tcp`, and `udp` over loopback (`127.0.0.1`): TCP
+`listen`/`connect`/`accept` with peer IP/port, `set_nodelay`, `set_timeout`,
+`poll_read`, `bhejo`, `lo`/`lo_exact`, `shutdown`/EOF, and `band`; and UDP
+`bind`/`client`, `set_broadcast`, `set_timeout`, `set_nonblocking`, `bhejo_ko`,
+`lo_se` with peer IP/port, and `band` (see
+[examples/20_networking.bhai](https://github.com/AnuragAmbuj/bhailang/blob/mainline/examples/20_networking.bhai)):
+
+```text
+tcp accept: 127.0.0.1 sahi
+tcp opts: sahi sahi
+tcp poll: sahi 0 sahi 1
+tcp recv1: sahi HelloTCP! 9 galat
+tcp recv2: sahi sahi PongTCP 7
+tcp eof: sahi sahi sahi 0
+udp timeout: sahi sahi galat sahi
+udp nonblock: sahi sahi
+udp recv1: sahi sahi 1 sahi PingUDP 7 127.0.0.1 sahi
+udp recv2: sahi sahi PongUDP 7 127.0.0.1 19882
+```
+
 ## What to try next
 
 - Change the FizzBuzz limit and add a `Buzz` branch.

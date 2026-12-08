@@ -22,6 +22,8 @@ these guidelines to keep programs fast, safe, and compact:
    protocol from a `jagah bhai` block promotes its `shabd` fields into the
    caller's arena. Assigning a struct to an outer variable inside a region does
    not promote it.
-8. **Prefer `io` and `paath` over raw built-ins.** `io.padho`, `io.likho`,
-   `io.chhapo`, and `paath.*` return structured `{ ok, data, err }` results
-   instead of raw file descriptors or negative errnos.
+8. **Prefer standard library modules (`io`, `paath`, `soochi`, `katara`,
+   `naksha`, `samuh`, `jaal`, `tcp`, `udp`) over raw built-ins.** `io.padho`,
+   `io.likho`, `io.chhapo`, `paath.*`, and the data-structure/networking
+   modules return structured `{ ok, ..., err }` results instead of raw file
+   descriptors, panics, or negative errnos.

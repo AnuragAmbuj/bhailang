@@ -54,8 +54,8 @@ Hello, Bhailang!</code></pre>
   </div>
   <div class="card">
     <h3>Real systems access</h3>
-    <p>Files, CLI arguments, byte buffers, arenas, raw syscalls, and TCP or
-    UNIX-domain sockets.</p>
+    <p>Files, CLI arguments, byte buffers, arenas, raw syscalls, TCP/UDP/UNIX-domain
+    sockets, and 9 embedded standard library modules.</p>
   </div>
   <div class="card">
     <h3>Compile-time safety</h3>
@@ -122,7 +122,7 @@ Hello, Bhailang!</code></pre>
   <a class="doc-link" href="examples.html">
     <span class="doc-kicker">Cookbook</span>
     <strong>Examples</strong>
-    <span>All fifteen sample programs with output and commentary.</span>
+    <span>All 21 sample programs with output and commentary.</span>
   </a>
   <a class="doc-link" href="testing-and-troubleshooting.html">
     <span class="doc-kicker">Help</span>

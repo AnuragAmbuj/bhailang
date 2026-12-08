@@ -77,6 +77,20 @@ bi_arena_reset:     .asciz "arena_reset"
 bi_arena_free:      .asciz "arena_free"
 bi_arena_used:      .asciz "arena_used"
 bi_arena_alloc:     .asciz "arena_alloc"
+bi_mem_alloc:       .asciz "mem_alloc"
+bi_mem_realloc:     .asciz "mem_realloc"
+bi_mem_get_i64:     .asciz "mem_get_i64"
+bi_mem_set_i64:     .asciz "mem_set_i64"
+bi_mem_get_u8:      .asciz "mem_get_u8"
+bi_mem_set_u8:      .asciz "mem_set_u8"
+bi_mem_get_str:     .asciz "mem_get_str"
+bi_mem_set_str:     .asciz "mem_set_str"
+bi_mem_copy:        .asciz "mem_copy"
+bi_buf_set_len:     .asciz "buf_set_len"
+bi_buf_slice_to_str:.asciz "buf_slice_to_str"
+bi_net_sendto:      .asciz "net_sendto"
+bi_net_recvfrom:    .asciz "net_recvfrom"
+bi_net_accept_addr: .asciz "net_accept_addr"
 
 # Hinglish built-in aliases
 hi_lambai:          .asciz "lambai"
@@ -235,6 +249,20 @@ ins_call_bi_arena_reset:   .asciz "    call __bhai_arena_reset\n"
 ins_call_bi_arena_free:    .asciz "    call __bhai_arena_free\n"
 ins_call_bi_arena_used:    .asciz "    call __bhai_arena_used\n"
 ins_call_bi_arena_alloc:   .asciz "    call __bhai_arena_alloc\n"
+ins_call_bi_mem_alloc:     .asciz "    call __bhai_mem_alloc\n"
+ins_call_bi_mem_realloc:   .asciz "    call __bhai_mem_realloc\n"
+ins_call_bi_mem_get_i64:   .asciz "    call __bhai_mem_get_i64\n"
+ins_call_bi_mem_set_i64:   .asciz "    call __bhai_mem_set_i64\n"
+ins_call_bi_mem_get_u8:    .asciz "    call __bhai_mem_get_u8\n"
+ins_call_bi_mem_set_u8:    .asciz "    call __bhai_mem_set_u8\n"
+ins_call_bi_mem_get_str:   .asciz "    call __bhai_mem_get_str\n"
+ins_call_bi_mem_set_str:   .asciz "    call __bhai_mem_set_str\n"
+ins_call_bi_mem_copy:      .asciz "    call __bhai_bi_mem_copy\n"
+ins_call_bi_buf_set_len:   .asciz "    call __bhai_buf_set_len\n"
+ins_call_bi_buf_slice_to_str: .asciz "    call __bhai_buf_slice_to_str\n"
+ins_call_bi_net_sendto:    .asciz "    call __bhai_net_sendto\n"
+ins_call_bi_net_recvfrom:  .asciz "    call __bhai_net_recvfrom\n"
+ins_call_bi_net_accept_addr: .asciz "    call __bhai_net_accept_addr\n"
 ins_call_promote:          .asciz "    call __bhai_promote\n"
 ins_pop_pair:              .asciz "    pop rdx\n    pop rax\n"
 ins_init_arena_64k:        .asciz "    mov rdi, 1\n    mov rsi, 65536\n    call __bhai_arena_new\n"
@@ -5531,7 +5559,15 @@ parse_primary:
     test rax, rax
     jnz .Lp_bi_arena_used
 
-    # 2-arg: buf_push, file_write_all, net_listen, arena_alloc
+    mov rdi, r12
+    mov rsi, r13
+    lea rdx, [bi_mem_alloc]
+    mov rcx, 9
+    call streq_len
+    test rax, rax
+    jnz .Lp_bi_mem_alloc
+
+    # 2-arg: buf_push, file_write_all, net_listen, arena_alloc, mem_get_i64, mem_get_u8, mem_get_str, buf_set_len, net_accept_addr
     mov rdi, r12
     mov rsi, r13
     lea rdx, [bi_buf_push]
@@ -5564,7 +5600,47 @@ parse_primary:
     test rax, rax
     jnz .Lp_bi_arena_alloc
 
-    # 3-arg: file_open, file_read, file_write, net_socket, net_bind, net_connect, net_send, net_recv
+    mov rdi, r12
+    mov rsi, r13
+    lea rdx, [bi_mem_get_i64]
+    mov rcx, 11
+    call streq_len
+    test rax, rax
+    jnz .Lp_bi_mem_get_i64
+
+    mov rdi, r12
+    mov rsi, r13
+    lea rdx, [bi_mem_get_u8]
+    mov rcx, 10
+    call streq_len
+    test rax, rax
+    jnz .Lp_bi_mem_get_u8
+
+    mov rdi, r12
+    mov rsi, r13
+    lea rdx, [bi_mem_get_str]
+    mov rcx, 11
+    call streq_len
+    test rax, rax
+    jnz .Lp_bi_mem_get_str
+
+    mov rdi, r12
+    mov rsi, r13
+    lea rdx, [bi_buf_set_len]
+    mov rcx, 11
+    call streq_len
+    test rax, rax
+    jnz .Lp_bi_buf_set_len
+
+    mov rdi, r12
+    mov rsi, r13
+    lea rdx, [bi_net_accept_addr]
+    mov rcx, 15
+    call streq_len
+    test rax, rax
+    jnz .Lp_bi_net_accept_addr
+
+    # 3-arg: file_open, file_read, file_write, net_socket, net_bind, net_connect, net_send, net_recv, mem_realloc, mem_set_i64, mem_set_u8, mem_set_str, mem_copy, buf_slice_to_str
     mov rdi, r12
     mov rsi, r13
     lea rdx, [bi_file_open]
@@ -5628,6 +5704,72 @@ parse_primary:
     call streq_len
     test rax, rax
     jnz .Lp_bi_net_recv
+
+    mov rdi, r12
+    mov rsi, r13
+    lea rdx, [bi_mem_realloc]
+    mov rcx, 11
+    call streq_len
+    test rax, rax
+    jnz .Lp_bi_mem_realloc
+
+    mov rdi, r12
+    mov rsi, r13
+    lea rdx, [bi_mem_set_i64]
+    mov rcx, 11
+    call streq_len
+    test rax, rax
+    jnz .Lp_bi_mem_set_i64
+
+    mov rdi, r12
+    mov rsi, r13
+    lea rdx, [bi_mem_set_u8]
+    mov rcx, 10
+    call streq_len
+    test rax, rax
+    jnz .Lp_bi_mem_set_u8
+
+    mov rdi, r12
+    mov rsi, r13
+    lea rdx, [bi_mem_set_str]
+    mov rcx, 11
+    call streq_len
+    test rax, rax
+    jnz .Lp_bi_mem_set_str
+
+    mov rdi, r12
+    mov rsi, r13
+    lea rdx, [bi_mem_copy]
+    mov rcx, 8
+    call streq_len
+    test rax, rax
+    jnz .Lp_bi_mem_copy
+
+    mov rdi, r12
+    mov rsi, r13
+    lea rdx, [bi_buf_slice_to_str]
+    mov rcx, 16
+    call streq_len
+    test rax, rax
+    jnz .Lp_bi_buf_slice_to_str
+
+    # 4-arg: net_recvfrom
+    mov rdi, r12
+    mov rsi, r13
+    lea rdx, [bi_net_recvfrom]
+    mov rcx, 12
+    call streq_len
+    test rax, rax
+    jnz .Lp_bi_net_recvfrom
+
+    # 5-arg: net_sendto
+    mov rdi, r12
+    mov rsi, r13
+    lea rdx, [bi_net_sendto]
+    mov rcx, 10
+    call streq_len
+    test rax, rax
+    jnz .Lp_bi_net_sendto
 
     # Variadic: syscall(num, ...) / hukum(num, ...)
     mov rdi, r12
@@ -5772,6 +5914,9 @@ parse_primary:
 .Lp_bi_arena_used:
     lea rdi, [ins_call_bi_arena_used]
     jmp .Lp_bi_emit1
+.Lp_bi_mem_alloc:
+    lea rdi, [ins_call_bi_mem_alloc]
+    jmp .Lp_bi_emit1
 
 .Lp_bi_buf_push:
     lea rdi, [ins_call_bi_buf_push]
@@ -5784,6 +5929,21 @@ parse_primary:
     jmp .Lp_bi_emit2
 .Lp_bi_arena_alloc:
     lea rdi, [ins_call_bi_arena_alloc]
+    jmp .Lp_bi_emit2
+.Lp_bi_mem_get_i64:
+    lea rdi, [ins_call_bi_mem_get_i64]
+    jmp .Lp_bi_emit2
+.Lp_bi_mem_get_u8:
+    lea rdi, [ins_call_bi_mem_get_u8]
+    jmp .Lp_bi_emit2
+.Lp_bi_mem_get_str:
+    lea rdi, [ins_call_bi_mem_get_str]
+    jmp .Lp_bi_emit2
+.Lp_bi_buf_set_len:
+    lea rdi, [ins_call_bi_buf_set_len]
+    jmp .Lp_bi_emit2
+.Lp_bi_net_accept_addr:
+    lea rdi, [ins_call_bi_net_accept_addr]
     jmp .Lp_bi_emit2
 
 .Lp_bi_file_open:
@@ -5810,6 +5970,31 @@ parse_primary:
 .Lp_bi_net_recv:
     lea rdi, [ins_call_bi_net_recv]
     jmp .Lp_bi_emit3
+.Lp_bi_mem_realloc:
+    lea rdi, [ins_call_bi_mem_realloc]
+    jmp .Lp_bi_emit3
+.Lp_bi_mem_set_i64:
+    lea rdi, [ins_call_bi_mem_set_i64]
+    jmp .Lp_bi_emit3
+.Lp_bi_mem_set_u8:
+    lea rdi, [ins_call_bi_mem_set_u8]
+    jmp .Lp_bi_emit3
+.Lp_bi_mem_set_str:
+    lea rdi, [ins_call_bi_mem_set_str]
+    jmp .Lp_bi_emit3
+.Lp_bi_mem_copy:
+    lea rdi, [ins_call_bi_mem_copy]
+    jmp .Lp_bi_emit3
+.Lp_bi_buf_slice_to_str:
+    lea rdi, [ins_call_bi_buf_slice_to_str]
+    jmp .Lp_bi_emit3
+
+.Lp_bi_net_recvfrom:
+    lea rdi, [ins_call_bi_net_recvfrom]
+    jmp .Lp_bi_emit4
+.Lp_bi_net_sendto:
+    lea rdi, [ins_call_bi_net_sendto]
+    jmp .Lp_bi_emit5
 
 .Lp_bi_emit0:
     cmp rbx, 0
@@ -5870,6 +6055,28 @@ parse_primary:
     call emit_cstr
     pop rdi
     call emit_cstr
+    pop r13
+    pop r12
+    pop rbx
+    ret
+
+.Lp_bi_emit4:
+    cmp rbx, 4
+    jne .Lp_call_arg_err
+    call emit_cstr
+    mov rdi, 4
+    call emit_cleanup_args
+    pop r13
+    pop r12
+    pop rbx
+    ret
+
+.Lp_bi_emit5:
+    cmp rbx, 5
+    jne .Lp_call_arg_err
+    call emit_cstr
+    mov rdi, 5
+    call emit_cleanup_args
     pop r13
     pop r12
     pop rbx

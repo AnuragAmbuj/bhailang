@@ -263,12 +263,17 @@ LANGUAGE OVERVIEW
    Modules and standard library
        Embedded standard library modules are  imported  immediately  after  hi
        bhai  with  mangao  bhai &quot;name&quot;;.  Only imported modules are parsed and
-       emitted into the output binary.  The v1 embedded modules are io (padho,
-       likho,  chhapo,  returning PadhoNatija and LikhoNatija) and paath (lam‐
-       bai, jodo, barabar, kaato, returning KaatNatija).
+       emitted into the output binary.  The embedded modules  are  io  (padho,
+       likho,  chhapo,  returning PadhoNatija and LikhoNatija), paath (lambai,
+       jodo, barabar, kaato, returning KaatNatija), soochi (IntSoochi,  Shabd‐
+       Soochi),  katara  (IntDeque,  ShabdDeque, IntDher, ShabdDher, IntKatar,
+       ShabdKatar), naksha (ShabdIntNaksha, ShabdNaksha, IntIntNaksha),  samuh
+       (IntSamuh, ShabdSamuh), jaal (set_reuseaddr, set_timeout, set_nonblock‐
+       ing, set_nodelay, poll_read, close_fd), tcp (TcpServer,  TcpConn,  lis‐
+       ten, connect), and udp (UdpSocket, bind, client).
 
    Built-in functions
-       The following built-ins are available.  Hinglish aliases are  shown  in
+       The  following  built-ins are available.  Hinglish aliases are shown in
        parentheses.
 
        len(value)
@@ -282,7 +287,7 @@ LANGUAGE OVERVIEW
               range.
 
        buf_new(capacity)
-              (dabba_banao)  Create a byte buffer.  The capacity is rounded up
+              (dabba_banao) Create a byte buffer.  The capacity is rounded  up
               to at least 16 bytes.
 
        buf_push(buffer, byte)
@@ -292,16 +297,16 @@ LANGUAGE OVERVIEW
               (dabba_se_shabd) Copy a buffer into a new string.
 
        file_open(path, flags, mode)
-              (panna_kholo) Open a file and return a file  descriptor.   Flags
-              and  mode  are  the raw Linux values, for example O_RDONLY=0 and
+              (panna_kholo)  Open  a file and return a file descriptor.  Flags
+              and mode are the raw Linux values, for  example  O_RDONLY=0  and
               O_CREAT|O_TRUNC=576.
 
        file_read(fd, buffer, count)
-              (panna_padho) Read at most count bytes into a buffer and  return
+              (panna_padho)  Read at most count bytes into a buffer and return
               the byte count.
 
        file_write(fd, data, count)
-              (panna_likho)  Write count bytes from a string or buffer and re‐
+              (panna_likho) Write count bytes from a string or buffer and  re‐
               turn the byte count.
 
        file_close(fd)
@@ -311,7 +316,7 @@ LANGUAGE OVERVIEW
               (pura_padho) Read an entire file into a string.
 
        file_write_all(path, data)
-              (pura_likho) Create or truncate a file, write a string  or  buf‐
+              (pura_likho)  Create  or truncate a file, write a string or buf‐
               fer, and return the byte count.
 
        net_socket(domain, type, protocol)
@@ -334,6 +339,42 @@ LANGUAGE OVERVIEW
 
        net_recv(socket, buffer, count)
               (jaal_lo) Receive bytes into a buffer.
+
+       net_accept_addr(socket, addr_buf)
+              Accept a connection, return a new socket fd, and write peer IPv4
+              + port into addr_buf.
+
+       net_sendto(fd, data, len, ip, port)
+              Send a UDP datagram to ip:port.
+
+       net_recvfrom(fd, buf, len, addr_buf)
+              Receive a UDP datagram and write peer IPv4 + port into addr_buf.
+
+       buf_set_len(buf, n)
+              Update a buffer's logical length (clamped to capacity).
+
+       buf_slice_to_str(buf, start, len)
+              Copy a byte slice of a buffer into a new string.
+
+       mem_alloc(bytes)
+              Allocate  raw  bytes  in  the  current  arena  and return an i64
+              pointer.
+
+       mem_realloc(ptr, old_bytes, new_bytes)
+              Allocate a larger block, copy old_bytes from ptr, and return the
+              new pointer.
+
+       mem_get_i64(ptr, idx), mem_set_i64(ptr, idx, val)
+              Read or write an i64 at element index idx.
+
+       mem_get_u8(ptr, idx), mem_set_u8(ptr, idx, val)
+              Read or write an unsigned byte at byte index idx.
+
+       mem_get_str(ptr, idx), mem_set_str(ptr, idx, s)
+              Read or write a shabd reference at element index idx.
+
+       mem_copy(dst, src, nbytes)
+              Copy nbytes from src to dst.
 
        arena_new(bytes)
               (jagah_banao)  Create  an  arena.   The size is rounded up to at
@@ -469,7 +510,7 @@ NOTES
        methods, 16 parameters per function, 64 structs, 32 fields per  struct,
        256  bytes  per struct, 32 protocols, 16 methods per protocol, 8 imple‐
        mentors per protocol, 64 nested scopes, 64 nested jagah  bhai  regions,
-       and 64 nested loops.
+       64 nested loops, and 9 embedded modules.
 
 BUGS
        Strings  are  byte  strings;  UTF-8  text is stored and indexed byte by

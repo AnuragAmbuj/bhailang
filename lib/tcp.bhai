@@ -1,0 +1,273 @@
+dhancha bhai TcpServer {
+    fd: i64;
+    port: i64;
+}
+
+dhancha bhai TcpConn {
+    fd: i64;
+    peer_ip: shabd;
+    peer_port: i64;
+}
+
+dhancha bhai TcpServerNatija {
+    ok: sach;
+    server: TcpServer;
+    err: i32;
+}
+
+dhancha bhai TcpConnNatija {
+    ok: sach;
+    conn: TcpConn;
+    err: i32;
+}
+
+dhancha bhai TcpSendNatija {
+    ok: sach;
+    bheje: i64;
+    err: i32;
+}
+
+dhancha bhai TcpRecvNatija {
+    ok: sach;
+    data: shabd;
+    n: i64;
+    eof: sach;
+    err: i32;
+}
+
+kaam bhai _write_i32(b, off: i64, v: i64) {
+    b[off] = v & 255;
+    b[off + 1] = (v >> 8) & 255;
+    b[off + 2] = (v >> 16) & 255;
+    b[off + 3] = (v >> 24) & 255;
+}
+
+kaam bhai _write_i64(b, off: i64, v: i64) {
+    b[off] = v & 255;
+    b[off + 1] = (v >> 8) & 255;
+    b[off + 2] = (v >> 16) & 255;
+    b[off + 3] = (v >> 24) & 255;
+    b[off + 4] = (v >> 32) & 255;
+    b[off + 5] = (v >> 40) & 255;
+    b[off + 6] = (v >> 48) & 255;
+    b[off + 7] = (v >> 56) & 255;
+}
+
+kaam bhai _set_reuseaddr(fd: i64): i32 {
+    bhai ye hai opt = buf_new(4);
+    _write_i32(opt, 0, 1);
+    bhai ye hai r = syscall(54, fd, 1, 2, opt, 4);
+    agar bhai (r < 0) {
+        wapas bhai -r;
+    }
+    wapas bhai 0;
+}
+
+kaam bhai _set_timeval(fd: i64, optname: i64, ms: i64): i32 {
+    bhai ye hai tv = buf_new(16);
+    _write_i64(tv, 0, ms / 1000);
+    _write_i64(tv, 8, (ms % 1000) * 1000);
+    bhai ye hai r = syscall(54, fd, 1, optname, tv, 16);
+    agar bhai (r < 0) {
+        wapas bhai -r;
+    }
+    wapas bhai 0;
+}
+
+kaam bhai _fmt_ip(abuf): shabd {
+    wapas bhai "" + abuf[0] + "." + abuf[1] + "." + abuf[2] + "." + abuf[3];
+}
+
+kaam bhai _fmt_port(abuf): i64 {
+    wapas bhai (abuf[4] << 8) | abuf[5];
+}
+
+kaam bhai listen(ip: shabd, port: i64, backlog: i64): TcpServerNatija {
+    bhai ye hai fd = net_socket(2, 1, 0);
+    agar bhai (fd < 0) {
+        wapas bhai TcpServerNatija(ok: galat, server: TcpServer(fd: -1, port: 0), err: -fd);
+    }
+    _set_reuseaddr(fd);
+    bhai ye hai bres = net_bind(fd, ip, port);
+    agar bhai (bres < 0) {
+        file_close(fd);
+        wapas bhai TcpServerNatija(ok: galat, server: TcpServer(fd: -1, port: 0), err: -bres);
+    }
+    bhai ye hai lres = net_listen(fd, backlog);
+    agar bhai (lres < 0) {
+        file_close(fd);
+        wapas bhai TcpServerNatija(ok: galat, server: TcpServer(fd: -1, port: 0), err: -lres);
+    }
+    wapas bhai TcpServerNatija(ok: sahi, server: TcpServer(fd: fd, port: port), err: 0);
+}
+
+kaam bhai connect(ip: shabd, port: i64): TcpConnNatija {
+    bhai ye hai fd = net_socket(2, 1, 0);
+    agar bhai (fd < 0) {
+        wapas bhai TcpConnNatija(ok: galat, conn: TcpConn(fd: -1, peer_ip: "", peer_port: 0), err: -fd);
+    }
+    bhai ye hai cres = net_connect(fd, ip, port);
+    agar bhai (cres < 0) {
+        file_close(fd);
+        wapas bhai TcpConnNatija(ok: galat, conn: TcpConn(fd: -1, peer_ip: "", peer_port: 0), err: -cres);
+    }
+    wapas bhai TcpConnNatija(ok: sahi, conn: TcpConn(fd: fd, peer_ip: ip, peer_port: port), err: 0);
+}
+
+kaam bhai TcpServer.accept(): TcpConnNatija {
+    bhai ye hai abuf = buf_new(6);
+    bhai ye hai cfd = net_accept_addr(khud.fd, abuf);
+    agar bhai (cfd < 0) {
+        wapas bhai TcpConnNatija(ok: galat, conn: TcpConn(fd: -1, peer_ip: "", peer_port: 0), err: -cfd);
+    }
+    wapas bhai TcpConnNatija(ok: sahi, conn: TcpConn(fd: cfd, peer_ip: _fmt_ip(abuf), peer_port: _fmt_port(abuf)), err: 0);
+}
+
+kaam bhai TcpServer.set_nonblocking(on: sach): i32 {
+    bhai ye hai flags = syscall(72, khud.fd, 3, 0);
+    agar bhai (flags < 0) {
+        wapas bhai -flags;
+    }
+    bhai ye hai new_flags = flags;
+    agar bhai (on) {
+        new_flags = flags | 2048;
+    } warna bhai {
+        agar bhai ((flags & 2048) != 0) {
+            new_flags = flags - 2048;
+        }
+    }
+    bhai ye hai r = syscall(72, khud.fd, 4, new_flags);
+    agar bhai (r < 0) {
+        wapas bhai -r;
+    }
+    wapas bhai 0;
+}
+
+kaam bhai TcpServer.band(): i32 {
+    agar bhai (khud.fd < 0) {
+        wapas bhai 0;
+    }
+    bhai ye hai r = file_close(khud.fd);
+    khud.fd = -1;
+    agar bhai (r < 0) {
+        wapas bhai -r;
+    }
+    wapas bhai 0;
+}
+
+kaam bhai TcpConn.bhejo(data: shabd): TcpSendNatija {
+    bhai ye hai total = len(data);
+    agar bhai (total == 0) {
+        wapas bhai TcpSendNatija(ok: sahi, bheje: 0, err: 0);
+    }
+    bhai ye hai sent = net_send(khud.fd, data, total);
+    agar bhai (sent < 0) {
+        wapas bhai TcpSendNatija(ok: galat, bheje: 0, err: -sent);
+    }
+    agar bhai (sent == total) {
+        wapas bhai TcpSendNatija(ok: sahi, bheje: sent, err: 0);
+    }
+    bhai ye hai tmp = buf_new(total);
+    jab tak bhai (sent < total) {
+        bhai ye hai rem = total - sent;
+        bhai ye hai i = 0;
+        jab tak bhai (i < rem) {
+            tmp[i] = data[sent + i];
+            i = i + 1;
+        }
+        bhai ye hai n = net_send(khud.fd, tmp, rem);
+        agar bhai (n <= 0) {
+            bhai ye hai e = 0;
+            agar bhai (n < 0) {
+                e = -n;
+            } warna bhai {
+                e = 32;
+            }
+            wapas bhai TcpSendNatija(ok: galat, bheje: sent, err: e);
+        }
+        sent = sent + n;
+    }
+    wapas bhai TcpSendNatija(ok: sahi, bheje: sent, err: 0);
+}
+
+kaam bhai TcpConn.lo(max_bytes: i64): TcpRecvNatija {
+    agar bhai (max_bytes <= 0) {
+        wapas bhai TcpRecvNatija(ok: sahi, data: "", n: 0, eof: galat, err: 0);
+    }
+    bhai ye hai rbuf = buf_new(max_bytes);
+    bhai ye hai r = net_recv(khud.fd, rbuf, max_bytes);
+    agar bhai (r < 0) {
+        wapas bhai TcpRecvNatija(ok: galat, data: "", n: 0, eof: galat, err: -r);
+    }
+    agar bhai (r == 0) {
+        wapas bhai TcpRecvNatija(ok: sahi, data: "", n: 0, eof: sahi, err: 0);
+    }
+    buf_set_len(rbuf, r);
+    bhai ye hai s = buf_slice_to_str(rbuf, 0, r);
+    wapas bhai TcpRecvNatija(ok: sahi, data: s, n: r, eof: galat, err: 0);
+}
+
+kaam bhai TcpConn.lo_exact(n: i64): TcpRecvNatija {
+    agar bhai (n <= 0) {
+        wapas bhai TcpRecvNatija(ok: sahi, data: "", n: 0, eof: galat, err: 0);
+    }
+    bhai ye hai acc = buf_new(n);
+    bhai ye hai rbuf = buf_new(n);
+    bhai ye hai got = 0;
+    jab tak bhai (got < n) {
+        bhai ye hai want = n - got;
+        bhai ye hai r = net_recv(khud.fd, rbuf, want);
+        agar bhai (r < 0) {
+            buf_set_len(acc, got);
+            wapas bhai TcpRecvNatija(ok: galat, data: buf_slice_to_str(acc, 0, got), n: got, eof: galat, err: -r);
+        }
+        agar bhai (r == 0) {
+            buf_set_len(acc, got);
+            wapas bhai TcpRecvNatija(ok: galat, data: buf_slice_to_str(acc, 0, got), n: got, eof: sahi, err: 0);
+        }
+        bhai ye hai i = 0;
+        jab tak bhai (i < r) {
+            acc[got + i] = rbuf[i];
+            i = i + 1;
+        }
+        got = got + r;
+    }
+    buf_set_len(acc, got);
+    wapas bhai TcpRecvNatija(ok: sahi, data: buf_slice_to_str(acc, 0, got), n: got, eof: galat, err: 0);
+}
+
+kaam bhai TcpConn.set_timeout(recv_ms: i64, send_ms: i64): i32 {
+    agar bhai (recv_ms >= 0) {
+        bhai ye hai e1 = _set_timeval(khud.fd, 20, recv_ms);
+        agar bhai (e1 != 0) {
+            wapas bhai e1;
+        }
+    }
+    agar bhai (send_ms >= 0) {
+        bhai ye hai e2 = _set_timeval(khud.fd, 21, send_ms);
+        agar bhai (e2 != 0) {
+            wapas bhai e2;
+        }
+    }
+    wapas bhai 0;
+}
+
+kaam bhai TcpConn.shutdown(how: i64): i32 {
+    bhai ye hai r = syscall(48, khud.fd, how);
+    agar bhai (r < 0) {
+        wapas bhai -r;
+    }
+    wapas bhai 0;
+}
+
+kaam bhai TcpConn.band(): i32 {
+    agar bhai (khud.fd < 0) {
+        wapas bhai 0;
+    }
+    bhai ye hai r = file_close(khud.fd);
+    khud.fd = -1;
+    agar bhai (r < 0) {
+        wapas bhai -r;
+    }
+    wapas bhai 0;
+}

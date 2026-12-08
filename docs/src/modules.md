@@ -59,3 +59,135 @@ Functions:
 - `paath.barabar(a: shabd, b: shabd): sach` — string equality.
 - `paath.kaato(s: shabd, shuru: i64, lambai: i64): paath.KaatNatija` —
   bounds-checked O(n) substring extraction.
+
+## `soochi` module
+
+Dynamic arrays (`IntSoochi` and `ShabdSoochi`).
+
+Result structs:
+
+- `soochi.IntNatija`: `{ ok: sach; val: i64; err: i32; }`
+- `soochi.ShabdNatija`: `{ ok: sach; val: shabd; err: i32; }`
+
+Constructors:
+
+- `soochi.int_soochi(): soochi.IntSoochi` (initial capacity 8)
+- `soochi.int_soochi_cap(cap: i64): soochi.IntSoochi`
+- `soochi.shabd_soochi(): soochi.ShabdSoochi` (initial capacity 8)
+- `soochi.shabd_soochi_cap(cap: i64): soochi.ShabdSoochi`
+
+Methods on `IntSoochi` / `ShabdSoochi` (using `i64` or `shabd` and `IntNatija` / `ShabdNatija`):
+
+- `.naya()`, `.naya_cap(cap: i64)`
+- `.daalo(x)` — append to end, doubling capacity when full.
+- `.nikalo(): *Natija` — pop from end (`ok = galat, err = 1` when empty).
+- `.pao(i: i64): *Natija` — bounds-checked get.
+- `.rakho(i: i64, x): *Natija` — bounds-checked set.
+- `.hatao(i: i64): *Natija` — bounds-checked remove at index `i`, shifting later elements left.
+- `.lambai(): i64`, `.khali(): sach`, `.saaf()`
+
+## `katara` module
+
+Ring-buffer deques, stacks, and FIFO queues for `i64` and `shabd`.
+
+Result structs: `katara.IntNatija`, `katara.ShabdNatija`.
+
+Constructors:
+
+- `katara.int_deque(): katara.IntDeque`, `katara.shabd_deque(): katara.ShabdDeque`
+- `katara.int_dher(): katara.IntDher`, `katara.shabd_dher(): katara.ShabdDher` (stack)
+- `katara.int_katar(): katara.IntKatar`, `katara.shabd_katar(): katara.ShabdKatar` (FIFO queue)
+
+Methods:
+
+- `IntDeque` / `ShabdDeque`: `.naya()`, `.naya_cap(cap)`, `.push_front(x)`, `.push_back(x)`, `.pop_front()`, `.pop_back()`, `.peek_front()`, `.peek_back()`, `.lambai()`, `.khali()`, `.saaf()`.
+- `IntDher` / `ShabdDher`: `.naya()`, `.naya_cap(cap)`, `.push(x)`, `.pop()`, `.peek()`, `.lambai()`, `.khali()`, `.saaf()`.
+- `IntKatar` / `ShabdKatar`: `.naya()`, `.naya_cap(cap)`, `.enqueue(x)`, `.dequeue()`, `.peek()`, `.lambai()`, `.khali()`, `.saaf()`.
+
+## `naksha` module
+
+Open-addressing hash maps with linear probing, tombstones, and 70% load-factor rehashing (FNV-1a for `shabd` keys).
+
+Result structs: `naksha.IntNatija`, `naksha.ShabdNatija`.
+
+Constructors:
+
+- `naksha.shabd_int_naksha(): naksha.ShabdIntNaksha` (`shabd` -> `i64`)
+- `naksha.shabd_naksha(): naksha.ShabdNaksha` (`shabd` -> `shabd`)
+- `naksha.int_int_naksha(): naksha.IntIntNaksha` (`i64` -> `i64`)
+
+Methods:
+
+- `.naya()`, `.naya_cap(cap)`, `.rakho(k, v)`, `.pao(k): *Natija`, `.hai(k): sach`, `.hatao(k): sach`, `.lambai(): i64`, `.saaf()`.
+
+## `samuh` module
+
+Open-addressing hash sets (`IntSamuh`, `ShabdSamuh`).
+
+Constructors:
+
+- `samuh.int_samuh(): samuh.IntSamuh`
+- `samuh.shabd_samuh(): samuh.ShabdSamuh`
+
+Methods:
+
+- `.naya()`, `.naya_cap(cap)`, `.daalo(x): sach` (returns `sahi` if newly inserted), `.hai(x): sach`, `.hatao(x): sach`, `.lambai(): i64`, `.khali(): sach`, `.saaf()`.
+
+## `jaal` module
+
+Low-level socket helpers wrapping `setsockopt`, `fcntl`, `poll`, and `close`.
+
+Result struct:
+
+- `jaal.JaalNatija`: `{ ok: sach; val: i64; err: i32; }`
+
+Functions:
+
+- `jaal.set_reuseaddr(fd: i64, on: sach): jaal.JaalNatija`
+- `jaal.set_timeout(fd: i64, recv_ms: i64, send_ms: i64): jaal.JaalNatija`
+- `jaal.set_nonblocking(fd: i64, on: sach): jaal.JaalNatija`
+- `jaal.set_nodelay(fd: i64, on: sach): jaal.JaalNatija`
+- `jaal.poll_read(fd: i64, timeout_ms: i64): jaal.JaalNatija` (`val = 1` if readable, `0` on timeout)
+- `jaal.close_fd(fd: i64): jaal.JaalNatija`
+
+## `tcp` module
+
+High-level IPv4 TCP server and client sockets.
+
+Structs:
+
+- `tcp.TcpServer`: `{ fd: i64; port: i64; }`
+- `tcp.TcpConn`: `{ fd: i64; peer_ip: shabd; peer_port: i64; }`
+- `tcp.TcpServerNatija`: `{ ok: sach; server: TcpServer; err: i32; }`
+- `tcp.TcpConnNatija`: `{ ok: sach; conn: TcpConn; err: i32; }`
+- `tcp.TcpSendNatija`: `{ ok: sach; bheje: i64; err: i32; }`
+- `tcp.TcpRecvNatija`: `{ ok: sach; data: shabd; n: i64; eof: sach; err: i32; }`
+
+Functions & methods:
+
+- `tcp.listen(ip: shabd, port: i64, backlog: i64): tcp.TcpServerNatija`
+- `tcp.connect(ip: shabd, port: i64): tcp.TcpConnNatija`
+- `TcpServer.accept(): tcp.TcpConnNatija`, `TcpServer.set_nonblocking(on: sach): i32`, `TcpServer.band(): i32`
+- `TcpConn.bhejo(data: shabd): tcp.TcpSendNatija` (handles partial writes)
+- `TcpConn.lo(max_bytes: i64): tcp.TcpRecvNatija`
+- `TcpConn.lo_exact(n: i64): tcp.TcpRecvNatija`
+- `TcpConn.set_timeout(recv_ms: i64, send_ms: i64): i32`, `TcpConn.shutdown(how: i64): i32`, `TcpConn.band(): i32`
+
+## `udp` module
+
+High-level IPv4 UDP sockets.
+
+Structs:
+
+- `udp.UdpSocket`: `{ fd: i64; port: i64; }`
+- `udp.UdpSocketNatija`: `{ ok: sach; sock: UdpSocket; err: i32; }`
+- `udp.UdpSendNatija`: `{ ok: sach; bheje: i64; err: i32; }`
+- `udp.UdpRecvNatija`: `{ ok: sach; data: shabd; n: i64; peer_ip: shabd; peer_port: i64; err: i32; }`
+
+Functions & methods:
+
+- `udp.bind(ip: shabd, port: i64): udp.UdpSocketNatija`
+- `udp.client(): udp.UdpSocketNatija`
+- `UdpSocket.bhejo_ko(ip: shabd, port: i64, data: shabd): udp.UdpSendNatija`
+- `UdpSocket.lo_se(max_bytes: i64): udp.UdpRecvNatija`
+- `UdpSocket.set_timeout(recv_ms: i64, send_ms: i64): i32`, `UdpSocket.set_broadcast(on: sach): i32`, `UdpSocket.band(): i32`

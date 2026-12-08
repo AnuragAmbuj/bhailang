@@ -73,6 +73,15 @@ run_test "17_geometry_pipeline" "examples/17_geometry_pipeline.bhai" $'ring_shap
 
 run_test "18_ledger_parser" "examples/18_ledger_parser.bhai" $'row_ok:active 2.5\nrow_ok:active 5\nrow_ok:inactive 0\nrow_ok:active 10\nbatch/top_ok:active 15\ngrand_total: 17.5\nledger_io: sahi sahi lines: 4 bytes: 58'
 
+run_test "19_data_structures" "examples/19_data_structures.bhai" $'il_empty: sahi 0\nil_empty_pop: galat 1\nil_len_cap: 10 16\nil_pao_3: sahi 30\nil_after_rakho: 999\nil_hatao_3: sahi 999 9 40\nil_oob: galat 1\nil_nikalo: sahi 90 8\nil_saaf: sahi 0\nsl: 3 do ek teen 1\ndq_len: 11 front: 5 back: 100\ndq_pops: 5 100 9\nsdq: a c b galat\ndher: 200 200 100 galat\nsdher: y x 1\nkatar: 1 1 2 3 galat\nskatar: first second sahi\nsin_get: 22 sahi galat\nsin_del: sahi galat galat 2\nsin_rehash: 28 64 222 72\nsin_saaf: 0 galat\nsn: Bhailang sahi galat\niin: 29 64 144 galat 841\niset_add: sahi sahi galat\niset_state: 27 64 sahi sahi galat\niset_saaf: sahi 0\nsset_add: sahi sahi galat\nsset_ops: sahi sahi galat 1'
+
+run_test "20_networking" "examples/20_networking.bhai" $'tcp accept: 127.0.0.1 sahi\ntcp opts: sahi sahi\ntcp poll: sahi 0 sahi 1\ntcp recv1: sahi HelloTCP! 9 galat\ntcp recv2: sahi sahi PongTCP 7\ntcp eof: sahi sahi sahi 0\nudp timeout: sahi sahi galat sahi\nudp nonblock: sahi sahi\nudp recv1: sahi sahi 1 sahi PingUDP 7 127.0.0.1 sahi\nudp recv2: sahi sahi PongUDP 7 127.0.0.1 19882'
+
+# Data structures & networking edge cases
+printf '%s\n' $'hi bhai\n    mangao bhai "soochi";\n    mangao bhai "katara";\n    mangao bhai "naksha";\n    mangao bhai "samuh";\n    mangao bhai "tcp";\n    bhai ye hai l = soochi.int_soochi();\n    bhai ye hai p_empty = l.nikalo();\n    bhai ye hai p_neg = l.pao(-1);\n    bhai ye hai r_oob = l.rakho(0, 42);\n    bhai ye hai h_oob = l.hatao(0);\n    bhai ye hai dq = katara.int_deque();\n    bhai ye hai dq_e = dq.pop_front();\n    bhai ye hai m = naksha.shabd_int_naksha();\n    m.rakho("a", 1);\n    m.rakho("b", 2);\n    m.hatao("a");\n    m.hatao("b");\n    m.rakho("a", 10);\n    bhai ye hai s = samuh.int_samuh();\n    s.daalo(7);\n    s.hatao(7);\n    bhai ye hai c = tcp.connect("127.0.0.1", 1);\n    bol bhai p_empty.ok, p_neg.ok, r_oob.ok, h_oob.ok, dq_e.ok, m.pao("a").val, m.hai("b"), s.hai(7), c.ok, c.err > 0;\nbye bhai' > /tmp/bhai_stdlib_edge.bhai
+run_test "stdlib_edge_cases" "/tmp/bhai_stdlib_edge.bhai" $'galat galat galat galat galat 10 galat galat galat sahi'
+rm -f /tmp/bhai_stdlib_edge.bhai
+
 # Duplicate module imports are idempotent
 printf '%s\n' $'hi bhai\n    mangao bhai "paath";\n    mangao bhai "paath";\n    bol bhai paath.lambai("abcd");\nbye bhai' > /tmp/bhai_mod_dup.bhai
 run_test "mod_dup_import" "/tmp/bhai_mod_dup.bhai" $'4'
@@ -231,6 +240,17 @@ else
     fail=$((fail + 1))
 fi
 rm -f /tmp/bhai_paath_only.bhai /tmp/bhai_paath_only.s
+
+printf '%s\n' $'hi bhai\n    mangao bhai "soochi";\n    bhai ye hai s = soochi.int_soochi();\n    s.daalo(1);\n    bol bhai s.lambai();\nbye bhai' > /tmp/bhai_soochi_only.bhai
+./bhaic /tmp/bhai_soochi_only.bhai -S -o /tmp/bhai_soochi_only.s
+if grep -q "__bhai_mod_soochi_" /tmp/bhai_soochi_only.s && ! grep -q "__bhai_mod_io_" /tmp/bhai_soochi_only.s && ! grep -q "__bhai_mod_tcp_" /tmp/bhai_soochi_only.s; then
+    echo "[PASS] mod_selective_emit_soochi"
+    pass=$((pass + 1))
+else
+    echo "[FAIL] mod_selective_emit_soochi"
+    fail=$((fail + 1))
+fi
+rm -f /tmp/bhai_soochi_only.bhai /tmp/bhai_soochi_only.s
 
 echo "Summary: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

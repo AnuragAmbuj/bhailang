@@ -141,6 +141,14 @@ rm -f bhaic.o
 [PASS] 14_structs
 [PASS] 15_protocols
 [PASS] 15b_protocols_multi
+[PASS] 16_modules
+[PASS] 17_geometry_pipeline
+[PASS] 18_ledger_parser
+[PASS] 19_data_structures
+[PASS] 20_networking
+[PASS] stdlib_edge_cases
+[PASS] mod_dup_import
+[PASS] unified_pr6
 [PASS] compile_uaf
 [PASS] compile_escape
 [PASS] compile_f32_decl
@@ -163,12 +171,23 @@ rm -f bhaic.o
 [PASS] proto_print
 [PASS] proto_sig_type
 [PASS] proto_untyped_param
+[PASS] mod_unknown
+[PASS] mod_not_imported
+[PASS] mod_no_member
+[PASS] mod_import_order
+[PASS] mod_alias_var
+[PASS] mod_alias_fn
+[PASS] mod_alias_struct
+[PASS] mod_alias_proto
+[PASS] mod_type_not_imported
 [PASS] runtime_f64_from_nalla
 [PASS] runtime_float_bad_arith
 [PASS] runtime_float_cast_range
 [PASS] runtime_float_cast_nan
 [PASS] emit_asm_flag
-Summary: 42 passed, 0 failed
+[PASS] mod_selective_emit
+[PASS] mod_selective_emit_soochi
+Summary: 61 passed, 0 failed
 </code></pre>
 <p><code>test.sh</code> compiles each example, runs the resulting binary, and compares the
 full stdout. It also checks that compile-time memory, float, struct, and
@@ -469,7 +488,7 @@ program is parsed. These messages identify the specific problem:</p>
 <tbody><tr>
 <td><code>unknown module &quot;...&quot;</code></td>
 <td><code>mangao bhai</code> names a module that is not embedded</td>
-<td>Import <code>&quot;io&quot;</code> or <code>&quot;paath&quot;</code></td>
+<td>Import one of <code>&quot;io&quot;</code>, <code>&quot;paath&quot;</code>, <code>&quot;soochi&quot;</code>, <code>&quot;katara&quot;</code>, <code>&quot;naksha&quot;</code>, <code>&quot;samuh&quot;</code>, <code>&quot;jaal&quot;</code>, <code>&quot;tcp&quot;</code>, or <code>&quot;udp&quot;</code></td>
 </tr>
 <tr>
 <td><code>module &quot;...&quot; is not imported</code></td>

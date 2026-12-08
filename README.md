@@ -35,8 +35,8 @@ Hello, Bhailang!
   implemented by structs with a `niyam bhai` clause. Protocol values are inline
   `[table][payload]` boxes with O(1) dispatch, copied by value and never
   heap-allocated.
-- **Real systems access:** file I/O, CLI arguments, raw syscalls, and TCP or
-  UNIX-domain sockets.
+- **Real systems access:** file I/O, CLI arguments, raw syscalls, and TCP,
+  UDP, or UNIX-domain sockets, plus 9 embedded standard library modules.
 - **Compile-time memory checks:** use-after-free and scoped-arena escape
   mistakes are rejected before code generation.
 - **Runtime safety:** division-by-zero, invalid operand, and bounds errors are
@@ -50,6 +50,7 @@ Hello, Bhailang!
 - **Language reference:** [docs/src/language-reference.md](docs/src/language-reference.md)
 - **Grammar:** [grammar/bhailang.ebnf](grammar/bhailang.ebnf)
 - **Built-ins:** [docs/src/builtins.md](docs/src/builtins.md)
+- **Modules:** [docs/src/modules.md](docs/src/modules.md)
 - **Memory and arenas:** [docs/src/memory-and-arenas.md](docs/src/memory-and-arenas.md)
 - **Compiler internals:** [docs/src/compiler-internals.md](docs/src/compiler-internals.md)
 - **Examples walkthrough:** [docs/src/examples.md](docs/src/examples.md)
@@ -201,6 +202,7 @@ protocol, and module failures plus float runtime errors.
 ```
 .
 ├── src/              # Compiler sources (x86-64 assembly, one .s entry point)
+├── lib/              # Embedded stdlib modules (io, paath, soochi, katara, naksha, samuh, jaal, tcp, udp)
 ├── examples/         # Sample Bhailang programs
 ├── man/bhaic.1       # Manual page
 ├── docs/             # Documentation site (generated) + Markdown sources
@@ -214,7 +216,7 @@ protocol, and module failures plus float runtime errors.
 `bhaic` targets **Linux x86-64** only. A source file may be at most 1 MiB, the
 token stream is capped at 65,536 tokens, and generated assembly at 4 MiB.
 Programs may declare up to 1,024 locals, 256 functions (16 parameters each),
-64 nested scopes, 64 nested `jagah bhai` regions, and 64 nested loops.
+9 embedded modules, 64 nested scopes, 64 nested `jagah bhai` regions, and 64 nested loops.
 
 Because the compiler uses fixed temporary file names (`.__bhaic_tmp.s` and
 `.__bhaic_tmp.o`), do not compile multiple programs in the same directory
