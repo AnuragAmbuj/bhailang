@@ -678,3 +678,118 @@ As Bhailang's ecosystem grows, libraries fall into two distinct tiers:
       static FFI (`bahar kaam bhai`, `ld` pass-through, freestanding shims /
       musl `libc.a`).
 - [ ] Static x86-64 ELF output is preserved across all PRs.
+
+---
+
+## PR13 (`dhaga` — 1:1 OS Threads)
+
+### Why Threads Are Currently Unsafe
+
+1. **Global `.bss` arena pointers (`src/runtime_emit.s:27-28`)**: `__rt_cur_arena` and `__rt_default_arena` are process-wide `.quad` globals accessed via `[... + rip]` in `__rt_ensure_default_arena`, `__bhai_alloc`, `__bhai_arena_use`, `__bhai_arena_free`, and `__bhai_arena_alloc`.
+2. **Non-atomic bump allocator (`src/runtime_emit.s:98-132`)**: `__rt_arena_bump` reads `[rbx + 8]` (offset) and writes `[rbx + 8] = rdx` with plain `mov`, and links new chunks at `[rbx + 24]` without synchronization. Concurrent allocations corrupt offsets, hand out overlapping pointers, and leak/corrupt chunk chains.
+3. **`jagah bhai` region hijacking (`src/parser.s:3201-3257`, `3554-3599`)**: `jagah bhai` calls `__bhai_arena_use` to overwrite global `__rt_cur_arena` with Thread A's private region. Thread B's allocations (and `wapas bhai` `__bhai_promote`) land in Thread A's region; when Thread A exits `jagah bhai` (`__bhai_arena_free` -> `SYS_MUNMAP=11`), Thread B's live objects are unmapped (UAF/SIGSEGV). `__bhai_arena_free` also resets `__rt_cur_arena` to `__rt_default_arena`, clobbering other threads.
+4. **Shared-arena `mem_alloc` / `mem_realloc` (`src/runtime_emit.s:2013-2065`)**: Both call `__bhai_alloc`, tying dynamic data structures (`soochi`, `naksha`, etc.) to whichever thread's `__rt_cur_arena` was active.
+5. **Process vs. thread exit (`src/runtime_emit.s:40, 57, 1912`)**: `_start`, `__bhai_die`, and `__bhai_exit` all use `SYS_EXIT` (60), which exits only the calling thread rather than the thread group (`SYS_EXIT_GROUP=231`).
+
+### Per-Thread TLS (`arch_prctl` + `clone`)
+
+TCB Layout (4096B `mmap` page per spawned thread; static `.bss` 64B-aligned `__rt_main_tcb` for main):
+
+- `fs:[0]` (`+0`): `cur_arena` (`.quad`)
+- `fs:[8]` (`+8`): `default_arena` (`.quad`)
+- `fs:[16]` (`+16`): `tid` (`.long` + pad — kernel `CLONE_PARENT_SETTID` / `CLONE_CHILD_CLEARTID` operates on 32-bit `int` for `SYS_FUTEX`)
+- `fs:[24]` (`+24`): `stack_base` (`.quad`), `fs:[32]`: `stack_size` (`.quad`)
+- `fs:[40]` (`+40`): `detached` (`.quad`, 0 = joinable, 1 = detached)
+- `fs:[48]` (`+48`): `fn_ptr` (`.quad`), `fs:[56]`: `arg_tag`, `fs:[64]`: `arg_val`
+- `fs:[72]` (`+72`): `ret_tag` (`.quad`), `fs:[80]`: `ret_val` (`.quad`)
+
+Main Thread & Runtime TLS Migration:
+
+- In `_start`, before `call main`: invoke `SYS_ARCH_PRCTL` (`rax=158`, `rdi=ARCH_SET_FS=0x1002`, `rsi=__rt_main_tcb`).
+- Replace every `qword ptr [__rt_cur_arena + rip]` with `qword ptr fs:[0]` and `qword ptr [__rt_default_arena + rip]` with `qword ptr fs:[8]` across `__rt_ensure_default_arena`, `__bhai_alloc`, `__bhai_arena_use`, `__bhai_arena_free`, `__bhai_arena_alloc`.
+
+Thread Spawn & Join (`SYS_CLONE=56`, `SYS_FUTEX=202`):
+
+- **Spawn (`__bhai_thread_spawn(fn_ptr, arg_tag, arg_val) -> tcb_ptr`)**:
+  1. Reap any previously exited detached TCBs/stacks.
+  2. `mmap` a 4096B TCB (`PROT_READ|PROT_WRITE`, `MAP_PRIVATE|MAP_ANONYMOUS`) and a 2 MiB stack (`2097152` + 4096B `PROT_NONE` guard page at `stack_base` via `SYS_MPROTECT=10`).
+  3. Populate `tcb.fn_ptr`, `tcb.arg_tag/val`, `tcb.stack_base/size`, and set `child_rsp = stack_base + stack_size` (16B-aligned).
+  4. `SYS_CLONE` (`rax=56`): `rdi = CLONE_VM | CLONE_FS | CLONE_FILES | CLONE_SIGHAND | CLONE_THREAD | CLONE_SETTLS | CLONE_PARENT_SETTID | CLONE_CHILD_CLEARTID` (`0x01190F00`), `rsi = child_rsp`, `rdx = &tcb.tid`, `r10 = &tcb.tid`, `r8 = tcb_ptr`.
+  5. **Child (`rax == 0`)**: `fs` is already `tcb_ptr` (`fs:[0]=0`, `fs:[8]=0`). Call `tcb.fn_ptr` with `(arg_tag, arg_val)`, store `(rax, rdx)` into `tcb.ret_tag/val`, free `fs:[8]` (`__bhai_arena_free` if non-null), and if `tcb.detached == 1` push `tcb` onto a lock-protected `__rt_reap_list`, then `SYS_EXIT` (`rax=60`, `rdi=0`). Kernel atomically clears `tcb.tid = 0` and issues `FUTEX_WAKE` on `&tcb.tid`.
+- **Join (`__bhai_thread_join(tcb_ptr) -> (ret_tag, ret_val)`)**:
+  - Loop: `mov eax, dword ptr [tcb + 16]; test eax, eax; jz .done; syscall(SYS_FUTEX=202, &tcb.tid, FUTEX_WAIT=0, eax, NULL)` (ignore `-EAGAIN` / `-EINTR`).
+  - Once `tid == 0`, child has exited its stack: read `tcb.ret_tag/val`, `SYS_MUNMAP` `stack_base` (`stack_size`), `SYS_MUNMAP` `tcb` (4096), return `(ret_tag, ret_val)`.
+
+### Heap / Allocator Safety & Cross-Thread Sharing
+
+1. **Thread-local arenas (zero-lock fast path)**: `fs:[0]` and `fs:[8]` give every thread an isolated `default_arena` and `jagah bhai` stack. `__rt_arena_bump` stays lock-free.
+2. **Thread-safe shared heap (`__bhai_shared_alloc` / `__bhai_shared_realloc` / `__bhai_shared_free`)**:
+   - Decouple `mem_alloc` / `mem_realloc` (and add `mem_free(ptr)`) from `__bhai_alloc` so heap-backed structs (`soochi`, `naksha`, `Dhaga`, `Tala`, `Sandesh`) outlive thread arenas and can be mutated concurrently.
+   - Implement a 32-bit futex mutex (`__rt_heap_lock`) protecting a simple size-classed freelist + `mmap` backend (16B header `[chunk_size, next_free]` per allocation; allocations >= 64KB `mmap`/`munmap` directly).
+3. **Cross-thread data passing**:
+   - Value structs (<= 256B of scalars) copy by value safely.
+   - `shabd` (`TAG_STR`) and `buf` (`TAG_BUF`) live in a thread's private arena and **must not** be shared raw across threads (dangling pointer if sender exits or leaves `jagah bhai`).
+   - **Channels (`Sandesh`)**: `IntSandesh` passes `i64` directly; `ShabdSandesh` deep-copies `shabd` bytes into `__bhai_shared_alloc` on `bhejo(s)` and promotes/copies into the receiver's `fs:[0]` arena on `lo()`, freeing the shared slot.
+   - **Shared-memory sync**: `AtomicI64` (`lock xadd`, `lock cmpxchg`, `mfence` on an 8B shared-heap slot) and `Tala` (Mutex: 32-bit futex state `0=unlocked, 1=locked, 2=contended` with `lock cmpxchg` fast path + `SYS_FUTEX` `WAIT/WAKE` slow path).
+
+### Proposed Bhailang API & Edge Cases
+
+- **Builtin `dhaga_spawn(fn, arg)`** in `src/parser.s`: resolves `fn` via `fn_find`, validates `param_count == 1`, emits `lea rax, [__bhai_fn_<name> + rip]`, and calls `__bhai_thread_spawn`.
+- **Runtime builtins** in `src/runtime_emit.s` & `src/parser.s`: `__bhai_thread_spawn`, `__bhai_thread_join`, `__bhai_thread_detach`, `__bhai_thread_self_tid`, `__bhai_futex_wait`, `__bhai_futex_wake`, `__bhai_atomic_*` (`load`, `store`, `add`, `cas`), and shared-heap `mem_free`.
+- **Module registry** (`src/constants.s`, `src/modules.s`): bump `MAX_MODULES` from `12` to `13`, add `MODULE_ID_DHAGA = 13` (`lib/dhaga.bhai`).
+- **`lib/dhaga.bhai` API**:
+  - `Dhaga { handle: i64; }`: `dhaga_banao` / `join() -> i64`, `detach()`, `tid() -> i64`
+  - `Tala { ptr: i64; }`: `tala_banao() -> Tala`, `lock()`, `unlock()`, `try_lock() -> sach`, `band()`
+  - `AtomicI64 { ptr: i64; }`: `atomic_banao(v: i64) -> AtomicI64`, `load() -> i64`, `store(v: i64)`, `add(d: i64) -> i64`, `cas(exp: i64, des: i64) -> sach`, `band()`
+  - `IntSandesh` / `ShabdSandesh`: bounded MPMC ring buffer in shared heap (`Tala` + `not_empty`/`not_full` futexes): `sandesh_banao(cap: i64)`, `bhejo(v)`, `lo()`, `try_bhejo(v) -> sach`, `try_lo() -> *Natija`, `band()`
+- **Edge cases**:
+  - `_start` return, `__bhai_exit`, and `__bhai_die` MUST use `SYS_EXIT_GROUP` (231); worker thread trampoline MUST use `SYS_EXIT` (60).
+  - Detached threads push their TCB onto `__rt_reap_list` (protected by `__rt_reap_lock`) before `SYS_EXIT`, and `__bhai_thread_spawn` / `__bhai_thread_reap` `munmap`s entries whose `tid == 0`.
+  - Always loop `SYS_FUTEX` `futex_wait` on the condition (`tid != 0` or `lock != 0`) and ignore `-EAGAIN` (`-11`) / `-EINTR` (`-4`).
+  - Document that `fork()` (`lib/prakriya.bhai`) in a multithreaded process only duplicates the calling thread; child should `execve` immediately without acquiring `__rt_heap_lock`.
+
+### Phased Implementation Breakdown
+
+1. **Phase 1 (TLS & Arena Isolation)**: Add `__rt_main_tcb` + `arch_prctl(ARCH_SET_FS)` in `_start`; convert all `__rt_cur_arena`/`__rt_default_arena` accesses in `src/runtime_emit.s` to `fs:[0]`/`fs:[8]`; switch `_start`/`__bhai_exit`/`__bhai_die` to `SYS_EXIT_GROUP (231)`.
+2. **Phase 2 (Shared Thread-Safe Heap + Atomics/Futex)**: Implement `__rt_heap_lock` + freelist/`mmap` in `__bhai_mem_alloc`/`__bhai_mem_realloc`/`__bhai_mem_free`, plus `__bhai_atomic_*` and `__bhai_futex_wait`/`wake`.
+3. **Phase 3 (Thread Spawn/Join + `dhaga_spawn` Builtin)**: Implement `SYS_CLONE` + `CLONE_CHILD_CLEARTID` trampoline, `join`, `detach` + reaper in `src/runtime_emit.s`, and `dhaga_spawn` in `src/parser.s`.
+4. **Phase 4 (`lib/dhaga.bhai` + Tests)**: Bump `MAX_MODULES=13`, implement `Dhaga`, `Tala`, `AtomicI64`, `IntSandesh`, `ShabdSandesh`, and add concurrency stress tests.
+
+---
+
+## PR14 (`chala` — M:N Goroutines + Netpoller)
+
+### 1:1 OS Threads vs. M:N Stackful Goroutines
+
+| Dimension | 1:1 OS Threads (`dhaga`) | M:N Goroutines (`chala` + `epoll` netpoller) |
+|---|---|---|
+| **Backing mechanism** | Linux `SYS_CLONE` (56) + `CLONE_THREAD` + `%fs:` TLS + `SYS_FUTEX` (202) | User-space `G` structs + `M` OS worker threads (`dhaga`) + `epoll` (`291/233/232`) |
+| **Stack size & scaling** | ~2 MiB virtual (4 KiB RSS demand-paged) -> ~1K–4K threads | 64–256 KiB `mmap` + 4 KiB `PROT_NONE` guard page -> 50K–100K+ tasks |
+| **Context switch** | ~1–2 us kernel trap; preemptive | ~10–20 ns user-space switch (`rbx, rbp, r12-r15, rsp` + arena ptrs); cooperative yield |
+| **Blocking I/O** | Kernel suspends only that thread; works with all syscalls | `O_NONBLOCK` sockets park `G` on `epoll` (`EAGAIN` -> yield) without blocking worker `M` |
+| **Complexity** | Low (no scheduler, no netpoller, no timer wheel) | High (runqueues, `epoll` poller, timer heap, blocking-syscall handoff) |
+
+### Bhailang-Specific Challenges for M:N Goroutines
+
+1. **`jagah bhai` & Arena Isolation Across Yields**:
+   - Store `cur_arena` and `default_arena` inside the `G` struct (`g.cur_arena`, `g.default_arena`), and save/restore `fs:[0]` and `fs:[8]` inside the ~15-instruction `__rt_g_switch(old_g, new_g)` assembly trampoline so `jagah bhai` region stacks remain isolated per-goroutine across yields with zero runtime overhead on `__bhai_alloc`.
+2. **Lack of Closures / Function Pointers**:
+   - Options: (a) Compiler builtin `chala fn_name(arg)` (same `fn_find` -> `lea rax, [__bhai_fn_<name> + rip]` mechanism as `dhaga_spawn`), or (b) protocol-based `niyam bhai Kaam { kaam bhai chalao(): i64; }` so callers pass a state struct without needing closures.
+3. **Fixed vs. Growable Stacks (`TAG_REF` Safety)**:
+   - Bhailang has no compiler stack-probe prologue, and `khud` / struct returns pass interior stack pointers (`TAG_REF`). Relocating/copying a stack would invalidate `TAG_REF` pointers.
+   - Use **fixed virtual `mmap` stacks** (e.g., 128 KiB + 4 KiB `PROT_NONE` guard page). Linux commits physical 4 KiB pages lazily on page fault, giving near-zero RSS for idle goroutines while preserving `TAG_REF` pointer stability.
+4. **Blocking Syscall Starvation**:
+   - Provide `chala_soja(ms)` backed by the `epoll_wait` timeout / min-heap timer wheel instead of `nanosleep`, and optionally offload blocking file/DNS ops to a small helper thread pool.
+
+### Context Switch & Netpoller Mechanics (x86-64)
+
+- **User-space switch (`__rt_g_switch(rdi: *G old, rsi: *G new)`)**:
+  - Push `rbx, rbp, r12, r13, r14, r15`; save `fs:[0]` & `fs:[8]` into `[rdi + G_CUR_ARENA]` / `[rdi + G_DEF_ARENA]`; store `rsp` to `[rdi + G_RSP]`.
+  - Load `rsp` from `[rsi + G_RSP]`; restore `fs:[0]` & `fs:[8]` from `[rsi + ...]`; pop `r15..rbx`; `ret` (jumps into `new`'s saved `rip` or initial trampoline).
+- **Netpoller (`lib/tcp.bhai` / `lib/udp.bhai` integration)**:
+  - Set `O_NONBLOCK` (`fcntl` 72) on sockets when running under the M:N scheduler; on `-EAGAIN` (`-11`), register `(fd, EPOLLIN/EPOLLOUT | EPOLLET | EPOLLONESHOT, g_ptr)` via `SYS_EPOLL_CTL` (233) and call `g_park()`. An epoll loop (`SYS_EPOLL_WAIT` 232) wakes and re-enqueues `g_ptr` when the fd is ready.
+
+### Two-Stage Concurrency Roadmap
+
+- **PR13 (`dhaga` — 1:1 OS Threads)**: Ship TLS (`arch_prctl` + `clone`), thread-safe shared heap (`__rt_heap_lock`), `Tala` (`Mutex`), `AtomicI64`, `IntSandesh`/`ShabdSandesh`, and `dhaga_spawn` first. Every piece of this infrastructure (worker threads `M`, `%fs:` TLS, shared heap, futexes, and channels) is the exact foundation required for M:N scheduling.
+- **PR14 (`chala` — M:N Goroutines + Netpoller)**: Layer `G` stacks, `__rt_g_switch`, per-`M` work-stealing runqueues, and the `epoll` netpoller on top of `dhaga` worker threads for high-concurrency network servers.

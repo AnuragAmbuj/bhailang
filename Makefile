@@ -27,7 +27,13 @@ LIBS = lib/io.bhai \
        lib/samuh.bhai \
        lib/jaal.bhai \
        lib/tcp.bhai \
-       lib/udp.bhai
+       lib/udp.bhai \
+       lib/prakriya.bhai \
+       lib/dns.bhai \
+       lib/tls.bhai \
+       lib/json.bhai \
+       lib/krypto.bhai \
+       lib/dhaga.bhai
 
 TARGET = bhaic
 

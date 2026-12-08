@@ -1,0 +1,86 @@
+hi bhai
+    mangao bhai "dns";
+    mangao bhai "tls";
+    mangao bhai "udp";
+    mangao bhai "prakriya";
+
+    bol bhai "is_ipv4 127.0.0.1:", dns.is_ipv4("127.0.0.1");
+    bol bhai "is_ipv4 256.1.1.1:", dns.is_ipv4("256.1.1.1");
+    bol bhai "is_ipv4 example.com:", dns.is_ipv4("example.com");
+
+    bhai ye hai r_ip = dns.resolve("127.0.0.1");
+    bol bhai "resolve ip:", r_ip.ok, r_ip.ip;
+
+    bhai ye hai r_local = dns.resolve("localhost");
+    bol bhai "resolve localhost:", r_local.ok, r_local.ip;
+
+    bhai ye hai ns = dns.resolv_nameserver();
+    bol bhai "nameserver valid:", dns.is_ipv4(ns);
+
+    // Offline loopback UDP mock DNS server
+    bhai ye hai srv_res = udp.bind("127.0.0.1", 19885);
+    agar bhai (!srv_res.ok) {
+        bol bhai "mock dns bind failed:", srv_res.err;
+        exit_bhai(1);
+    }
+    bhai ye hai srv = srv_res.sock;
+
+    bhai ye hai fk = prakriya.fork_karo();
+    agar bhai (!fk.ok) {
+        bol bhai "fork failed:", fk.err;
+        exit_bhai(1);
+    }
+
+    agar bhai (fk.val == 0) {
+        srv.set_timeout(2000, 2000);
+        bhai ye hai req = srv.lo_se(512);
+        agar bhai (req.ok && req.n >= 12) {
+            // Echo query header + question, set QR=1, ANCOUNT=1, append compressed A record 93.184.216.34
+            bhai ye hai resp = buf_new(req.n + 16);
+            bhai ye hai i = 0;
+            jab tak bhai (i < req.n) {
+                resp[i] = req.data[i];
+                i = i + 1;
+            }
+            resp[2] = 129;
+            resp[3] = 128;
+            resp[6] = 0;
+            resp[7] = 1;
+            bhai ye hai off = req.n;
+            // Name pointer to offset 12 (0xC00C)
+            resp[off] = 192;
+            resp[off + 1] = 12;
+            // TYPE = A (1), CLASS = IN (1)
+            resp[off + 2] = 0;
+            resp[off + 3] = 1;
+            resp[off + 4] = 0;
+            resp[off + 5] = 1;
+            // TTL = 60
+            resp[off + 6] = 0;
+            resp[off + 7] = 0;
+            resp[off + 8] = 0;
+            resp[off + 9] = 60;
+            // RDLENGTH = 4
+            resp[off + 10] = 0;
+            resp[off + 11] = 4;
+            // IP = 93.184.216.34
+            resp[off + 12] = 93;
+            resp[off + 13] = 184;
+            resp[off + 14] = 216;
+            resp[off + 15] = 34;
+
+            bhai ye hai rpkt = buf_slice_to_str(resp, 0, req.n + 16);
+            srv.bhejo_ko(req.peer_ip, req.peer_port, rpkt);
+        }
+        srv.band();
+        exit_bhai(0);
+    }
+
+    srv.band();
+    bhai ye hai r_mock = dns.resolve_with_server("example.bhai", "127.0.0.1", 19885);
+    prakriya.wait_pid(fk.val, galat);
+    bol bhai "mock dns:", r_mock.ok, r_mock.ip, r_mock.err;
+
+    bhai ye hai bad_tls = tls.connect("", 443);
+    bol bhai "tls bad host:", bad_tls.ok, bad_tls.err;
+bye bhai

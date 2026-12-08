@@ -44,6 +44,7 @@ err_struct_collide: .asciz ": name already used\n"
 err_uninit_local:   .asciz ": struct variable must be initialized\n"
 err_missing_field:  .asciz ": missing struct field in literal\n"
 err_expect_colon:   .asciz ": expected ':'\n"
+err_expect_comma:   .asciz ": expected ','\n"
 err_dup_field_init: .asciz ": duplicate struct field in literal\n"
 err_proto_ctx:      .asciz ": protocol value not allowed here\n"
 err_proto_impl:     .asciz ": struct does not implement protocol\n"
@@ -91,6 +92,18 @@ bi_buf_slice_to_str:.asciz "buf_slice_to_str"
 bi_net_sendto:      .asciz "net_sendto"
 bi_net_recvfrom:    .asciz "net_recvfrom"
 bi_net_accept_addr: .asciz "net_accept_addr"
+bi_str_ptr:         .asciz "str_ptr"
+bi_mem_free:        .asciz "mem_free"
+bi_atomic_load:     .asciz "atomic_load"
+bi_atomic_store:    .asciz "atomic_store"
+bi_atomic_add:      .asciz "atomic_add"
+bi_atomic_cas:      .asciz "atomic_cas"
+bi_futex_wait:      .asciz "futex_wait"
+bi_futex_wake:      .asciz "futex_wake"
+bi_dhaga_spawn:     .asciz "dhaga_spawn"
+bi_thread_join:     .asciz "thread_join"
+bi_thread_detach:   .asciz "thread_detach"
+bi_thread_tid:      .asciz "thread_tid"
 
 # Hinglish built-in aliases
 hi_lambai:          .asciz "lambai"
@@ -263,12 +276,74 @@ ins_call_bi_buf_slice_to_str: .asciz "    call __bhai_buf_slice_to_str\n"
 ins_call_bi_net_sendto:    .asciz "    call __bhai_net_sendto\n"
 ins_call_bi_net_recvfrom:  .asciz "    call __bhai_net_recvfrom\n"
 ins_call_bi_net_accept_addr: .asciz "    call __bhai_net_accept_addr\n"
+ins_call_bi_str_ptr:       .asciz "    call __bhai_str_ptr\n"
+ins_call_bi_mem_free:      .asciz "    call __bhai_mem_free\n"
+ins_call_bi_atomic_load:   .asciz "    call __bhai_atomic_load\n"
+ins_call_bi_atomic_store:  .asciz "    call __bhai_atomic_store\n"
+ins_call_bi_atomic_add:    .asciz "    call __bhai_atomic_add\n"
+ins_call_bi_atomic_cas:    .asciz "    call __bhai_atomic_cas\n"
+ins_call_bi_futex_wait:    .asciz "    call __bhai_futex_wait\n"
+ins_call_bi_futex_wake:    .asciz "    call __bhai_futex_wake\n"
+ins_call_bi_thread_join:   .asciz "    call __bhai_thread_join\n"
+ins_call_bi_thread_detach: .asciz "    call __bhai_thread_detach\n"
+ins_call_bi_thread_tid:    .asciz "    call __bhai_thread_self_tid\n"
+ins_ds_mov_rsi_rax:        .asciz "    mov rsi, rax\n"
+ins_ds_lea_rdi_1:          .asciz "    lea rdi, ["
+ins_ds_lea_rdi_2:          .asciz " + rip]\n    call __bhai_thread_spawn\n"
+ins_glob_load_1:           .asciz "    mov rax, qword ptr [__g_"
+ins_glob_load_2:           .asciz " + rip]\n    mov rdx, qword ptr [__g_"
+ins_glob_load_3:           .asciz " + 8 + rip]\n"
+ins_glob_store_1:          .asciz "    mov qword ptr [__g_"
+ins_glob_store_2:          .asciz " + rip], rax\n    mov qword ptr [__g_"
+ins_glob_store_3:          .asciz " + 8 + rip], rdx\n"
+ins_glob_store_rax_1:      .asciz "    mov qword ptr [__g_"
+ins_glob_store_rax_2:      .asciz " + rip], rax\n"
+ins_lea_rdx_glob:          .asciz "    lea rdx, [__g_"
+ins_lea_rdi_glob:          .asciz "    lea rdi, [__g_"
+ins_lea_rsi_glob:          .asciz "    lea rsi, [__g_"
+ins_lea_r10_glob:          .asciz "    lea r10, [__g_"
+ins_lea_r11_glob:          .asciz "    lea r11, [__g_"
+ins_glob_plus:             .asciz " + "
+ins_glob_rip_nl:           .asciz " + rip]\n"
 ins_call_promote:          .asciz "    call __bhai_promote\n"
 ins_pop_pair:              .asciz "    pop rdx\n    pop rax\n"
 ins_init_arena_64k:        .asciz "    mov rdi, 1\n    mov rsi, 65536\n    call __bhai_arena_new\n"
 ins_mov_rax_ref:           .asciz "    mov rax, 11\n"
 ins_mov_rax_imm:           .asciz "    mov rax, "
 ins_call_pfx:              .asciz "    call "
+ins_ext_ld_tag_1:          .asciz "    mov rax, qword ptr [rsp + "
+ins_ext_ld_tag_2:          .asciz "]\n    mov r10, qword ptr [rsp + "
+ins_ext_ld_tag_3:          .asciz "]\n"
+ins_ext_f_chk:             .asciz "    cmp rax, 9\n    je .L"
+ins_ext_f_cvt_1:           .asciz "    cvtsi2sd xmm"
+ins_ext_f_cvt_2:           .asciz ", r10\n    jmp .L"
+ins_ext_f_movq_1:          .asciz "    movq xmm"
+ins_ext_f_movq_2:          .asciz ", r10\n"
+ins_ext_gp_chk_1:          .asciz "    cmp rax, 3\n    je .L"
+ins_ext_gp_chk_2:          .asciz "    cmp rax, 7\n    je .L"
+ins_ext_gp_s_body:         .asciz "    add r10, 8\n    jmp .L"
+ins_ext_gp_b_body:         .asciz "    mov r10, qword ptr [r10 + 16]\n"
+ins_ext_mov_gp_1:          .asciz "    mov "
+ins_ext_mov_gp_2:          .asciz ", r10\n"
+ins_ext_xor_eax:           .asciz "    xor eax, eax\n"
+ins_ext_mov_eax:           .asciz "    mov eax, "
+ins_ext_ret_void:          .asciz "    xor rax, rax\n    xor rdx, rdx\n"
+ins_ext_ret_i8:            .asciz "    movsx rdx, al\n    mov rax, 4\n"
+ins_ext_ret_i16:           .asciz "    movsx rdx, ax\n    mov rax, 5\n"
+ins_ext_ret_i32:           .asciz "    movsxd rdx, eax\n    mov rax, 6\n"
+ins_ext_ret_i64:           .asciz "    mov rdx, rax\n    mov rax, 1\n"
+ins_ext_ret_bool:          .asciz "    test eax, eax\n    setne dl\n    movzx rdx, dl\n    mov rax, 2\n"
+ins_ext_ret_f64:           .asciz "    movq rdx, xmm0\n    mov rax, 9\n"
+ins_ext_ret_str:           .asciz "    mov rdi, rax\n    call __bhai_cstr_to_shabd\n"
+ext_gp_rdi:                .asciz "rdi"
+ext_gp_rsi:                .asciz "rsi"
+ext_gp_rdx:                .asciz "rdx"
+ext_gp_rcx:                .asciz "rcx"
+ext_gp_r8:                 .asciz "r8"
+ext_gp_r9:                 .asciz "r9"
+.align 8
+ext_gp_regs:
+    .quad ext_gp_rdi, ext_gp_rsi, ext_gp_rdx, ext_gp_rcx, ext_gp_r8, ext_gp_r9
 ins_store_rdx_neg:         .asciz "    mov qword ptr [rbp - "
 ins_store_rdx_tail:        .asciz "], rdx\n"
 ins_lea_rdx_neg:           .asciz "    lea rdx, [rbp - "
@@ -496,6 +571,62 @@ emit_store_var:
     pop rbx
     ret
 
+# emit_load_global(rdi: global_id)
+emit_load_global:
+    push rbx
+    mov rbx, rdi
+    lea rdi, [ins_glob_load_1]
+    call emit_cstr
+    mov rdi, rbx
+    call emit_int
+    lea rdi, [ins_glob_load_2]
+    call emit_cstr
+    mov rdi, rbx
+    call emit_int
+    lea rdi, [ins_glob_load_3]
+    call emit_cstr
+    pop rbx
+    ret
+
+# emit_store_global(rdi: global_id)
+emit_store_global:
+    push rbx
+    mov rbx, rdi
+    lea rdi, [ins_glob_store_1]
+    call emit_cstr
+    mov rdi, rbx
+    call emit_int
+    lea rdi, [ins_glob_store_2]
+    call emit_cstr
+    mov rdi, rbx
+    call emit_int
+    lea rdi, [ins_glob_store_3]
+    call emit_cstr
+    pop rbx
+    ret
+
+# emit_load_sym(rdi: sym_ptr)
+emit_load_sym:
+    mov rax, qword ptr [rdi + 112]
+    cmp rax, 0
+    jl .Lels_local
+    mov rdi, rax
+    jmp emit_load_global
+.Lels_local:
+    mov rdi, qword ptr [rdi + 72]
+    jmp emit_load_var
+
+# emit_store_sym(rdi: sym_ptr)
+emit_store_sym:
+    mov rax, qword ptr [rdi + 112]
+    cmp rax, 0
+    jl .Less_local
+    mov rdi, rax
+    jmp emit_store_global
+.Less_local:
+    mov rdi, qword ptr [rdi + 72]
+    jmp emit_store_var
+
 # emit_type_cast(rdi: var_type) - if var_type in {TAG_I8, TAG_I16, TAG_I32, TAG_I64}, casts (rax, rdx)
 emit_type_cast:
     test rdi, rdi
@@ -590,6 +721,65 @@ emit_addr_stack:
     call emit_cstr
     pop rbx
     ret
+
+# emit_addr_global(rdi: regid, rsi: global_id, rdx: field_off) -> lea reg, [__g_<id> (+ field_off) + rip]
+emit_addr_global:
+    push rbx
+    push r12
+    push r13
+    mov rbx, rdi
+    mov r12, rsi
+    mov r13, rdx
+    cmp rbx, 1
+    je .Leag_rdi
+    cmp rbx, 2
+    je .Leag_rsi
+    cmp rbx, 3
+    je .Leag_r10
+    cmp rbx, 4
+    je .Leag_r11
+    lea rdi, [ins_lea_rdx_glob]
+    jmp .Leag_emit
+.Leag_rdi:
+    lea rdi, [ins_lea_rdi_glob]
+    jmp .Leag_emit
+.Leag_rsi:
+    lea rdi, [ins_lea_rsi_glob]
+    jmp .Leag_emit
+.Leag_r10:
+    lea rdi, [ins_lea_r10_glob]
+    jmp .Leag_emit
+.Leag_r11:
+    lea rdi, [ins_lea_r11_glob]
+.Leag_emit:
+    call emit_cstr
+    mov rdi, r12
+    call emit_int
+    test r13, r13
+    jz .Leag_tail
+    lea rdi, [ins_glob_plus]
+    call emit_cstr
+    mov rdi, r13
+    call emit_int
+.Leag_tail:
+    lea rdi, [ins_glob_rip_nl]
+    call emit_cstr
+    pop r13
+    pop r12
+    pop rbx
+    ret
+
+# emit_addr_sym(rdi: regid, rsi: sym_ptr, rdx: field_off)
+emit_addr_sym:
+    mov rax, qword ptr [rsi + 112]
+    cmp rax, 0
+    jl .Leas_sym_local
+    mov rsi, rax
+    jmp emit_addr_global
+.Leas_sym_local:
+    mov rsi, qword ptr [rsi + 72]
+    sub rsi, rdx
+    jmp emit_addr_stack
 
 # emit_addr_stack_pos(rdi: regid, rsi: distance) -> lea reg, [rbp + distance]
 emit_addr_stack_pos:
@@ -834,7 +1024,7 @@ emit_field_store:
     mov r14, rcx
 
     test r12, r12
-    jnz .Lefs_khud
+    jnz .Lefs_ptr_base
 
     mov rcx, r13
     sub rcx, r14
@@ -869,12 +1059,21 @@ emit_field_store:
     call emit_cstr
     jmp .Lefs_done
 
-.Lefs_khud:
+.Lefs_ptr_base:
+    cmp r12, 2
+    je .Lefs_global
     # Load the receiver base address; the field offset is added by the
     # store instruction below, so do not add it here.
     mov rdi, 1
     xor rsi, rsi
     call emit_addr_khud
+    jmp .Lefs_ptr_store
+.Lefs_global:
+    mov rdi, 1
+    mov rsi, r13
+    xor rdx, rdx
+    call emit_addr_global
+.Lefs_ptr_store:
     cmp rbx, TAG_BOOL
     je .Lefs_k_8
     cmp rbx, TAG_I8
@@ -919,16 +1118,24 @@ emit_struct_value_ref:
     mov rcx, rsi
     mov r14, rdx
     test rbx, rbx
-    jnz .Lesvr_khud
+    jnz .Lesvr_nonstack
     mov rdi, 0
     mov rsi, rcx
     sub rsi, r14
     call emit_addr_stack
     jmp .Lesvr_tag
-.Lesvr_khud:
+.Lesvr_nonstack:
+    cmp rbx, 2
+    je .Lesvr_global
     mov rdi, 0
     mov rsi, r14
     call emit_addr_khud
+    jmp .Lesvr_tag
+.Lesvr_global:
+    mov rdi, 0
+    mov rsi, rcx
+    mov rdx, r14
+    call emit_addr_global
 .Lesvr_tag:
     lea rdi, [ins_mov_rax_ref]
     call emit_cstr
@@ -944,6 +1151,7 @@ emit_copy_value_to_local:
     mov rdi, 1
     mov rsi, rbx
     call emit_addr_stack
+.Lecv_copy_body:
     lea rdi, [ins_mov_rsi_rdx]
     call emit_cstr
     lea rdi, [ins_mov_rax_imm]
@@ -956,6 +1164,154 @@ emit_copy_value_to_local:
     call emit_cstr
     lea rdi, [ins_call_mem_copy]
     call emit_cstr
+    pop r12
+    pop rbx
+    ret
+
+# emit_copy_value_to_global(rdi: global_id, rsi: size) - source address is in rdx
+emit_copy_value_to_global:
+    push rbx
+    push r12
+    mov rbx, rdi
+    mov r12, rsi
+    mov rdi, 1
+    mov rsi, rbx
+    xor rdx, rdx
+    call emit_addr_global
+    jmp .Lecv_copy_body
+
+# emit_proto_copy_target(rdi: stack_off, rsi: global_id, rdx: capacity)
+emit_proto_copy_target:
+    push rbx
+    push r12
+    mov rbx, rdx
+    cmp rsi, 0
+    jl .Lepct_local
+    mov r12, rsi
+    mov rdi, 1
+    mov rsi, r12
+    xor rdx, rdx
+    call emit_addr_global
+    jmp .Lepct_call
+.Lepct_local:
+    mov rsi, rdi
+    mov rdi, 1
+    call emit_addr_stack
+.Lepct_call:
+    lea rdi, [ins_mov_rsi_r15]
+    call emit_cstr
+    lea rdi, [ins_mov_rdx_imm]
+    call emit_cstr
+    mov rdi, rbx
+    call emit_int
+    lea rdi, [cg_nl]
+    call emit_cstr
+    lea rdi, [ins_call_proto_copy]
+    call emit_cstr
+    pop r12
+    pop rbx
+    ret
+
+# emit_proto_box_target(rdi: stack_off, rsi: global_id, rdx: proto_type, rcx: struct_type)
+emit_proto_box_target:
+    push rbx
+    push r12
+    push r13
+    push r14
+    mov rbx, rdi
+    mov r12, rsi
+    mov r13, rdx
+    mov r14, rcx
+
+    mov rdi, r13
+    call type_size
+    mov qword ptr [tmp_proto_off], rax
+
+    lea rdi, [ins_lea_rax_rip]
+    call emit_cstr
+    mov rdi, r13
+    call protocol_ptr_for_id
+    mov rdi, rax
+    mov rsi, r14
+    call emit_proto_table_label
+    lea rdi, [ins_brk_nl]
+    call emit_cstr
+
+    cmp r12, 0
+    jl .Lepbt_local_hdr
+    lea rdi, [ins_glob_store_rax_1]
+    call emit_cstr
+    mov rdi, r12
+    call emit_int
+    lea rdi, [ins_glob_store_rax_2]
+    call emit_cstr
+    jmp .Lepbt_copy
+.Lepbt_local_hdr:
+    lea rdi, [ins_store_rax_neg]
+    call emit_cstr
+    mov rdi, rbx
+    call emit_int
+    lea rdi, [ins_store_rax_tail]
+    call emit_cstr
+
+.Lepbt_copy:
+    mov rdi, r14
+    call struct_ptr_for_id
+    mov rax, qword ptr [rax + 80]
+    mov qword ptr [tmp_recv_off], rax
+
+    cmp r12, 0
+    jl .Lepbt_local_copy
+    mov rdi, 1
+    mov rsi, r12
+    mov rdx, 8
+    call emit_addr_global
+    jmp .Lepbt_do_copy
+.Lepbt_local_copy:
+    mov rdi, 1
+    mov rsi, rbx
+    sub rsi, 8
+    call emit_addr_stack
+.Lepbt_do_copy:
+    lea rdi, [ins_mov_rsi_r15]
+    call emit_cstr
+    lea rdi, [ins_mov_rdx_imm]
+    call emit_cstr
+    mov rdi, qword ptr [tmp_recv_off]
+    call emit_int
+    lea rdi, [cg_nl]
+    call emit_cstr
+    lea rdi, [ins_call_mem_copy]
+    call emit_cstr
+
+    cmp r12, 0
+    jl .Lepbt_local_zero
+    mov rdi, 1
+    mov rsi, r12
+    mov rdx, 8
+    add rdx, qword ptr [tmp_recv_off]
+    call emit_addr_global
+    jmp .Lepbt_do_zero
+.Lepbt_local_zero:
+    mov rdi, 1
+    mov rsi, rbx
+    sub rsi, 8
+    sub rsi, qword ptr [tmp_recv_off]
+    call emit_addr_stack
+.Lepbt_do_zero:
+    lea rdi, [ins_mov_rsi_imm]
+    call emit_cstr
+    mov rdi, qword ptr [tmp_proto_off]
+    sub rdi, 8
+    sub rdi, qword ptr [tmp_recv_off]
+    call emit_int
+    lea rdi, [cg_nl]
+    call emit_cstr
+    lea rdi, [ins_call_mem_zero]
+    call emit_cstr
+
+    pop r14
+    pop r13
     pop r12
     pop rbx
     ret
@@ -2049,12 +2405,16 @@ parse_program:
     mov qword ptr [loop_depth], 0
     mov qword ptr [user_fn_count], 0
     mov qword ptr [all_fns_len], 0
+    mov qword ptr [globals_bss_len], 0
+    mov qword ptr [next_global_id], 0
+    mov qword ptr [global_sym_count], 0
     mov qword ptr [in_function], 0
     call sym_init
     call struct_reset
     call protocol_reset
     mov qword ptr [module_import_count], 0
     mov qword ptr [cur_module_id], 0
+    mov qword ptr [used_extern_c], 0
 
     mov rdi, TOK_HI_BHAI
     lea rsi, [err_expect_hi]
@@ -2080,6 +2440,8 @@ parse_program:
     je .Lpp_p1_proto
     cmp rax, TOK_KAAM_BHAI
     je .Lpp_p1_fn
+    cmp rax, TOK_BAHAR_KAAM_BHAI
+    je .Lpp_p1_extern_fn
     cmp rax, TOK_LBRACE
     je .Lpp_p1_brace
     call advance_tok
@@ -2092,6 +2454,9 @@ parse_program:
     jmp .Lpp_pass1_loop
 .Lpp_p1_fn:
     call pre_register_fn_sig
+    jmp .Lpp_pass1_loop
+.Lpp_p1_extern_fn:
+    call parse_extern_fn_decl
     jmp .Lpp_pass1_loop
 .Lpp_p1_brace:
     call skip_brace_block
@@ -2112,6 +2477,8 @@ parse_program:
     je .Lpp_import_order_err
     cmp rax, TOK_KAAM_BHAI
     je .Lpp_fn_def
+    cmp rax, TOK_BAHAR_KAAM_BHAI
+    je .Lpp_skip_extern_decl
     cmp rax, TOK_DHANCHA_BHAI
     je .Lpp_skip_decl
     cmp rax, TOK_NIYAM_BHAI
@@ -2125,6 +2492,9 @@ parse_program:
 
 .Lpp_skip_decl:
     call skip_to_and_skip_brace_block
+    jmp .Lpp_loop
+.Lpp_skip_extern_decl:
+    call skip_extern_fn_decl
     jmp .Lpp_loop
 
 .Lpp_missing_bye:
@@ -2342,6 +2712,105 @@ parse_fn_sig:
     pop r13
     pop r12
     pop rbx
+    ret
+
+# parse_extern_fn_decl() -> Pass 1: parses 'bahar kaam bhai name(p1: t1, ...): ret_type;'
+parse_extern_fn_decl:
+    push rbx
+    push r12
+    push r13
+    push r14
+
+    mov qword ptr [tmp_fn_ret_type], 0
+    mov qword ptr [tmp_fn_recv_type], 0
+    mov qword ptr [in_method], 0
+
+    xor rcx, rcx
+.Lpefd_zero_params:
+    cmp rcx, MAX_PARAMS
+    jge .Lpefd_zero_done
+    mov qword ptr [fn_param_types_buf + rcx * 8], 0
+    inc rcx
+    jmp .Lpefd_zero_params
+.Lpefd_zero_done:
+
+    call advance_tok          # consume 'bahar kaam bhai'
+
+    call peek_tok
+    cmp rax, TOK_IDENT
+    jne .Lpefd_err_id
+    mov r12, rdx              # sym_name ptr
+    mov r13, rcx              # sym_name len
+    call advance_tok
+
+    mov rdi, r12
+    mov rsi, r13
+    call module_alias_conflict
+    test rax, rax
+    jnz .Lpefd_mod_collide
+
+    mov rdi, TOK_LPAREN
+    lea rsi, [err_expect_lparen]
+    call expect_tok
+
+    call parse_arg_types      # rax = param_count
+    mov r14, rax
+    cmp r14, 6
+    jg .Lpefd_too_many_args
+
+    mov rdi, TOK_RPAREN
+    lea rsi, [err_expect_rparen]
+    call expect_tok
+
+    call peek_tok
+    cmp rax, TOK_COLON
+    jne .Lpefd_no_ret
+    call advance_tok
+    call parse_type
+    mov qword ptr [tmp_fn_ret_type], rax
+.Lpefd_no_ret:
+    mov rdi, TOK_SEMICOLON
+    lea rsi, [err_expect_semi]
+    call expect_tok
+
+    mov rdi, r12
+    mov rsi, r13
+    mov rdx, r14
+    mov rcx, qword ptr [tmp_fn_ret_type]
+    xor r8, r8
+    call fn_add
+    mov qword ptr [rax + 232], 2    # body_parsed = 2 (extern C)
+    mov qword ptr [used_extern_c], 1
+
+    pop r14
+    pop r13
+    pop r12
+    pop rbx
+    ret
+.Lpefd_err_id:
+    lea rdi, [err_expect_ident]
+    call parse_error
+.Lpefd_mod_collide:
+    lea rdi, [err_module_collide]
+    call parse_error
+.Lpefd_too_many_args:
+    lea rdi, [err_arg_count]
+    call parse_error
+
+# skip_extern_fn_decl() -> Pass 2: skips 'bahar kaam bhai ... ;'
+skip_extern_fn_decl:
+    call advance_tok          # consume 'bahar kaam bhai'
+.Lsefd_loop:
+    call peek_tok
+    cmp rax, TOK_SEMICOLON
+    je .Lsefd_done
+    cmp rax, TOK_EOF
+    je .Lsefd_eof
+    call advance_tok
+    jmp .Lsefd_loop
+.Lsefd_done:
+    call advance_tok
+.Lsefd_eof:
     ret
 
 # pre_register_fn_sig() -> Pass 1: registers kaam bhai signature and skips '{ ... }'
@@ -2722,6 +3191,10 @@ parse_stmt:
     mov r12, qword ptr [rax + 72]  # base offset
     mov r13, qword ptr [rax + 80]  # current type
     xor r14, r14                   # base kind = stack
+    cmp qword ptr [rax + 112], 0
+    jl .Lpsl_base_done
+    mov r12, qword ptr [rax + 112] # global_id
+    mov r14, 2                     # base kind = global
     jmp .Lpsl_base_done
 
 .Lpsl_khud:
@@ -2788,16 +3261,24 @@ parse_stmt:
     call type_size
     mov rbx, rax                  # size
     test r14, r14
-    jnz .Lpsl_struct_khud
+    jnz .Lpsl_struct_nonstack
     mov rdi, 1
     mov rsi, r12
     sub rsi, r15
     call emit_addr_stack
     jmp .Lpsl_struct_copy
-.Lpsl_struct_khud:
+.Lpsl_struct_nonstack:
+    cmp r14, 2
+    je .Lpsl_struct_global
     mov rdi, 1
     mov rsi, r15
     call emit_addr_khud
+    jmp .Lpsl_struct_copy
+.Lpsl_struct_global:
+    mov rdi, 1
+    mov rsi, r12
+    mov rdx, r15
+    call emit_addr_global
 .Lpsl_struct_copy:
     lea rdi, [ins_mov_rsi_rdx]
     call emit_cstr
@@ -3376,9 +3857,15 @@ emit_region_cleanup:
     mov rdx, rbx
     mov rcx, r14
     call sym_add_sized
+    cmp rdx, 0
+    jl .Lps_vd_struct_local
+    mov rdi, rdx
+    mov rsi, r14
+    call emit_copy_value_to_global
+    jmp .Lps_vd_finish
+.Lps_vd_struct_local:
     mov rdi, rax
     mov rsi, r14
-    mov rdx, r15
     call emit_copy_value_to_local
     jmp .Lps_vd_finish
 
@@ -3414,23 +3901,10 @@ emit_region_cleanup:
     mov rdx, rbx
     mov rcx, rax
     call sym_add_sized
-    mov qword ptr [tmp_proto_slot], rax  # local offset
-    lea rdi, [ins_lea_rdi_neg]
-    call emit_cstr
-    mov rdi, qword ptr [tmp_proto_slot]
-    call emit_int
-    lea rdi, [ins_brk_nl]
-    call emit_cstr
-    lea rdi, [ins_mov_rsi_r15]
-    call emit_cstr
-    lea rdi, [ins_mov_rdx_imm]
-    call emit_cstr
-    mov rdi, qword ptr [tmp_proto_off]
-    call emit_int
-    lea rdi, [cg_nl]
-    call emit_cstr
-    lea rdi, [ins_call_proto_copy]
-    call emit_cstr
+    mov rdi, rax
+    mov rsi, rdx
+    mov rdx, qword ptr [tmp_proto_off]
+    call emit_proto_copy_target
     jmp .Lps_vd_finish
 
 .Lps_vd_proto_box:
@@ -3438,75 +3912,16 @@ emit_region_cleanup:
     call emit_cstr
     mov rdi, rbx
     call type_size
-    mov qword ptr [tmp_proto_off], rax   # capacity
     mov rdi, r12
     mov rsi, r13
     mov rdx, rbx
     mov rcx, rax
     call sym_add_sized
-    mov qword ptr [tmp_proto_slot], rax  # local offset
-    mov rax, qword ptr [expr_type]
-    mov qword ptr [tmp_struct_type], rax # struct type id
-
-    # Store the dispatch table pointer at the start of the local.
-    lea rdi, [ins_lea_rax_rip]
-    call emit_cstr
-    mov rdi, rbx
-    call protocol_ptr_for_id
     mov rdi, rax
-    mov rsi, qword ptr [tmp_struct_type]
-    call emit_proto_table_label
-    lea rdi, [ins_brk_nl]
-    call emit_cstr
-    lea rdi, [ins_store_rax_neg]
-    call emit_cstr
-    mov rdi, qword ptr [tmp_proto_slot]
-    call emit_int
-    lea rdi, [ins_store_rax_tail]
-    call emit_cstr
-
-    # Copy the struct bytes into the payload area.
-    mov rdi, qword ptr [tmp_struct_type]
-    call struct_ptr_for_id
-    mov rax, qword ptr [rax + 80]        # struct size
-    mov qword ptr [tmp_recv_off], rax
-    lea rdi, [ins_lea_rdi_neg]
-    call emit_cstr
-    mov rdi, qword ptr [tmp_proto_slot]
-    sub rdi, 8
-    call emit_int
-    lea rdi, [ins_brk_nl]
-    call emit_cstr
-    lea rdi, [ins_mov_rsi_r15]
-    call emit_cstr
-    lea rdi, [ins_mov_rdx_imm]
-    call emit_cstr
-    mov rdi, qword ptr [tmp_recv_off]
-    call emit_int
-    lea rdi, [cg_nl]
-    call emit_cstr
-    lea rdi, [ins_call_mem_copy]
-    call emit_cstr
-
-    # Zero the unused tail.
-    lea rdi, [ins_lea_rdi_neg]
-    call emit_cstr
-    mov rdi, qword ptr [tmp_proto_slot]
-    sub rdi, 8
-    sub rdi, qword ptr [tmp_recv_off]
-    call emit_int
-    lea rdi, [ins_brk_nl]
-    call emit_cstr
-    lea rdi, [ins_mov_rsi_imm]
-    call emit_cstr
-    mov rdi, qword ptr [tmp_proto_off]
-    sub rdi, 8
-    sub rdi, qword ptr [tmp_recv_off]
-    call emit_int
-    lea rdi, [cg_nl]
-    call emit_cstr
-    lea rdi, [ins_call_mem_zero]
-    call emit_cstr
+    mov rsi, rdx
+    mov rdx, rbx
+    mov rcx, qword ptr [expr_type]
+    call emit_proto_box_target
     jmp .Lps_vd_finish
 
 .Lps_vd_no_init:
@@ -3527,6 +3942,12 @@ emit_region_cleanup:
     mov rsi, r13
     mov rdx, rbx              # var_type
     call sym_add
+    cmp rdx, 0
+    jl .Lps_vd_store_local
+    mov rdi, rdx
+    call emit_store_global
+    jmp .Lps_vd_finish
+.Lps_vd_store_local:
     mov rdi, rax
     call emit_store_var
 
@@ -3610,12 +4031,11 @@ emit_region_cleanup:
     jz .Lps_assign_undef
     cmp qword ptr [rax + 96], 0
     jne .Lps_use_after_free
-    mov rax, qword ptr [rax + 72]
-    push rax                  # stack_offset
+    push rax                  # sym_ptr
     call advance_tok          # ident
     call advance_tok          # '['
     pop rdi
-    call emit_load_var
+    call emit_load_sym
     lea rdi, [ins_push_pair]
     call emit_cstr
     call parse_expr           # index -> (rax, rdx)
@@ -3710,8 +4130,8 @@ emit_region_cleanup:
     push rcx
     lea rdi, [ins_push_pair]
     call emit_cstr
-    mov rdi, rbx
-    call emit_load_var
+    mov rdi, r13
+    call emit_load_sym
     lea rdi, [ins_mov_unary_args]
     call emit_cstr
     lea rdi, [cg_pop_rhs]
@@ -3774,88 +4194,18 @@ emit_region_cleanup:
 .Lps_assign_proto_copy:
     mov rdi, r12
     call type_size
-    mov qword ptr [tmp_proto_off], rax
-    lea rdi, [ins_lea_rdi_neg]
-    call emit_cstr
-    mov rdi, rbx
-    call emit_int
-    lea rdi, [ins_brk_nl]
-    call emit_cstr
-    lea rdi, [ins_mov_rsi_r15]
-    call emit_cstr
-    lea rdi, [ins_mov_rdx_imm]
-    call emit_cstr
-    mov rdi, qword ptr [tmp_proto_off]
-    call emit_int
-    lea rdi, [cg_nl]
-    call emit_cstr
-    lea rdi, [ins_call_proto_copy]
-    call emit_cstr
+    mov rdx, rax
+    mov rdi, qword ptr [r13 + 72]
+    mov rsi, qword ptr [r13 + 112]
+    call emit_proto_copy_target
     jmp .Lps_assign_finish
 
 .Lps_assign_proto_box:
-    mov rdi, r12
-    call type_size
-    mov qword ptr [tmp_proto_off], rax
-    mov rax, qword ptr [expr_type]
-    mov qword ptr [tmp_struct_type], rax
-
-    lea rdi, [ins_lea_rax_rip]
-    call emit_cstr
-    mov rdi, r12
-    call protocol_ptr_for_id
-    mov rdi, rax
-    mov rsi, qword ptr [tmp_struct_type]
-    call emit_proto_table_label
-    lea rdi, [ins_brk_nl]
-    call emit_cstr
-    lea rdi, [ins_store_rax_neg]
-    call emit_cstr
-    mov rdi, rbx
-    call emit_int
-    lea rdi, [ins_store_rax_tail]
-    call emit_cstr
-
-    mov rdi, qword ptr [tmp_struct_type]
-    call struct_ptr_for_id
-    mov rax, qword ptr [rax + 80]
-    mov qword ptr [tmp_recv_off], rax
-    lea rdi, [ins_lea_rdi_neg]
-    call emit_cstr
-    mov rdi, rbx
-    sub rdi, 8
-    call emit_int
-    lea rdi, [ins_brk_nl]
-    call emit_cstr
-    lea rdi, [ins_mov_rsi_r15]
-    call emit_cstr
-    lea rdi, [ins_mov_rdx_imm]
-    call emit_cstr
-    mov rdi, qword ptr [tmp_recv_off]
-    call emit_int
-    lea rdi, [cg_nl]
-    call emit_cstr
-    lea rdi, [ins_call_mem_copy]
-    call emit_cstr
-
-    lea rdi, [ins_lea_rdi_neg]
-    call emit_cstr
-    mov rdi, rbx
-    sub rdi, 8
-    sub rdi, qword ptr [tmp_recv_off]
-    call emit_int
-    lea rdi, [ins_brk_nl]
-    call emit_cstr
-    lea rdi, [ins_mov_rsi_imm]
-    call emit_cstr
-    mov rdi, qword ptr [tmp_proto_off]
-    sub rdi, 8
-    sub rdi, qword ptr [tmp_recv_off]
-    call emit_int
-    lea rdi, [cg_nl]
-    call emit_cstr
-    lea rdi, [ins_call_mem_zero]
-    call emit_cstr
+    mov rdi, qword ptr [r13 + 72]
+    mov rsi, qword ptr [r13 + 112]
+    mov rdx, r12
+    mov rcx, qword ptr [expr_type]
+    call emit_proto_box_target
     jmp .Lps_assign_finish
 
 .Lps_assign_struct:
@@ -3868,8 +4218,9 @@ emit_region_cleanup:
     call type_size
     mov r15, rax                  # size
     mov rdi, 1
-    mov rsi, rbx
-    call emit_addr_stack          # dst -> rdi
+    mov rsi, r13
+    xor rdx, rdx
+    call emit_addr_sym            # dst -> rdi
     lea rdi, [ins_mov_rsi_rdx]
     call emit_cstr
     lea rdi, [ins_mov_rax_imm]
@@ -3887,8 +4238,8 @@ emit_region_cleanup:
 .Lps_assign_store:
     mov rdi, r12
     call emit_type_cast
-    mov rdi, rbx
-    call emit_store_var
+    mov rdi, r13
+    call emit_store_sym
 .Lps_assign_finish:
     mov rdi, TOK_SEMICOLON
     lea rsi, [err_expect_semi]
@@ -5532,7 +5883,6 @@ parse_primary:
     jne .Lps_use_after_free
     mov r8, qword ptr [rax + 80]
     mov qword ptr [expr_type], r8
-    mov rax, qword ptr [rax + 72]
     push rax
     call advance_tok
     pop rdi
@@ -5540,13 +5890,14 @@ parse_primary:
     cmp r8, TYPE_STRUCT_BASE
     jl .Lp_ident_scalar
     mov rsi, rdi
+    xor rdx, rdx
     mov rdi, 0
-    call emit_addr_stack
+    call emit_addr_sym
     lea rdi, [ins_mov_rax_ref]
     call emit_cstr
     ret
 .Lp_ident_scalar:
-    call emit_load_var
+    call emit_load_sym
     ret
 .Lp_undef:
     lea rdi, [err_undef_var]
@@ -5555,6 +5906,13 @@ parse_primary:
 .Lp_call:
     call advance_tok          # consume ident
     call advance_tok          # consume '('
+    mov rdi, qword ptr [rsp + 8]
+    mov rsi, qword ptr [rsp]
+    lea rdx, [bi_dhaga_spawn]
+    mov rcx, 11
+    call streq_len
+    test rax, rax
+    jnz .Lp_bi_dhaga_spawn
     mov rax, qword ptr [cur_tok_idx]
     mov qword ptr [last_call_arg_tok], rax
     call parse_call_args      # rax = arg_count, arg_types_buf filled
@@ -5583,6 +5941,14 @@ parse_primary:
     call streq_len
     test rax, rax
     jnz .Lp_bi_argc
+
+    mov rdi, r12
+    mov rsi, r13
+    lea rdx, [bi_thread_tid]
+    mov rcx, 10
+    call streq_len
+    test rax, rax
+    jnz .Lp_bi_thread_tid
 
     # 1-arg: len, argv, buf_new, buf_to_str, file_close, file_read_all, net_accept, exit_bhai
     mov rdi, r12
@@ -5697,6 +6063,46 @@ parse_primary:
     test rax, rax
     jnz .Lp_bi_mem_alloc
 
+    mov rdi, r12
+    mov rsi, r13
+    lea rdx, [bi_str_ptr]
+    mov rcx, 7
+    call streq_len
+    test rax, rax
+    jnz .Lp_bi_str_ptr
+
+    mov rdi, r12
+    mov rsi, r13
+    lea rdx, [bi_mem_free]
+    mov rcx, 8
+    call streq_len
+    test rax, rax
+    jnz .Lp_bi_mem_free
+
+    mov rdi, r12
+    mov rsi, r13
+    lea rdx, [bi_atomic_load]
+    mov rcx, 11
+    call streq_len
+    test rax, rax
+    jnz .Lp_bi_atomic_load
+
+    mov rdi, r12
+    mov rsi, r13
+    lea rdx, [bi_thread_join]
+    mov rcx, 11
+    call streq_len
+    test rax, rax
+    jnz .Lp_bi_thread_join
+
+    mov rdi, r12
+    mov rsi, r13
+    lea rdx, [bi_thread_detach]
+    mov rcx, 13
+    call streq_len
+    test rax, rax
+    jnz .Lp_bi_thread_detach
+
     # 2-arg: buf_push, file_write_all, net_listen, arena_alloc, mem_get_i64, mem_get_u8, mem_get_str, buf_set_len, net_accept_addr
     mov rdi, r12
     mov rsi, r13
@@ -5769,6 +6175,38 @@ parse_primary:
     call streq_len
     test rax, rax
     jnz .Lp_bi_net_accept_addr
+
+    mov rdi, r12
+    mov rsi, r13
+    lea rdx, [bi_atomic_store]
+    mov rcx, 12
+    call streq_len
+    test rax, rax
+    jnz .Lp_bi_atomic_store
+
+    mov rdi, r12
+    mov rsi, r13
+    lea rdx, [bi_atomic_add]
+    mov rcx, 10
+    call streq_len
+    test rax, rax
+    jnz .Lp_bi_atomic_add
+
+    mov rdi, r12
+    mov rsi, r13
+    lea rdx, [bi_futex_wait]
+    mov rcx, 10
+    call streq_len
+    test rax, rax
+    jnz .Lp_bi_futex_wait
+
+    mov rdi, r12
+    mov rsi, r13
+    lea rdx, [bi_futex_wake]
+    mov rcx, 10
+    call streq_len
+    test rax, rax
+    jnz .Lp_bi_futex_wake
 
     # 3-arg: file_open, file_read, file_write, net_socket, net_bind, net_connect, net_send, net_recv, mem_realloc, mem_set_i64, mem_set_u8, mem_set_str, mem_copy, buf_slice_to_str
     mov rdi, r12
@@ -5883,6 +6321,14 @@ parse_primary:
     test rax, rax
     jnz .Lp_bi_buf_slice_to_str
 
+    mov rdi, r12
+    mov rsi, r13
+    lea rdx, [bi_atomic_cas]
+    mov rcx, 10
+    call streq_len
+    test rax, rax
+    jnz .Lp_bi_atomic_cas
+
     # 4-arg: net_recvfrom
     mov rdi, r12
     mov rsi, r13
@@ -5958,7 +6404,10 @@ parse_primary:
     mov rdi, rax
     mov rsi, rbx
     call validate_call_args
-    mov rdi, qword ptr [tmp_call_fn]
+    mov rax, qword ptr [tmp_call_fn]
+    cmp qword ptr [rax + 232], 2
+    je .Lp_call_extern_c
+    mov rdi, rax
     mov rsi, rbx
     call emit_box_call_args
     mov rax, qword ptr [tmp_call_fn]
@@ -5998,12 +6447,225 @@ parse_primary:
     pop rbx
     ret
 
+.Lp_call_extern_c:
+    push r14
+    push r15
+    sub rsp, 32
+    mov r15, qword ptr [tmp_call_fn]
+    xor r12, r12              # arg index i = 0..rbx-1
+    xor r13, r13              # GP reg index (0..5)
+    xor r14, r14              # XMM reg index (0..5)
+
+.Lext_arg_loop:
+    cmp r12, rbx
+    jge .Lext_arg_done
+
+    # off = (rbx - 1 - r12) * 16
+    mov rax, rbx
+    dec rax
+    sub rax, r12
+    shl rax, 4
+    mov qword ptr [rsp], rax  # off
+
+    lea rdi, [ins_ext_ld_tag_1]
+    call emit_cstr
+    mov rdi, qword ptr [rsp]
+    call emit_int
+    lea rdi, [ins_ext_ld_tag_2]
+    call emit_cstr
+    mov rdi, qword ptr [rsp]
+    add rdi, 8
+    call emit_int
+    lea rdi, [ins_ext_ld_tag_3]
+    call emit_cstr
+
+    mov rax, qword ptr [r15 + 88 + r12 * 8]
+    cmp rax, TAG_F64
+    je .Lext_arg_f64
+
+    # GP arg -> rdi, rsi, rdx, rcx, r8, r9
+    call new_label
+    mov qword ptr [rsp + 8], rax   # lbl_str
+    call new_label
+    mov qword ptr [rsp + 16], rax  # lbl_buf
+    call new_label
+    mov qword ptr [rsp + 24], rax  # lbl_done
+
+    lea rdi, [ins_ext_gp_chk_1]
+    call emit_cstr
+    mov rdi, qword ptr [rsp + 8]
+    call emit_int
+    lea rdi, [cg_nl]
+    call emit_cstr
+
+    lea rdi, [ins_ext_gp_chk_2]
+    call emit_cstr
+    mov rdi, qword ptr [rsp + 16]
+    call emit_int
+    lea rdi, [cg_nl]
+    call emit_cstr
+
+    lea rdi, [ins_jmp]
+    call emit_cstr
+    mov rdi, qword ptr [rsp + 24]
+    call emit_label_ref
+    lea rdi, [cg_nl]
+    call emit_cstr
+
+    mov rdi, qword ptr [rsp + 8]
+    call emit_label_def
+    lea rdi, [ins_ext_gp_s_body]
+    call emit_cstr
+    mov rdi, qword ptr [rsp + 24]
+    call emit_int
+    lea rdi, [cg_nl]
+    call emit_cstr
+
+    mov rdi, qword ptr [rsp + 16]
+    call emit_label_def
+    lea rdi, [ins_ext_gp_b_body]
+    call emit_cstr
+
+    mov rdi, qword ptr [rsp + 24]
+    call emit_label_def
+    lea rdi, [ins_ext_mov_gp_1]
+    call emit_cstr
+    mov rdi, qword ptr [ext_gp_regs + r13 * 8]
+    call emit_cstr
+    lea rdi, [ins_ext_mov_gp_2]
+    call emit_cstr
+
+    inc r13
+    inc r12
+    jmp .Lext_arg_loop
+
+.Lext_arg_f64:
+    call new_label
+    mov qword ptr [rsp + 8], rax   # lbl_is_f64
+    call new_label
+    mov qword ptr [rsp + 16], rax  # lbl_done
+
+    lea rdi, [ins_ext_f_chk]
+    call emit_cstr
+    mov rdi, qword ptr [rsp + 8]
+    call emit_int
+    lea rdi, [cg_nl]
+    call emit_cstr
+
+    lea rdi, [ins_ext_f_cvt_1]
+    call emit_cstr
+    mov rdi, r14
+    call emit_int
+    lea rdi, [ins_ext_f_cvt_2]
+    call emit_cstr
+    mov rdi, qword ptr [rsp + 16]
+    call emit_int
+    lea rdi, [cg_nl]
+    call emit_cstr
+
+    mov rdi, qword ptr [rsp + 8]
+    call emit_label_def
+    lea rdi, [ins_ext_f_movq_1]
+    call emit_cstr
+    mov rdi, r14
+    call emit_int
+    lea rdi, [ins_ext_f_movq_2]
+    call emit_cstr
+
+    mov rdi, qword ptr [rsp + 16]
+    call emit_label_def
+
+    inc r14
+    inc r12
+    jmp .Lext_arg_loop
+
+.Lext_arg_done:
+    mov rdi, rbx
+    call emit_cleanup_args
+
+    test r14, r14
+    jnz .Lext_set_al
+    lea rdi, [ins_ext_xor_eax]
+    call emit_cstr
+    jmp .Lext_do_call
+.Lext_set_al:
+    lea rdi, [ins_ext_mov_eax]
+    call emit_cstr
+    mov rdi, r14
+    call emit_int
+    lea rdi, [cg_nl]
+    call emit_cstr
+
+.Lext_do_call:
+    lea rdi, [ins_call_pfx]
+    call emit_cstr
+    mov rdi, r15
+    mov rsi, qword ptr [r15 + 64]
+    call emit_to_cur_bytes
+    lea rdi, [cg_nl]
+    call emit_cstr
+
+    # Box return value based on ret_type
+    mov rcx, qword ptr [r15 + 80]
+    mov qword ptr [expr_type], rcx
+    test rcx, rcx
+    jz .Lext_ret_void
+    cmp rcx, TAG_I8
+    je .Lext_ret_i8
+    cmp rcx, TAG_I16
+    je .Lext_ret_i16
+    cmp rcx, TAG_I32
+    je .Lext_ret_i32
+    cmp rcx, TAG_I64
+    je .Lext_ret_i64
+    cmp rcx, TAG_BOOL
+    je .Lext_ret_bool
+    cmp rcx, TAG_F64
+    je .Lext_ret_f64
+    cmp rcx, TAG_STR
+    je .Lext_ret_str
+    jmp .Lext_ret_i64
+
+.Lext_ret_void:
+    lea rdi, [ins_ext_ret_void]
+    jmp .Lext_ret_emit
+.Lext_ret_i8:
+    lea rdi, [ins_ext_ret_i8]
+    jmp .Lext_ret_emit
+.Lext_ret_i16:
+    lea rdi, [ins_ext_ret_i16]
+    jmp .Lext_ret_emit
+.Lext_ret_i32:
+    lea rdi, [ins_ext_ret_i32]
+    jmp .Lext_ret_emit
+.Lext_ret_i64:
+    lea rdi, [ins_ext_ret_i64]
+    jmp .Lext_ret_emit
+.Lext_ret_bool:
+    lea rdi, [ins_ext_ret_bool]
+    jmp .Lext_ret_emit
+.Lext_ret_f64:
+    lea rdi, [ins_ext_ret_f64]
+    jmp .Lext_ret_emit
+.Lext_ret_str:
+    lea rdi, [ins_ext_ret_str]
+.Lext_ret_emit:
+    call emit_cstr
+
+    add rsp, 32
+    pop r15
+    pop r14
+    jmp .Lp_call_user_done
+
 .Lp_call_arg_err:
     lea rdi, [err_arg_count]
     call parse_error
 
 .Lp_bi_argc:
     lea rdi, [ins_call_bi_argc]
+    jmp .Lp_bi_emit0
+.Lp_bi_thread_tid:
+    lea rdi, [ins_call_bi_thread_tid]
     jmp .Lp_bi_emit0
 .Lp_bi_len:
     lea rdi, [ins_call_bi_len]
@@ -6047,6 +6709,21 @@ parse_primary:
 .Lp_bi_mem_alloc:
     lea rdi, [ins_call_bi_mem_alloc]
     jmp .Lp_bi_emit1
+.Lp_bi_str_ptr:
+    lea rdi, [ins_call_bi_str_ptr]
+    jmp .Lp_bi_emit1
+.Lp_bi_mem_free:
+    lea rdi, [ins_call_bi_mem_free]
+    jmp .Lp_bi_emit1
+.Lp_bi_atomic_load:
+    lea rdi, [ins_call_bi_atomic_load]
+    jmp .Lp_bi_emit1
+.Lp_bi_thread_join:
+    lea rdi, [ins_call_bi_thread_join]
+    jmp .Lp_bi_emit1
+.Lp_bi_thread_detach:
+    lea rdi, [ins_call_bi_thread_detach]
+    jmp .Lp_bi_emit1
 
 .Lp_bi_buf_push:
     lea rdi, [ins_call_bi_buf_push]
@@ -6074,6 +6751,18 @@ parse_primary:
     jmp .Lp_bi_emit2
 .Lp_bi_net_accept_addr:
     lea rdi, [ins_call_bi_net_accept_addr]
+    jmp .Lp_bi_emit2
+.Lp_bi_atomic_store:
+    lea rdi, [ins_call_bi_atomic_store]
+    jmp .Lp_bi_emit2
+.Lp_bi_atomic_add:
+    lea rdi, [ins_call_bi_atomic_add]
+    jmp .Lp_bi_emit2
+.Lp_bi_futex_wait:
+    lea rdi, [ins_call_bi_futex_wait]
+    jmp .Lp_bi_emit2
+.Lp_bi_futex_wake:
+    lea rdi, [ins_call_bi_futex_wake]
     jmp .Lp_bi_emit2
 
 .Lp_bi_file_open:
@@ -6118,6 +6807,44 @@ parse_primary:
 .Lp_bi_buf_slice_to_str:
     lea rdi, [ins_call_bi_buf_slice_to_str]
     jmp .Lp_bi_emit3
+.Lp_bi_atomic_cas:
+    lea rdi, [ins_call_bi_atomic_cas]
+    jmp .Lp_bi_emit3
+
+.Lp_bi_dhaga_spawn:
+    add rsp, 16
+    call peek_tok
+    cmp rax, TOK_IDENT
+    jne .Lp_call_arg_err
+    mov rdi, rdx
+    mov rsi, rcx
+    call fn_lookup
+    test rax, rax
+    jnz .Lp_ds_fn_ok
+    lea rdi, [err_undef_fn]
+    call parse_error
+.Lp_ds_fn_ok:
+    cmp qword ptr [rax + 72], 1
+    jne .Lp_call_arg_err
+    push rax
+    call advance_tok
+    mov rdi, TOK_COMMA
+    lea rsi, [err_expect_comma]
+    call expect_tok
+    call parse_expr
+    lea rdi, [ins_ds_mov_rsi_rax]
+    call emit_cstr
+    lea rdi, [ins_ds_lea_rdi_1]
+    call emit_cstr
+    pop rdi
+    call emit_fn_label
+    lea rdi, [ins_ds_lea_rdi_2]
+    call emit_cstr
+    mov rdi, TOK_RPAREN
+    lea rsi, [err_expect_rparen]
+    call expect_tok
+    mov qword ptr [expr_type], 0
+    ret
 
 .Lp_bi_net_recvfrom:
     lea rdi, [ins_call_bi_net_recvfrom]

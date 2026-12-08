@@ -1,0 +1,704 @@
+dhancha bhai JsonNatija {
+    ok: sach;
+    val: shabd;
+    err: i32;
+}
+
+dhancha bhai JsonIntNatija {
+    ok: sach;
+    val: i64;
+    err: i32;
+}
+
+dhancha bhai JsonBoolNatija {
+    ok: sach;
+    val: sach;
+    err: i32;
+}
+
+dhancha bhai JsonBanao {
+    ptr: i64;
+    len: i64;
+    cap: i64;
+    count: i64;
+}
+
+dhancha bhai _JsonParser {
+    src: shabd;
+    pos: i64;
+    n: i64;
+    err: i32;
+}
+
+kaam bhai _is_ws(c: i64): sach {
+    wapas bhai c == 32 || c == 9 || c == 10 || c == 13;
+}
+
+kaam bhai _is_digit(c: i64): sach {
+    wapas bhai c >= 48 && c <= 57;
+}
+
+kaam bhai _hex_val(c: i64): i64 {
+    agar bhai (c >= 48 && c <= 57) {
+        wapas bhai c - 48;
+    }
+    agar bhai (c >= 97 && c <= 102) {
+        wapas bhai c - 87;
+    }
+    agar bhai (c >= 65 && c <= 70) {
+        wapas bhai c - 55;
+    }
+    wapas bhai -1;
+}
+
+kaam bhai _JsonParser._skip_ws() {
+    jab tak bhai (khud.pos < khud.n && _is_ws(khud.src[khud.pos])) {
+        khud.pos = khud.pos + 1;
+    }
+}
+
+kaam bhai _JsonParser._parse_hex4(): i64 {
+    agar bhai (khud.pos + 4 > khud.n) {
+        wapas bhai -1;
+    }
+    bhai ye hai val = 0;
+    bhai ye hai i = 0;
+    jab tak bhai (i < 4) {
+        bhai ye hai d = _hex_val(khud.src[khud.pos + i]);
+        agar bhai (d < 0) {
+            wapas bhai -1;
+        }
+        val = (val << 4) | d;
+        i = i + 1;
+    }
+    khud.pos = khud.pos + 4;
+    wapas bhai val;
+}
+
+kaam bhai _JsonParser._parse_string(): sach {
+    agar bhai (khud.pos >= khud.n || khud.src[khud.pos] != 34) {
+        khud.err = 2;
+        wapas bhai galat;
+    }
+    khud.pos = khud.pos + 1;
+    jab tak bhai (khud.pos < khud.n) {
+        bhai ye hai c = khud.src[khud.pos];
+        agar bhai (c == 34) {
+            khud.pos = khud.pos + 1;
+            wapas bhai sahi;
+        }
+        agar bhai (c < 32) {
+            khud.err = 2;
+            wapas bhai galat;
+        }
+        agar bhai (c == 92) {
+            khud.pos = khud.pos + 1;
+            agar bhai (khud.pos >= khud.n) {
+                khud.err = 3;
+                wapas bhai galat;
+            }
+            bhai ye hai e = khud.src[khud.pos];
+            khud.pos = khud.pos + 1;
+            agar bhai (e == 34 || e == 92 || e == 47 || e == 98 || e == 102 || e == 110 || e == 114 || e == 116) {
+                // valid simple escape
+            } nahi to bhai (e == 117) {
+                bhai ye hai cp = khud._parse_hex4();
+                agar bhai (cp < 0) {
+                    khud.err = 4;
+                    wapas bhai galat;
+                }
+            } warna bhai {
+                khud.err = 4;
+                wapas bhai galat;
+            }
+        } warna bhai {
+            khud.pos = khud.pos + 1;
+        }
+    }
+    khud.err = 3;
+    wapas bhai galat;
+}
+
+kaam bhai _JsonParser._parse_number(): sach {
+    agar bhai (khud.pos < khud.n && khud.src[khud.pos] == 45) {
+        khud.pos = khud.pos + 1;
+    }
+    agar bhai (khud.pos >= khud.n) {
+        khud.err = 7;
+        wapas bhai galat;
+    }
+    bhai ye hai c = khud.src[khud.pos];
+    agar bhai (c == 48) {
+        khud.pos = khud.pos + 1;
+        agar bhai (khud.pos < khud.n && _is_digit(khud.src[khud.pos])) {
+            khud.err = 7;
+            wapas bhai galat;
+        }
+    } nahi to bhai (c >= 49 && c <= 57) {
+        khud.pos = khud.pos + 1;
+        jab tak bhai (khud.pos < khud.n && _is_digit(khud.src[khud.pos])) {
+            khud.pos = khud.pos + 1;
+        }
+    } warna bhai {
+        khud.err = 7;
+        wapas bhai galat;
+    }
+
+    // Optional fraction
+    agar bhai (khud.pos < khud.n && khud.src[khud.pos] == 46) {
+        khud.pos = khud.pos + 1;
+        agar bhai (khud.pos >= khud.n || !_is_digit(khud.src[khud.pos])) {
+            khud.err = 7;
+            wapas bhai galat;
+        }
+        jab tak bhai (khud.pos < khud.n && _is_digit(khud.src[khud.pos])) {
+            khud.pos = khud.pos + 1;
+        }
+    }
+
+    // Optional exponent
+    agar bhai (khud.pos < khud.n && (khud.src[khud.pos] == 101 || khud.src[khud.pos] == 69)) {
+        khud.pos = khud.pos + 1;
+        agar bhai (khud.pos < khud.n && (khud.src[khud.pos] == 43 || khud.src[khud.pos] == 45)) {
+            khud.pos = khud.pos + 1;
+        }
+        agar bhai (khud.pos >= khud.n || !_is_digit(khud.src[khud.pos])) {
+            khud.err = 7;
+            wapas bhai galat;
+        }
+        jab tak bhai (khud.pos < khud.n && _is_digit(khud.src[khud.pos])) {
+            khud.pos = khud.pos + 1;
+        }
+    }
+    wapas bhai sahi;
+}
+
+kaam bhai _JsonParser._parse_literal(lit: shabd): sach {
+    bhai ye hai ln = len(lit);
+    agar bhai (khud.pos + ln > khud.n) {
+        khud.err = 8;
+        wapas bhai galat;
+    }
+    bhai ye hai i = 0;
+    jab tak bhai (i < ln) {
+        agar bhai (khud.src[khud.pos + i] != lit[i]) {
+            khud.err = 8;
+            wapas bhai galat;
+        }
+        i = i + 1;
+    }
+    khud.pos = khud.pos + ln;
+    wapas bhai sahi;
+}
+
+kaam bhai _JsonParser._parse_value(depth: i64): sach {
+    agar bhai (depth > 256) {
+        khud.err = 9;
+        wapas bhai galat;
+    }
+    khud._skip_ws();
+    agar bhai (khud.pos >= khud.n) {
+        khud.err = 1;
+        wapas bhai galat;
+    }
+    bhai ye hai c = khud.src[khud.pos];
+    agar bhai (c == 34) {
+        wapas bhai khud._parse_string();
+    }
+    agar bhai (c == 123) {
+        wapas bhai khud._parse_object(depth + 1);
+    }
+    agar bhai (c == 91) {
+        wapas bhai khud._parse_array(depth + 1);
+    }
+    agar bhai (c == 116) {
+        wapas bhai khud._parse_literal("true");
+    }
+    agar bhai (c == 102) {
+        wapas bhai khud._parse_literal("false");
+    }
+    agar bhai (c == 110) {
+        wapas bhai khud._parse_literal("null");
+    }
+    agar bhai (c == 45 || (c >= 48 && c <= 57)) {
+        wapas bhai khud._parse_number();
+    }
+    khud.err = 1;
+    wapas bhai galat;
+}
+
+kaam bhai _JsonParser._parse_array(depth: i64): sach {
+    khud.pos = khud.pos + 1;
+    khud._skip_ws();
+    agar bhai (khud.pos < khud.n && khud.src[khud.pos] == 93) {
+        khud.pos = khud.pos + 1;
+        wapas bhai sahi;
+    }
+    jab tak bhai (sahi) {
+        agar bhai (!khud._parse_value(depth)) {
+            wapas bhai galat;
+        }
+        khud._skip_ws();
+        agar bhai (khud.pos >= khud.n) {
+            khud.err = 5;
+            wapas bhai galat;
+        }
+        bhai ye hai c = khud.src[khud.pos];
+        agar bhai (c == 93) {
+            khud.pos = khud.pos + 1;
+            wapas bhai sahi;
+        }
+        agar bhai (c == 44) {
+            khud.pos = khud.pos + 1;
+        } warna bhai {
+            khud.err = 5;
+            wapas bhai galat;
+        }
+    }
+    wapas bhai galat;
+}
+
+kaam bhai _JsonParser._parse_object(depth: i64): sach {
+    khud.pos = khud.pos + 1;
+    khud._skip_ws();
+    agar bhai (khud.pos < khud.n && khud.src[khud.pos] == 125) {
+        khud.pos = khud.pos + 1;
+        wapas bhai sahi;
+    }
+    jab tak bhai (sahi) {
+        khud._skip_ws();
+        agar bhai (khud.pos >= khud.n || khud.src[khud.pos] != 34) {
+            khud.err = 6;
+            wapas bhai galat;
+        }
+        agar bhai (!khud._parse_string()) {
+            wapas bhai galat;
+        }
+        khud._skip_ws();
+        agar bhai (khud.pos >= khud.n || khud.src[khud.pos] != 58) {
+            khud.err = 6;
+            wapas bhai galat;
+        }
+        khud.pos = khud.pos + 1;
+        agar bhai (!khud._parse_value(depth)) {
+            wapas bhai galat;
+        }
+        khud._skip_ws();
+        agar bhai (khud.pos >= khud.n) {
+            khud.err = 6;
+            wapas bhai galat;
+        }
+        bhai ye hai c = khud.src[khud.pos];
+        agar bhai (c == 125) {
+            khud.pos = khud.pos + 1;
+            wapas bhai sahi;
+        }
+        agar bhai (c == 44) {
+            khud.pos = khud.pos + 1;
+        } warna bhai {
+            khud.err = 6;
+            wapas bhai galat;
+        }
+    }
+    wapas bhai galat;
+}
+
+kaam bhai validate(src: shabd): JsonNatija {
+    bhai ye hai p = _JsonParser(src: src, pos: 0, n: len(src), err: 0);
+    agar bhai (!p._parse_value(0)) {
+        wapas bhai JsonNatija(ok: galat, val: "", err: i32(p.err));
+    }
+    p._skip_ws();
+    agar bhai (p.pos != p.n) {
+        wapas bhai JsonNatija(ok: galat, val: "", err: i32(10));
+    }
+    wapas bhai JsonNatija(ok: sahi, val: "", err: i32(0));
+}
+
+kaam bhai _JsonParser._read_string(): JsonNatija {
+    agar bhai (khud.pos >= khud.n || khud.src[khud.pos] != 34) {
+        wapas bhai JsonNatija(ok: galat, val: "", err: i32(2));
+    }
+    khud.pos = khud.pos + 1;
+    bhai ye hai cap = 64;
+    bhai ye hai out = mem_alloc(cap);
+    bhai ye hai olen = 0;
+
+    jab tak bhai (khud.pos < khud.n) {
+        bhai ye hai c = khud.src[khud.pos];
+        agar bhai (c == 34) {
+            khud.pos = khud.pos + 1;
+            bhai ye hai b = buf_new(olen);
+            bhai ye hai i = 0;
+            jab tak bhai (i < olen) {
+                b[i] = mem_get_u8(out, i);
+                i = i + 1;
+            }
+            wapas bhai JsonNatija(ok: sahi, val: buf_to_str(b), err: i32(0));
+        }
+        agar bhai (olen + 4 > cap) {
+            bhai ye hai ncap = cap * 2;
+            out = mem_realloc(out, olen, ncap);
+            cap = ncap;
+        }
+        agar bhai (c == 92) {
+            khud.pos = khud.pos + 1;
+            agar bhai (khud.pos >= khud.n) {
+                wapas bhai JsonNatija(ok: galat, val: "", err: i32(3));
+            }
+            bhai ye hai e = khud.src[khud.pos];
+            khud.pos = khud.pos + 1;
+            agar bhai (e == 34) {
+                mem_set_u8(out, olen, 34);
+                olen = olen + 1;
+            } nahi to bhai (e == 92) {
+                mem_set_u8(out, olen, 92);
+                olen = olen + 1;
+            } nahi to bhai (e == 47) {
+                mem_set_u8(out, olen, 47);
+                olen = olen + 1;
+            } nahi to bhai (e == 98) {
+                mem_set_u8(out, olen, 8);
+                olen = olen + 1;
+            } nahi to bhai (e == 102) {
+                mem_set_u8(out, olen, 12);
+                olen = olen + 1;
+            } nahi to bhai (e == 110) {
+                mem_set_u8(out, olen, 10);
+                olen = olen + 1;
+            } nahi to bhai (e == 114) {
+                mem_set_u8(out, olen, 13);
+                olen = olen + 1;
+            } nahi to bhai (e == 116) {
+                mem_set_u8(out, olen, 9);
+                olen = olen + 1;
+            } nahi to bhai (e == 117) {
+                bhai ye hai cp = khud._parse_hex4();
+                agar bhai (cp < 0) {
+                    wapas bhai JsonNatija(ok: galat, val: "", err: i32(4));
+                }
+                agar bhai (cp < 128) {
+                    mem_set_u8(out, olen, cp);
+                    olen = olen + 1;
+                } nahi to bhai (cp < 2048) {
+                    mem_set_u8(out, olen, 192 | (cp >> 6));
+                    mem_set_u8(out, olen + 1, 128 | (cp & 63));
+                    olen = olen + 2;
+                } warna bhai {
+                    mem_set_u8(out, olen, 224 | (cp >> 12));
+                    mem_set_u8(out, olen + 1, 128 | ((cp >> 6) & 63));
+                    mem_set_u8(out, olen + 2, 128 | (cp & 63));
+                    olen = olen + 3;
+                }
+            } warna bhai {
+                wapas bhai JsonNatija(ok: galat, val: "", err: i32(4));
+            }
+        } warna bhai {
+            mem_set_u8(out, olen, c);
+            olen = olen + 1;
+            khud.pos = khud.pos + 1;
+        }
+    }
+    wapas bhai JsonNatija(ok: galat, val: "", err: i32(3));
+}
+
+kaam bhai _JsonParser._seek_key(key: shabd): sach {
+    khud._skip_ws();
+    agar bhai (khud.pos >= khud.n || khud.src[khud.pos] != 123) {
+        wapas bhai galat;
+    }
+    khud.pos = khud.pos + 1;
+    khud._skip_ws();
+    agar bhai (khud.pos < khud.n && khud.src[khud.pos] == 125) {
+        wapas bhai galat;
+    }
+    jab tak bhai (sahi) {
+        khud._skip_ws();
+        bhai ye hai k_res = khud._read_string();
+        agar bhai (!k_res.ok) {
+            wapas bhai galat;
+        }
+        khud._skip_ws();
+        agar bhai (khud.pos >= khud.n || khud.src[khud.pos] != 58) {
+            wapas bhai galat;
+        }
+        khud.pos = khud.pos + 1;
+        khud._skip_ws();
+        agar bhai (k_res.val == key) {
+            wapas bhai sahi;
+        }
+        agar bhai (!khud._parse_value(0)) {
+            wapas bhai galat;
+        }
+        khud._skip_ws();
+        agar bhai (khud.pos >= khud.n) {
+            wapas bhai galat;
+        }
+        agar bhai (khud.src[khud.pos] == 44) {
+            khud.pos = khud.pos + 1;
+        } warna bhai {
+            wapas bhai galat;
+        }
+    }
+    wapas bhai galat;
+}
+
+kaam bhai get_str(src: shabd, key: shabd): JsonNatija {
+    bhai ye hai v = validate(src);
+    agar bhai (!v.ok) {
+        wapas bhai v;
+    }
+    bhai ye hai p = _JsonParser(src: src, pos: 0, n: len(src), err: 0);
+    agar bhai (!p._seek_key(key)) {
+        wapas bhai JsonNatija(ok: galat, val: "", err: i32(1));
+    }
+    agar bhai (p.pos >= p.n || p.src[p.pos] != 34) {
+        wapas bhai JsonNatija(ok: galat, val: "", err: i32(2));
+    }
+    wapas bhai p._read_string();
+}
+
+kaam bhai get_int(src: shabd, key: shabd): JsonIntNatija {
+    bhai ye hai v = validate(src);
+    agar bhai (!v.ok) {
+        wapas bhai JsonIntNatija(ok: galat, val: 0, err: v.err);
+    }
+    bhai ye hai p = _JsonParser(src: src, pos: 0, n: len(src), err: 0);
+    agar bhai (!p._seek_key(key)) {
+        wapas bhai JsonIntNatija(ok: galat, val: 0, err: i32(1));
+    }
+    agar bhai (p.pos >= p.n) {
+        wapas bhai JsonIntNatija(ok: galat, val: 0, err: i32(2));
+    }
+    bhai ye hai neg = galat;
+    agar bhai (p.src[p.pos] == 45) {
+        neg = sahi;
+        p.pos = p.pos + 1;
+    }
+    agar bhai (p.pos >= p.n || !_is_digit(p.src[p.pos])) {
+        wapas bhai JsonIntNatija(ok: galat, val: 0, err: i32(2));
+    }
+    bhai ye hai acc = 0;
+    jab tak bhai (p.pos < p.n && _is_digit(p.src[p.pos])) {
+        bhai ye hai d = p.src[p.pos] - 48;
+        acc = acc * 10 + d;
+        p.pos = p.pos + 1;
+    }
+    agar bhai (p.pos < p.n && (p.src[p.pos] == 46 || p.src[p.pos] == 101 || p.src[p.pos] == 69)) {
+        wapas bhai JsonIntNatija(ok: galat, val: 0, err: i32(2));
+    }
+    agar bhai (neg) {
+        acc = 0 - acc;
+    }
+    wapas bhai JsonIntNatija(ok: sahi, val: acc, err: i32(0));
+}
+
+kaam bhai get_bool(src: shabd, key: shabd): JsonBoolNatija {
+    bhai ye hai v = validate(src);
+    agar bhai (!v.ok) {
+        wapas bhai JsonBoolNatija(ok: galat, val: galat, err: v.err);
+    }
+    bhai ye hai p = _JsonParser(src: src, pos: 0, n: len(src), err: 0);
+    agar bhai (!p._seek_key(key)) {
+        wapas bhai JsonBoolNatija(ok: galat, val: galat, err: i32(1));
+    }
+    agar bhai (p._parse_literal("true")) {
+        wapas bhai JsonBoolNatija(ok: sahi, val: sahi, err: i32(0));
+    }
+    agar bhai (p._parse_literal("false")) {
+        wapas bhai JsonBoolNatija(ok: sahi, val: galat, err: i32(0));
+    }
+    wapas bhai JsonBoolNatija(ok: galat, val: galat, err: i32(2));
+}
+
+kaam bhai _hex_digit(v: i64): i64 {
+    agar bhai (v < 10) {
+        wapas bhai 48 + v;
+    }
+    wapas bhai 87 + v;
+}
+
+kaam bhai escape_str(s: shabd): shabd {
+    bhai ye hai n = len(s);
+    bhai ye hai cap = n * 2 + 16;
+    bhai ye hai out = mem_alloc(cap);
+    bhai ye hai olen = 0;
+    bhai ye hai i = 0;
+    jab tak bhai (i < n) {
+        agar bhai (olen + 8 > cap) {
+            bhai ye hai ncap = cap * 2;
+            out = mem_realloc(out, olen, ncap);
+            cap = ncap;
+        }
+        bhai ye hai c = s[i];
+        agar bhai (c == 34) {
+            mem_set_u8(out, olen, 92);
+            mem_set_u8(out, olen + 1, 34);
+            olen = olen + 2;
+        } nahi to bhai (c == 92) {
+            mem_set_u8(out, olen, 92);
+            mem_set_u8(out, olen + 1, 92);
+            olen = olen + 2;
+        } nahi to bhai (c == 8) {
+            mem_set_u8(out, olen, 92);
+            mem_set_u8(out, olen + 1, 98);
+            olen = olen + 2;
+        } nahi to bhai (c == 12) {
+            mem_set_u8(out, olen, 92);
+            mem_set_u8(out, olen + 1, 102);
+            olen = olen + 2;
+        } nahi to bhai (c == 10) {
+            mem_set_u8(out, olen, 92);
+            mem_set_u8(out, olen + 1, 110);
+            olen = olen + 2;
+        } nahi to bhai (c == 13) {
+            mem_set_u8(out, olen, 92);
+            mem_set_u8(out, olen + 1, 114);
+            olen = olen + 2;
+        } nahi to bhai (c == 9) {
+            mem_set_u8(out, olen, 92);
+            mem_set_u8(out, olen + 1, 116);
+            olen = olen + 2;
+        } nahi to bhai (c < 32) {
+            mem_set_u8(out, olen, 92);
+            mem_set_u8(out, olen + 1, 117);
+            mem_set_u8(out, olen + 2, 48);
+            mem_set_u8(out, olen + 3, 48);
+            mem_set_u8(out, olen + 4, _hex_digit((c >> 4) & 15));
+            mem_set_u8(out, olen + 5, _hex_digit(c & 15));
+            olen = olen + 6;
+        } warna bhai {
+            mem_set_u8(out, olen, c);
+            olen = olen + 1;
+        }
+        i = i + 1;
+    }
+    bhai ye hai b = buf_new(olen);
+    i = 0;
+    jab tak bhai (i < olen) {
+        b[i] = mem_get_u8(out, i);
+        i = i + 1;
+    }
+    wapas bhai buf_to_str(b);
+}
+
+// --- JsonBanao ---
+
+kaam bhai json_banao(): JsonBanao {
+    bhai ye hai cap = 128;
+    bhai ye hai ptr = mem_alloc(cap);
+    mem_set_u8(ptr, 0, 123); // '{'
+    wapas bhai JsonBanao(ptr: ptr, len: 1, cap: cap, count: 0);
+}
+
+kaam bhai JsonBanao._ensure(extra: i64) {
+    agar bhai (khud.cap <= 0 || khud.ptr == 0) {
+        khud.cap = 128;
+        khud.ptr = mem_alloc(khud.cap);
+        mem_set_u8(khud.ptr, 0, 123);
+        khud.len = 1;
+        khud.count = 0;
+    }
+    bhai ye hai need = khud.len + extra;
+    agar bhai (need > khud.cap) {
+        bhai ye hai ncap = khud.cap * 2;
+        jab tak bhai (ncap < need) {
+            ncap = ncap * 2;
+        }
+        khud.ptr = mem_realloc(khud.ptr, khud.len, ncap);
+        khud.cap = ncap;
+    }
+}
+
+kaam bhai JsonBanao._push_byte(b: i64) {
+    khud._ensure(1);
+    mem_set_u8(khud.ptr, khud.len, b);
+    khud.len = khud.len + 1;
+}
+
+kaam bhai JsonBanao._push_str(s: shabd) {
+    bhai ye hai n = len(s);
+    agar bhai (n <= 0) {
+        wapas bhai;
+    }
+    khud._ensure(n);
+    bhai ye hai i = 0;
+    jab tak bhai (i < n) {
+        mem_set_u8(khud.ptr, khud.len + i, s[i]);
+        i = i + 1;
+    }
+    khud.len = khud.len + n;
+}
+
+kaam bhai JsonBanao._push_key(k: shabd) {
+    agar bhai (khud.count > 0) {
+        khud._push_byte(44); // ','
+    }
+    khud._push_byte(34);
+    khud._push_str(escape_str(k));
+    khud._push_byte(34);
+    khud._push_byte(58); // ':'
+}
+
+kaam bhai JsonBanao.add_str(k: shabd, v: shabd) {
+    khud._push_key(k);
+    khud._push_byte(34);
+    khud._push_str(escape_str(v));
+    khud._push_byte(34);
+    khud.count = khud.count + 1;
+}
+
+kaam bhai JsonBanao.add_int(k: shabd, v: i64) {
+    khud._push_key(k);
+    agar bhai (v == 0) {
+        khud._push_byte(48);
+        khud.count = khud.count + 1;
+        wapas bhai;
+    }
+    agar bhai (v < 0) {
+        khud._push_byte(45);
+    }
+    khud._ensure(24);
+    bhai ye hai start = khud.len;
+    bhai ye hai x = v;
+    jab tak bhai (x != 0) {
+        bhai ye hai d = x % 10;
+        agar bhai (d < 0) {
+            d = 0 - d;
+        }
+        mem_set_u8(khud.ptr, khud.len, 48 + d);
+        khud.len = khud.len + 1;
+        x = x / 10;
+    }
+    bhai ye hai lo = start;
+    bhai ye hai hi = khud.len - 1;
+    jab tak bhai (lo < hi) {
+        bhai ye hai t = mem_get_u8(khud.ptr, lo);
+        mem_set_u8(khud.ptr, lo, mem_get_u8(khud.ptr, hi));
+        mem_set_u8(khud.ptr, hi, t);
+        lo = lo + 1;
+        hi = hi - 1;
+    }
+    khud.count = khud.count + 1;
+}
+
+kaam bhai JsonBanao.add_bool(k: shabd, v: sach) {
+    khud._push_key(k);
+    agar bhai (v) {
+        khud._push_str("true");
+    } warna bhai {
+        khud._push_str("false");
+    }
+    khud.count = khud.count + 1;
+}
+
+kaam bhai JsonBanao.banao(): shabd {
+    bhai ye hai b = buf_new(khud.len + 1);
+    bhai ye hai i = 0;
+    jab tak bhai (i < khud.len) {
+        b[i] = mem_get_u8(khud.ptr, i);
+        i = i + 1;
+    }
+    b[khud.len] = 125; // '}'
+    wapas bhai buf_to_str(b);
+}

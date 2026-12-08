@@ -1,0 +1,82 @@
+hi bhai
+    mangao bhai "jaal";
+    mangao bhai "prakriya";
+
+    // --- 1. Top-level .bss globals (scalar, struct, protocol) ---
+    niyam bhai Ginti {
+        kaam bhai value(): i64;
+    }
+
+    dhancha bhai Meter niyam bhai Ginti {
+        count: i64;
+        tag: shabd;
+    }
+
+    kaam bhai Meter.value(): i64 {
+        wapas bhai khud.count;
+    }
+
+    bhai ye hai g_counter: i64 = 10;
+    bhai ye hai g_meter = Meter(count: 100, tag: "global");
+    bhai ye hai g_proto: Ginti = Meter(count: 5, tag: "proto");
+
+    kaam bhai bump_globals(delta: i64): i64 {
+        g_counter = g_counter + delta;
+        g_meter.count = g_meter.count + delta;
+        wapas bhai g_proto.value();
+    }
+
+    kaam bhai shadow_demo(): i64 {
+        bhai ye hai g_counter = 999;
+        wapas bhai g_counter;
+    }
+
+    bhai ye hai pval = bump_globals(7);
+    bol bhai "globals:", g_counter, g_meter.count, pval, shadow_demo(), g_counter;
+
+    // --- 2. Multi-process pipe + fork + epoll + wait_pid ---
+    bhai ye hai p = prakriya.pipe_banao();
+    agar bhai (!p.ok) {
+        bol bhai "pipe failed:", p.err;
+        exit_bhai(1);
+    }
+
+    bhai ye hai ep = jaal.epoll_create();
+    agar bhai (!ep.ok) {
+        bol bhai "epoll_create failed:", ep.err;
+        exit_bhai(1);
+    }
+    bhai ye hai add_res = jaal.epoll_add(ep.val, p.read_fd, 1);
+    agar bhai (!add_res.ok) {
+        bol bhai "epoll_add failed:", add_res.err;
+        exit_bhai(1);
+    }
+
+    bhai ye hai fk = prakriya.fork_karo();
+    agar bhai (!fk.ok) {
+        bol bhai "fork failed:", fk.err;
+        exit_bhai(1);
+    }
+
+    agar bhai (fk.val == 0) {
+        // Child process: close read end, write message to pipe, exit 42
+        prakriya.band_fd(p.read_fd);
+        prakriya.pipe_likho(p.write_fd, "Namaste from child");
+        prakriya.band_fd(p.write_fd);
+        exit_bhai(42);
+    }
+
+    // Parent process: close write end, wait with epoll, read message, wait_pid
+    prakriya.band_fd(p.write_fd);
+
+    bhai ye hai ev = jaal.epoll_wait_one(ep.val, 2000);
+    bhai ye hai rd = prakriya.pipe_padho(p.read_fd, 128);
+    bhai ye hai wt = prakriya.wait_pid(fk.val, galat);
+
+    bol bhai "epoll:", ev.ok, ev.ready, ev.ghatna.fd == p.read_fd, (ev.ghatna.events & 1) != 0;
+    bol bhai "pipe:", rd.ok, rd.data, rd.n;
+    bol bhai "wait:", wt.ok, wt.exited, wt.code;
+
+    prakriya.band_fd(p.read_fd);
+    prakriya.band_fd(ep.val);
+bye bhai

@@ -99,6 +99,7 @@
 .equ TOK_NIYAM_BHAI, 71
 .equ TOK_MANGAO_BHAI, 72
 .equ TOK_DOT, 73
+.equ TOK_BAHAR_KAAM_BHAI, 74
 
 # Runtime Value Tags (16-byte tagged values: [tag: qword, val: qword])
 .equ TAG_NALLA, 0
@@ -136,7 +137,7 @@
 .equ MAX_PROTO_IMPLS, 8
 
 # Module limits. Module ids are 1-based; 0 means the user program.
-.equ MAX_MODULES, 9
+.equ MAX_MODULES, 15
 .equ MAX_IMPORTS, 16
 .equ MODULE_ENTRY_SIZE, 32     # name_ptr(8) + name_len(8) + source_ptr(8) + source_len(8)
 .equ MODULE_ID_IO, 1
@@ -148,6 +149,12 @@
 .equ MODULE_ID_JAAL, 7
 .equ MODULE_ID_TCP, 8
 .equ MODULE_ID_UDP, 9
+.equ MODULE_ID_PRAKRIYA, 10
+.equ MODULE_ID_DNS, 11
+.equ MODULE_ID_TLS, 12
+.equ MODULE_ID_JSON, 13
+.equ MODULE_ID_KRYPTO, 14
+.equ MODULE_ID_DHAGA, 15
 
 # Buffer & Table Capacities
 .equ SRC_BUF_SIZE, 1048576        # 1 MB source buffer
@@ -155,8 +162,9 @@
 .equ TOKEN_SIZE, 32               # type(8), val/ptr(8), len(8), line(8)
 .equ OUT_BUF_SIZE, 4194304        # 4 MB assembly output buffer
 .equ RODATA_BUF_SIZE, 524288      # 512 KB rodata buffer
+.equ GLOBALS_BSS_BUF_SIZE, 65536  # 64 KB globals .bss buffer
 .equ MAX_SYMBOLS, 1024            # 1024 local variables
-.equ SYMBOL_SIZE, 112             # name(64) + name_len(8) + stack_offset(8) + var_type(8) + region_id(8) + is_dead(8) + var_size(8)
+.equ SYMBOL_SIZE, 128             # name(64) + name_len(8) + stack_offset(8) + var_type(8) + region_id(8) + is_dead(8) + var_size(8) + global_id(8) + pad(8)
 .equ MAX_REGIONS, 64              # max nested jagah bhai blocks
 .equ MAX_USER_FNS, 256            # 256 user-defined functions and methods
 .equ USER_FN_SIZE, 240            # name(64) + name_len(8) + param_count(8) + ret_type(8) + param_types(16*8) + recv_type(8) + module_id(8) + body_parsed(8)

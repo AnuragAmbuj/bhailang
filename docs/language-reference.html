@@ -108,6 +108,7 @@
 <li class="toc-level-3"><a href="#return">Return</a></li>
 <li class="toc-level-3"><a href="#expression-statements">Expression statements</a></li>
 <li class="toc-level-2"><a href="#functions">Functions</a></li>
+<li class="toc-level-3"><a href="#external-c-functions-bahar-kaam-bhai">External C functions (bahar kaam bhai)</a></li>
 <li class="toc-level-2"><a href="#structs">Structs</a></li>
 <li class="toc-level-3"><a href="#declaration">Declaration</a></li>
 <li class="toc-level-3"><a href="#literals-and-fields">Literals and fields</a></li>
@@ -248,8 +249,9 @@ valid as field types in a struct.</p>
 <p>The multi-word forms are recognised as sequences of word tokens, so
 <code>hi bhai</code>, <code>bhai ye hai</code>, <code>agar bhai</code>, <code>nahi to bhai</code>, <code>warna bhai</code>,
 <code>jab tak bhai</code>, <code>bas kar bhai</code>, <code>agla dekh bhai</code>, <code>kaam bhai</code>,
-<code>wapas bhai</code>, <code>jagah bhai</code>, <code>dhancha bhai</code>, <code>niyam bhai</code>, and <code>mangao bhai</code> must be written
-with whitespace between the words. Line breaks between the words are allowed.</p>
+<code>wapas bhai</code>, <code>jagah bhai</code>, <code>dhancha bhai</code>, <code>niyam bhai</code>, <code>mangao bhai</code>,
+and <code>bahar kaam bhai</code> must be written with whitespace between the words. Line
+breaks between the words are allowed.</p>
 <h2 id="program-structure">Program structure</h2>
 <p>Every program has exactly one top-level body:</p>
 <pre><code class="language-bhai">hi bhai
@@ -676,6 +678,24 @@ site, but are registered separately.</li>
 
 bol bhai fact(6);   // 720
 </code></pre>
+<h3 id="external-c-functions-bahar-kaam-bhai">External C functions (<code>bahar kaam bhai</code>)</h3>
+<pre><code class="language-bhai">bahar kaam bhai strlen(s: shabd): i64;
+bahar kaam bhai mix(a: i64, x: f64, s: shabd): f64;
+bahar kaam bhai notify(code: i32);
+</code></pre>
+<p><code>bahar kaam bhai</code> declares an external C-ABI symbol resolved at link time
+against static archives (<code>.a</code>), object files (<code>.o</code>), or <code>-L</code> / <code>-l</code> linker
+arguments passed to <code>bhaic</code>:</p>
+<ul>
+<li>Parameters and return values are marshalled using the System V AMD64 ABI
+(up to 6 general-purpose arguments in registers and 6 <code>f64</code> arguments in
+<code>xmm0</code>–<code>xmm5</code>).</li>
+<li><code>shabd</code> and byte-buffer values are unwrapped to their underlying pointers;
+<code>shabd</code> returns convert a C <code>const char *</code> (or <code>NULL</code> to <code>nalla</code>) back into
+a Bhailang string.</li>
+<li>Omitting <code>: type</code> treats the function as returning <code>void</code> (<code>nalla</code> in
+Bhailang).</li>
+</ul>
 <h2 id="structs">Structs</h2>
 <p>A struct groups fixed-size fields into a single <strong>value</strong> type. The struct data
 is stored inline in the variable or parameter that holds it; creating a struct
@@ -908,8 +928,9 @@ bye bhai
 function, struct, or protocol with the same name is a compile error.</li>
 <li>Exported functions and structs are accessed through <code>module.member</code>, and
 module struct types are written <code>module.StructName</code>. See the
-<a href="modules.html">Modules page</a> for all 9 embedded modules (<code>io</code>, <code>paath</code>,
-<code>soochi</code>, <code>katara</code>, <code>naksha</code>, <code>samuh</code>, <code>jaal</code>, <code>tcp</code>, <code>udp</code>).</li>
+<a href="modules.html">Modules page</a> for all 14 embedded modules (<code>io</code>, <code>paath</code>,
+<code>soochi</code>, <code>katara</code>, <code>naksha</code>, <code>samuh</code>, <code>jaal</code>, <code>tcp</code>, <code>udp</code>, <code>prakriya</code>,
+<code>dns</code>, <code>tls</code>, <code>json</code>, <code>krypto</code>).</li>
 </ul>
 <h2 id="grammar">Grammar</h2>
 <p>The complete, canonical EBNF grammar lives on the <a href="grammar.html">Grammar</a> page

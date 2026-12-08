@@ -88,33 +88,41 @@ NAME
        cutable
 
 SYNOPSIS
-       bhaic input.bhai [-o output] [-S]
+       bhaic input.bhai [-o output]  [-S]  [-L  dir]  [-l  lib]  [object.o|ar‐
+       chive.a]...
 
 DESCRIPTION
        bhaic is a self-contained compiler for Serious Bhailang, a small stati‐
        cally typed language with Hinglish syntax.  It tokenizes and parses the
-       source, emits Intel-syntax x86-64 assembly, appends a  runtime  support
-       layer,  and  then  invokes the system assembler and linker to produce a
+       source,  emits  Intel-syntax x86-64 assembly, appends a runtime support
+       layer, and then invokes the system assembler and linker  to  produce  a
        standalone native executable.
 
        The compiler itself is written in pure x86-64 assembly and has no C li‐
-       brary  dependency.   Generated  programs are statically linked, talk to
+       brary dependency.  Generated programs are statically  linked,  talk  to
        the Linux kernel through raw syscalls, and do not require a runtime in‐
        terpreter.
 
-       The  source language is delimited by hi bhai and bye bhai.  It supports
-       dynamically tagged values, sized integers,  IEEE-754  binary64  floats,
-       strings,  byte  buffers, arenas, file I/O, CLI arguments, raw syscalls,
+       The source language is delimited by hi bhai and bye bhai.  It  supports
+       dynamically  tagged  values,  sized integers, IEEE-754 binary64 floats,
+       strings, byte buffers, arenas, file I/O, CLI arguments,  raw  syscalls,
        and TCP or UNIX-domain sockets.
 
 OPTIONS
        -o output
-              Write the compiled executable (or the assembly listing with  -S)
-              to  output.   Without -o, the default is a.out for an executable
+              Write  the compiled executable (or the assembly listing with -S)
+              to output.  Without -o, the default is a.out for  an  executable
               and out.s for assembly.
 
-       -S     Emit x86-64 assembly only.  The compiler writes the text to  the
+       -S     Emit  x86-64 assembly only.  The compiler writes the text to the
               output path and does not run the assembler or linker.
+
+       -L dir Add dir to the linker library  search  path  (also  accepted  as
+              -Ldir).
+
+       -l lib Link  against  static  library  lib  (also  accepted  as -llib).
+              Static archives (.a) and object files (.o) may  also  be  passed
+              directly on the command line (up to 32 linker arguments).
 
        --     End  option processing.  The next argument is treated as the in‐
               put path.
@@ -273,9 +281,24 @@ LANGUAGE OVERVIEW
        naksha     (ShabdIntNaksha,     ShabdNaksha,     IntIntNaksha,     with
        shuru/agla/kunji_at/maan_at cursor iteration), samuh (IntSamuh,  Shabd‐
        Samuh,  with  shuru/agla/tattva_at  cursor iteration), jaal (set_reuse‐
-       addr, set_timeout, set_nonblocking, set_nodelay, poll_read,  close_fd),
-       tcp  (TcpServer,  TcpConn,  listen, connect), and udp (UdpSocket, bind,
-       client).
+       addr, set_timeout, set_nonblocking, set_nodelay,  poll_read,  close_fd,
+       epoll_create,    epoll_add,   epoll_mod,   epoll_del,   epoll_wait_one,
+       epoll_wait, poll_many), tcp (TcpServer, TcpConn, listen, connect),  udp
+       (UdpSocket,   bind,   client),  and  prakriya  (pipe_banao,  fork_karo,
+       wait_pid,  bhejo_signal,  dup2_fd,  band_fd,  pipe_likho,   pipe_padho,
+       exec_argv,  exec_cmd),  dns  (DnsNatija,  is_ipv4,  resolve_hosts,  re‐
+       solv_nameserver, resolve_with_server, resolve), and tls (TlsConn,  con‐
+       nect,  bhejo,  lo,  band),  json  (JsonNatija, JsonIntNatija, JsonBool‐
+       Natija, JsonBanao, validate, get_str,  get_int,  get_bool,  escape_str,
+       json_banao),  krypto (KryptoNatija, hex_encode, hex_decode, b64_encode,
+       b64_decode, crc32, sha256_hex), and dhaga  (Dhaga,  dhaga_banao,  Tala,
+       tala_banao,  AtomicI64,  atomic_banao,  IntSandesh, int_sandesh, Shabd‐
+       Sandesh, shabd_sandesh).
+
+   External C functions
+       External C-ABI functions may be declared at the top  level  with  bahar
+       kaam  bhai name(params) [: type]; and linked statically via -L, -l, .a,
+       or .o arguments.
 
    Built-in functions
        The following built-ins are available.  Hinglish aliases are  shown  in
@@ -369,6 +392,24 @@ LANGUAGE OVERVIEW
               Allocate a larger block, copy old_bytes from ptr, and return the
               new pointer.
 
+       mem_free(ptr)
+              Free a block previously allocated with mem_alloc or mem_realloc.
+
+       dhaga_spawn(fn, arg)
+              Spawn a 1:1 OS thread running fn(arg) with its own  thread-local
+              arena and return a thread handle.
+
+       thread_join(handle), thread_detach(handle), thread_tid()
+              Join  a  thread and return its result, detach a thread for auto‐
+              matic reaping, or return the caller's OS thread ID.
+
+       atomic_load(ptr),  atomic_store(ptr,  val),   atomic_add(ptr,   delta),
+       atomic_cas(ptr, exp, des)
+              64-bit atomic memory operations.
+
+       futex_wait(ptr, expected), futex_wake(ptr, count)
+              Linux futex sleep/wake primitives on a 32-bit word at ptr.
+
        mem_get_i64(ptr, idx), mem_set_i64(ptr, idx, val)
               Read or write an i64 at element index idx.
 
@@ -377,6 +418,10 @@ LANGUAGE OVERVIEW
 
        mem_get_str(ptr, idx), mem_set_str(ptr, idx, s)
               Read or write a shabd reference at element index idx.
+
+       str_ptr(s)
+              Return  the  raw  i64  pointer to the null-terminated bytes of a
+              shabd value (for building C argv / envp arrays).
 
        mem_copy(dst, src, nbytes)
               Copy nbytes from src to dst.

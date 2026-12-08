@@ -89,6 +89,7 @@
 <li class="toc-level-2"><a href="#files">Files</a></li>
 <li class="toc-level-2"><a href="#networking">Networking</a></li>
 <li class="toc-level-2"><a href="#raw-memory">Raw Memory</a></li>
+<li class="toc-level-2"><a href="#threads-atomics--futex">Threads, Atomics &amp; Futex</a></li>
 <li class="toc-level-2"><a href="#arenas">Arenas</a></li>
 <li class="toc-level-2"><a href="#casts">Casts</a></li>
 <li class="toc-level-2"><a href="#aliases-at-a-glance">Aliases at a glance</a></li></ul>
@@ -507,12 +508,17 @@ descriptors out of the returned buffer. See
 <tbody><tr>
 <td><code>mem_alloc(bytes)</code></td>
 <td>integer size</td>
-<td>raw <code>i64</code> pointer in current arena</td>
+<td>raw <code>i64</code> pointer in thread-safe shared heap</td>
 </tr>
 <tr>
 <td><code>mem_realloc(ptr, old_bytes, new_bytes)</code></td>
 <td><code>i64</code> ptr, old size, new size</td>
 <td>new <code>i64</code> pointer</td>
+</tr>
+<tr>
+<td><code>mem_free(ptr)</code></td>
+<td><code>i64</code> ptr</td>
+<td><code>nalla</code></td>
 </tr>
 <tr>
 <td><code>mem_get_i64(ptr, idx)</code></td>
@@ -548,6 +554,72 @@ descriptors out of the returned buffer. See
 <td><code>mem_copy(dst, src, nbytes)</code></td>
 <td><code>i64</code> dst, <code>i64</code> src, byte count</td>
 <td><code>nalla</code></td>
+</tr>
+<tr>
+<td><code>str_ptr(s)</code></td>
+<td><code>shabd</code> s</td>
+<td><code>i64</code> pointer to null-terminated C string bytes</td>
+</tr>
+</tbody></table></div>
+<h2 id="threads-atomics--futex">Threads, Atomics &amp; Futex</h2>
+<p>1:1 OS thread primitives and lock-free synchronization builtins (each thread gets its own thread-local arena via <code>%fs</code>):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Built-in</th>
+<th>Arguments</th>
+<th>Returns</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>dhaga_spawn(fn, arg)</code></td>
+<td>1-arg function identifier, argument expression</td>
+<td><code>i64</code> thread handle</td>
+</tr>
+<tr>
+<td><code>thread_join(handle)</code></td>
+<td><code>i64</code> thread handle</td>
+<td>worker function&#39;s return value</td>
+</tr>
+<tr>
+<td><code>thread_detach(handle)</code></td>
+<td><code>i64</code> thread handle</td>
+<td><code>nalla</code></td>
+</tr>
+<tr>
+<td><code>thread_tid()</code></td>
+<td>none</td>
+<td><code>i64</code> caller OS thread ID (<code>gettid</code>)</td>
+</tr>
+<tr>
+<td><code>atomic_load(ptr)</code></td>
+<td><code>i64</code> ptr</td>
+<td><code>i64</code> loaded with <code>mfence</code></td>
+</tr>
+<tr>
+<td><code>atomic_store(ptr, val)</code></td>
+<td><code>i64</code> ptr, <code>i64</code> val</td>
+<td><code>nalla</code> (<code>xchg</code>)</td>
+</tr>
+<tr>
+<td><code>atomic_add(ptr, delta)</code></td>
+<td><code>i64</code> ptr, <code>i64</code> delta</td>
+<td><code>i64</code> previous value (<code>lock xadd</code>)</td>
+</tr>
+<tr>
+<td><code>atomic_cas(ptr, expected, desired)</code></td>
+<td><code>i64</code> ptr, <code>i64</code> expected, <code>i64</code> desired</td>
+<td><code>sach</code> (<code>lock cmpxchg</code>)</td>
+</tr>
+<tr>
+<td><code>futex_wait(ptr, expected)</code></td>
+<td><code>i64</code> ptr, <code>i64</code> expected 32-bit value</td>
+<td><code>i64</code> (<code>0</code> or <code>-errno</code>)</td>
+</tr>
+<tr>
+<td><code>futex_wake(ptr, count)</code></td>
+<td><code>i64</code> ptr, <code>i64</code> max waiters to wake</td>
+<td><code>i64</code> number of woken waiters</td>
 </tr>
 </tbody></table></div>
 <h2 id="arenas">Arenas</h2>

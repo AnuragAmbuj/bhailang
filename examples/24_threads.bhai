@@ -1,0 +1,96 @@
+hi bhai
+    mangao bhai "dhaga";
+
+    // --- 1. Shared state across threads ---
+    bhai ye hai g_atomic = dhaga.atomic_banao(0);
+    bhai ye hai g_mutex = dhaga.tala_banao();
+    bhai ye hai g_locked_count: i64 = 0;
+
+    // --- 2. 4 worker threads updating AtomicI64, Tala-protected counter, and using jagah bhai ---
+    kaam bhai worker(wid: i64): i64 {
+        bhai ye hai i = 0;
+        bhai ye hai local_sum = 0;
+        jab tak bhai (i < 500) {
+            jagah bhai {
+                bhai ye hai tmp = "w" + "x";
+                local_sum = local_sum + len(tmp);
+            }
+            g_atomic.add(1);
+            g_mutex.lock();
+            g_locked_count = g_locked_count + 1;
+            g_mutex.unlock();
+            i = i + 1;
+        }
+        wapas bhai local_sum + wid;
+    }
+
+    bhai ye hai t0 = dhaga.dhaga_banao(dhaga_spawn(worker, 1));
+    bhai ye hai t1 = dhaga.dhaga_banao(dhaga_spawn(worker, 2));
+    bhai ye hai t2 = dhaga.dhaga_banao(dhaga_spawn(worker, 3));
+    bhai ye hai t3 = dhaga.dhaga_banao(dhaga_spawn(worker, 4));
+
+    bhai ye hai r0 = t0.join();
+    bhai ye hai r1 = t1.join();
+    bhai ye hai r2 = t2.join();
+    bhai ye hai r3 = t3.join();
+
+    bol bhai "atomic:", g_atomic.load();
+    bol bhai "mutex:", g_locked_count;
+    bol bhai "joins:", r0, r1, r2, r3;
+    bol bhai "tid_ok:", t0.tid() > 0;
+
+    // --- 3. AtomicI64 CAS & Tala try_lock ---
+    bhai ye hai cas_ok = g_atomic.cas(2000, 2026);
+    bhai ye hai cas_fail = g_atomic.cas(2000, 9999);
+    bol bhai "cas:", cas_ok, cas_fail, g_atomic.load();
+
+    bhai ye hai try_ok = g_mutex.try_lock();
+    bhai ye hai try_busy = g_mutex.try_lock();
+    g_mutex.unlock();
+    bol bhai "try_lock:", try_ok, try_busy;
+
+    // --- 4. IntSandesh producer-consumer ---
+    bhai ye hai ich = dhaga.int_sandesh(4);
+
+    kaam bhai int_producer(n: i64): i64 {
+        bhai ye hai i = 1;
+        jab tak bhai (i <= n) {
+            ich.bhejo(i * 10);
+            i = i + 1;
+        }
+        wapas bhai n;
+    }
+
+    bhai ye hai ip = dhaga.dhaga_banao(dhaga_spawn(int_producer, 6));
+    bhai ye hai isum = 0;
+    bhai ye hai icnt = 0;
+    jab tak bhai (icnt < 6) {
+        isum = isum + ich.lo();
+        icnt = icnt + 1;
+    }
+    ip.join();
+    bol bhai "int_sandesh:", isum, ich.try_lo().ok;
+
+    // --- 5. ShabdSandesh producer-consumer ---
+    bhai ye hai sch = dhaga.shabd_sandesh(2);
+
+    kaam bhai shabd_producer(n: i64): i64 {
+        sch.bhejo("alpha");
+        sch.bhejo("beta");
+        sch.bhejo("gamma");
+        wapas bhai n;
+    }
+
+    bhai ye hai sp = dhaga.dhaga_banao(dhaga_spawn(shabd_producer, 3));
+    bhai ye hai s1 = sch.lo();
+    bhai ye hai s2 = sch.lo();
+    bhai ye hai s3 = sch.lo();
+    sp.join();
+    bol bhai "shabd_sandesh:", s1, s2, s3, sch.try_lo().ok;
+
+    // --- 6. Cleanup ---
+    g_atomic.band();
+    g_mutex.band();
+    ich.band();
+    sch.band();
+bye bhai

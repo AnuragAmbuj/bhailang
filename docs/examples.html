@@ -99,6 +99,10 @@
 <li class="toc-level-2"><a href="#18-ledger-parser-18_ledger_parserbhai">18. Ledger parser (18_ledger_parser.bhai)</a></li>
 <li class="toc-level-2"><a href="#19-data-structures-19_data_structuresbhai">19. Data structures (19_data_structures.bhai)</a></li>
 <li class="toc-level-2"><a href="#20-tcp--udp-networking-20_networkingbhai">20. TCP &amp; UDP networking (20_networking.bhai)</a></li>
+<li class="toc-level-2"><a href="#21-globals--multi-process-concurrency-21_concurrency_globalsbhai">21. Globals &amp; multi-process concurrency (21_concurrency_globals.bhai)</a></li>
+<li class="toc-level-2"><a href="#22-dns--tls-22_dns_tlsbhai">22. DNS &amp; TLS (22_dns_tls.bhai)</a></li>
+<li class="toc-level-2"><a href="#23-json--krypto-23_json_kryptobhai">23. JSON &amp; Krypto (23_json_krypto.bhai)</a></li>
+<li class="toc-level-2"><a href="#24-os-threads-mutexes-atomics--channels">24. OS Threads, Mutexes, Atomics &amp; Channels</a></li>
 <li class="toc-level-2"><a href="#what-to-try-next">What to try next</a></li></ul>
 </nav>
         <h1 id="examples-cookbook">Examples cookbook</h1>
@@ -923,6 +927,67 @@ udp timeout: sahi sahi galat sahi
 udp nonblock: sahi sahi
 udp recv1: sahi sahi 1 sahi PingUDP 7 127.0.0.1 sahi
 udp recv2: sahi sahi PongUDP 7 127.0.0.1 19882
+</code></pre>
+<h2 id="21-globals--multi-process-concurrency-21_concurrency_globalsbhai">21. Globals &amp; multi-process concurrency (<code>21_concurrency_globals.bhai</code>)</h2>
+<p>Exercises top-level <code>.bss</code> globals (scalar, struct, protocol) read and mutated
+inside functions with local shadowing, <code>prakriya</code> pipe/fork/wait_pid, and
+<code>jaal.epoll_create</code> / <code>epoll_add</code> / <code>epoll_wait_one</code> on a pipe (see
+<a href="https://github.com/AnuragAmbuj/bhailang/blob/mainline/examples/21_concurrency_globals.bhai" target="_blank" rel="noopener noreferrer">examples/21_concurrency_globals.bhai</a>):</p>
+<pre><code class="language-text">globals: 17 107 5 999 17
+epoll: sahi sahi sahi sahi
+pipe: sahi Namaste from child 18
+wait: sahi sahi 42
+</code></pre>
+<h2 id="22-dns--tls-22_dns_tlsbhai">22. DNS &amp; TLS (<code>22_dns_tls.bhai</code>)</h2>
+<p>Exercises IPv4 validation, <code>/etc/hosts</code> and <code>/etc/resolv.conf</code> lookup, an offline
+loopback UDP mock DNS server testing RFC 1035 <code>A</code>-record parsing and <code>0xC0</code>
+name compression, and <code>tls.connect</code> argument validation (see
+<a href="https://github.com/AnuragAmbuj/bhailang/blob/mainline/examples/22_dns_tls.bhai" target="_blank" rel="noopener noreferrer">examples/22_dns_tls.bhai</a>):</p>
+<pre><code class="language-text">is_ipv4 127.0.0.1: sahi
+is_ipv4 256.1.1.1: galat
+is_ipv4 example.com: galat
+resolve ip: sahi 127.0.0.1
+resolve localhost: sahi 127.0.0.1
+nameserver valid: sahi
+mock dns: sahi 93.184.216.34 0
+tls bad host: galat 22
+</code></pre>
+<h2 id="23-json--krypto-23_json_kryptobhai">23. JSON &amp; Krypto (<code>23_json_krypto.bhai</code>)</h2>
+<p>Exercises <code>json</code> RFC 8259 validation, top-level key extraction (<code>get_str</code>,
+<code>get_int</code>, <code>get_bool</code>), JSON object building (<code>json_banao</code>), <code>krypto</code> hex and
+RFC 4648 Base64 encode/decode, IEEE 802.3 CRC-32, and FIPS 180-4 SHA-256
+(see <a href="https://github.com/AnuragAmbuj/bhailang/blob/mainline/examples/23_json_krypto.bhai" target="_blank" rel="noopener noreferrer">examples/23_json_krypto.bhai</a>):</p>
+<pre><code class="language-text">json validate valid: sahi
+json validate invalid: galat
+json validate array: sahi
+json get_str: sahi Bhailang
+json get_int: sahi 12
+json get_bool: sahi sahi
+json get_missing: galat
+json built: {&quot;lang&quot;:&quot;bhai\&quot;lang&quot;,&quot;pr&quot;:12,&quot;fast&quot;:true}
+json built valid: sahi
+hex encode abc: 616263
+hex decode ok: sahi abc
+hex decode bad: galat
+b64 foobar: Zm9vYmFy -&gt; sahi foobar
+b64 foo: Zm9v
+b64 f: Zg== -&gt; sahi f
+crc32 123456789: 3421780262
+sha256 empty: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+sha256 abc: ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad
+sha256 multi: 248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1
+</code></pre>
+<h2 id="24-os-threads-mutexes-atomics--channels">24. OS Threads, Mutexes, Atomics &amp; Channels</h2>
+<p>Spawns 4 OS threads via <code>dhaga_spawn</code>, updates <code>AtomicI64</code> and a <code>Tala</code> futex mutex-protected counter, exercises thread-local <code>jagah bhai</code> arenas inside worker threads, and passes messages across threads with <code>IntSandesh</code> and <code>ShabdSandesh</code>
+(see <a href="https://github.com/AnuragAmbuj/bhailang/blob/mainline/examples/24_threads.bhai" target="_blank" rel="noopener noreferrer">examples/24_threads.bhai</a>):</p>
+<pre><code class="language-text">atomic: 2000
+mutex: 2000
+joins: 1001 1002 1003 1004
+tid_ok: sahi
+cas: sahi galat 2026
+try_lock: sahi galat
+int_sandesh: 210 galat
+shabd_sandesh: alpha beta gamma galat
 </code></pre>
 <h2 id="what-to-try-next">What to try next</h2>
 <ul>
