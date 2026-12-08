@@ -1,0 +1,169 @@
+dhancha bhai TlsConn {
+    pid: i64;
+    in_fd: i64;
+    out_fd: i64;
+}
+
+dhancha bhai TlsConnNatija {
+    ok: sach;
+    conn: TlsConn;
+    err: i32;
+}
+
+dhancha bhai TlsSendNatija {
+    ok: sach;
+    bheje: i64;
+    err: i32;
+}
+
+dhancha bhai TlsRecvNatija {
+    ok: sach;
+    data: shabd;
+    n: i64;
+    eof: sach;
+    err: i32;
+}
+
+kaam bhai _read_i32_buf(b, off: i64): i64 {
+    bhai ye hai b0 = b[off] & 255;
+    bhai ye hai b1 = b[off + 1] & 255;
+    bhai ye hai b2 = b[off + 2] & 255;
+    bhai ye hai b3 = b[off + 3] & 255;
+    wapas bhai b0 | (b1 << 8) | (b2 << 16) | (b3 << 24);
+}
+
+kaam bhai connect(host: shabd, port: i64): TlsConnNatija {
+    agar bhai (len(host) == 0 || port <= 0 || port > 65535) {
+        wapas bhai TlsConnNatija(ok: galat, conn: TlsConn(pid: -1, in_fd: -1, out_fd: -1), err: 22);
+    }
+
+    bhai ye hai p_in = buf_new(8);
+    bhai ye hai r1 = syscall(293, p_in, 0);
+    agar bhai (r1 < 0) {
+        wapas bhai TlsConnNatija(ok: galat, conn: TlsConn(pid: -1, in_fd: -1, out_fd: -1), err: -r1);
+    }
+    bhai ye hai to_child_r = _read_i32_buf(p_in, 0);
+    bhai ye hai to_child_w = _read_i32_buf(p_in, 4);
+
+    bhai ye hai p_out = buf_new(8);
+    bhai ye hai r2 = syscall(293, p_out, 0);
+    agar bhai (r2 < 0) {
+        file_close(to_child_r);
+        file_close(to_child_w);
+        wapas bhai TlsConnNatija(ok: galat, conn: TlsConn(pid: -1, in_fd: -1, out_fd: -1), err: -r2);
+    }
+    bhai ye hai from_child_r = _read_i32_buf(p_out, 0);
+    bhai ye hai from_child_w = _read_i32_buf(p_out, 4);
+
+    bhai ye hai path = "/usr/bin/openssl";
+    bhai ye hai arg1 = "s_client";
+    bhai ye hai arg2 = "-quiet";
+    bhai ye hai arg3 = "-no_ign_eof";
+    bhai ye hai arg4 = "-connect";
+    bhai ye hai target = host + ":" + port;
+
+    bhai ye hai argv = mem_alloc(56);
+    mem_set_i64(argv, 0, str_ptr(path));
+    mem_set_i64(argv, 1, str_ptr(arg1));
+    mem_set_i64(argv, 2, str_ptr(arg2));
+    mem_set_i64(argv, 3, str_ptr(arg3));
+    mem_set_i64(argv, 4, str_ptr(arg4));
+    mem_set_i64(argv, 5, str_ptr(target));
+    mem_set_i64(argv, 6, 0);
+
+    bhai ye hai envp = mem_alloc(8);
+    mem_set_i64(envp, 0, 0);
+
+    bhai ye hai pid = syscall(57);
+    agar bhai (pid < 0) {
+        file_close(to_child_r);
+        file_close(to_child_w);
+        file_close(from_child_r);
+        file_close(from_child_w);
+        wapas bhai TlsConnNatija(ok: galat, conn: TlsConn(pid: -1, in_fd: -1, out_fd: -1), err: -pid);
+    }
+
+    agar bhai (pid == 0) {
+        syscall(33, to_child_r, 0);
+        syscall(33, from_child_w, 1);
+        file_close(to_child_r);
+        file_close(to_child_w);
+        file_close(from_child_r);
+        file_close(from_child_w);
+        syscall(59, str_ptr(path), argv, envp);
+        exit_bhai(127);
+    }
+
+    file_close(to_child_r);
+    file_close(from_child_w);
+    wapas bhai TlsConnNatija(ok: sahi, conn: TlsConn(pid: pid, in_fd: from_child_r, out_fd: to_child_w), err: 0);
+}
+
+kaam bhai TlsConn.bhejo(data: shabd): TlsSendNatija {
+    agar bhai (khud.out_fd < 0) {
+        wapas bhai TlsSendNatija(ok: galat, bheje: 0, err: 9);
+    }
+    bhai ye hai total = len(data);
+    agar bhai (total == 0) {
+        wapas bhai TlsSendNatija(ok: sahi, bheje: 0, err: 0);
+    }
+    bhai ye hai base = str_ptr(data);
+    bhai ye hai sent = 0;
+    jab tak bhai (sent < total) {
+        bhai ye hai r = syscall(1, khud.out_fd, base + sent, total - sent);
+        jab tak bhai (r == -4) {
+            r = syscall(1, khud.out_fd, base + sent, total - sent);
+        }
+        agar bhai (r < 0) {
+            agar bhai (sent > 0) {
+                wapas bhai TlsSendNatija(ok: sahi, bheje: sent, err: 0);
+            }
+            wapas bhai TlsSendNatija(ok: galat, bheje: 0, err: -r);
+        }
+        sent = sent + r;
+    }
+    wapas bhai TlsSendNatija(ok: sahi, bheje: sent, err: 0);
+}
+
+kaam bhai TlsConn.lo(max_bytes: i64): TlsRecvNatija {
+    agar bhai (khud.in_fd < 0) {
+        wapas bhai TlsRecvNatija(ok: galat, data: "", n: 0, eof: galat, err: 9);
+    }
+    agar bhai (max_bytes <= 0) {
+        wapas bhai TlsRecvNatija(ok: sahi, data: "", n: 0, eof: galat, err: 0);
+    }
+    bhai ye hai rbuf = buf_new(max_bytes);
+    bhai ye hai r = file_read(khud.in_fd, rbuf, max_bytes);
+    jab tak bhai (r == -4) {
+        r = file_read(khud.in_fd, rbuf, max_bytes);
+    }
+    agar bhai (r < 0) {
+        wapas bhai TlsRecvNatija(ok: galat, data: "", n: 0, eof: galat, err: -r);
+    }
+    agar bhai (r == 0) {
+        wapas bhai TlsRecvNatija(ok: sahi, data: "", n: 0, eof: sahi, err: 0);
+    }
+    buf_set_len(rbuf, r);
+    bhai ye hai s = buf_slice_to_str(rbuf, 0, r);
+    wapas bhai TlsRecvNatija(ok: sahi, data: s, n: r, eof: galat, err: 0);
+}
+
+kaam bhai TlsConn.band(): i32 {
+    agar bhai (khud.out_fd >= 0) {
+        file_close(khud.out_fd);
+        khud.out_fd = -1;
+    }
+    agar bhai (khud.in_fd >= 0) {
+        file_close(khud.in_fd);
+        khud.in_fd = -1;
+    }
+    agar bhai (khud.pid > 0) {
+        bhai ye hai st = buf_new(4);
+        bhai ye hai r = syscall(61, khud.pid, st, 0, 0);
+        jab tak bhai (r == -4) {
+            r = syscall(61, khud.pid, st, 0, 0);
+        }
+        khud.pid = -1;
+    }
+    wapas bhai 0;
+}

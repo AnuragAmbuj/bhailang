@@ -89,7 +89,9 @@
 <li class="toc-level-2"><a href="#jaal-module">jaal module</a></li>
 <li class="toc-level-2"><a href="#tcp-module">tcp module</a></li>
 <li class="toc-level-2"><a href="#udp-module">udp module</a></li>
-<li class="toc-level-2"><a href="#prakriya-module">prakriya module</a></li></ul>
+<li class="toc-level-2"><a href="#prakriya-module">prakriya module</a></li>
+<li class="toc-level-2"><a href="#dns-module">dns module</a></li>
+<li class="toc-level-2"><a href="#tls-module">tls module</a></li></ul>
 </nav>
         <h1 id="modules-and-standard-library-mangao-bhai">Modules and standard library (<code>mangao bhai</code>)</h1>
 <p>Bhailang supports explicit imports of embedded standard library modules via
@@ -311,6 +313,36 @@ bounds-checked O(n) substring extraction.</li>
 <li><code>prakriya.pipe_padho(fd: i64, max_bytes: i64): prakriya.ReadNatija</code></li>
 <li><code>prakriya.exec_argv(path: shabd, argv_ptr: i64)</code> (exits with status <code>127</code> if <code>execve</code> fails)</li>
 <li><code>prakriya.exec_cmd(path: shabd, arg1: shabd, arg2: shabd)</code> (builds <code>argv</code> via <code>str_ptr</code> and calls <code>exec_argv</code>)</li>
+</ul>
+<h2 id="dns-module"><code>dns</code> module</h2>
+<p>Pure-Bhailang IPv4 DNS resolution (<code>/etc/hosts</code>, <code>/etc/resolv.conf</code>, RFC 1035 UDP A-record queries with <code>0xC0</code> pointer compression and a 16-hop loop guard).</p>
+<p>Struct:</p>
+<ul>
+<li><code>dns.DnsNatija</code>: <code>{ ok: sach; ip: shabd; err: i32; }</code></li>
+</ul>
+<p>Functions:</p>
+<ul>
+<li><code>dns.is_ipv4(s: shabd): sach</code> — validates dotted-quad IPv4 addresses (rejects leading zeros, out-of-range octets, and malformed inputs)</li>
+<li><code>dns.resolve_hosts(host: shabd): dns.DnsNatija</code> — case-insensitive lookup in <code>/etc/hosts</code></li>
+<li><code>dns.resolv_nameserver(): shabd</code> — reads the first valid IPv4 <code>nameserver</code> from <code>/etc/resolv.conf</code> (falls back to <code>&quot;127.0.0.1&quot;</code>)</li>
+<li><code>dns.resolve_with_server(host: shabd, dns_ip: shabd, port: i64): dns.DnsNatija</code> — sends an RFC 1035 UDP <code>A</code> query to <code>dns_ip:port</code> with a 3s receive timeout</li>
+<li><code>dns.resolve(host: shabd): dns.DnsNatija</code> — checks <code>is_ipv4</code>, then <code>resolve_hosts</code>, then <code>resolve_with_server(host, resolv_nameserver(), 53)</code></li>
+</ul>
+<h2 id="tls-module"><code>tls</code> module</h2>
+<p>TLS client stream over <code>/usr/bin/openssl s_client -quiet -no_ign_eof -connect</code> via <code>pipe2</code> + <code>fork</code> + <code>dup2</code> + <code>execve</code>.</p>
+<p>Structs:</p>
+<ul>
+<li><code>tls.TlsConn</code>: <code>{ pid: i64; in_fd: i64; out_fd: i64; }</code></li>
+<li><code>tls.TlsConnNatija</code>: <code>{ ok: sach; conn: TlsConn; err: i32; }</code></li>
+<li><code>tls.TlsSendNatija</code>: <code>{ ok: sach; bheje: i64; err: i32; }</code></li>
+<li><code>tls.TlsRecvNatija</code>: <code>{ ok: sach; data: shabd; n: i64; eof: sach; err: i32; }</code></li>
+</ul>
+<p>Functions &amp; methods:</p>
+<ul>
+<li><code>tls.connect(host: shabd, port: i64): tls.TlsConnNatija</code></li>
+<li><code>TlsConn.bhejo(data: shabd): tls.TlsSendNatija</code></li>
+<li><code>TlsConn.lo(max_bytes: i64): tls.TlsRecvNatija</code></li>
+<li><code>TlsConn.band(): i32</code> (closes pipes and reaps the child <code>openssl</code> process)</li>
 </ul>
 
         <footer class="page-footer">
