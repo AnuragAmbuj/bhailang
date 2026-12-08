@@ -2,9 +2,10 @@
 
 **Status:** proposed, awaiting approval
 **Date:** 2026-12-08
-**Scope:** Phased 3-PR roadmap (PR9, PR10, PR11) to lift practical ergonomic,
-language, concurrency, and networking constraints in Bhailang after the value
-structs, protocols, modules, and stdlib data-structures/networking work.
+**Scope:** Phased 4-PR roadmap (PR9, PR10, PR11, PR12) to lift practical
+ergonomic, language, concurrency, networking, and C-interoperability
+constraints in Bhailang after the value structs, protocols, modules, and stdlib
+data-structures/networking work.
 
 ## Intent
 
@@ -30,7 +31,7 @@ workflows still hit several concrete constraints:
 6. **Networking lacks hostname resolution and TLS**, leaving `tcp`/`udp` tied
    to raw IPv4 literals and plaintext sockets.
 
-This specification defines a 3-PR roadmap to lift these constraints cleanly
+This specification defines a 4-PR roadmap to lift these constraints cleanly
 while preserving Bhailang's static x86-64 ELF output and zero-libc runtime:
 
 - **PR9 (`feat/pr9-ergonomics`)**: Compiler quick wins (PID temp files, 2-pass
@@ -42,6 +43,9 @@ while preserving Bhailang's static x86-64 ELF output and zero-libc runtime:
   analysis.
 - **PR11**: Pure-Bhailang UDP DNS resolver (`lib/dns.bhai`) + TLS integration
   options (BearSSL static linking vs. PR10 subprocess wrapper).
+- **PR12**: C Library Porting vs. C Static Interoperability (`bahar kaam bhai`
+  SysV x86-64 ABI bridge, `ld` static library pass-through, and freestanding
+  vs. musl `libc.a` linking boundaries).
 
 ## Why now
 
@@ -485,6 +489,65 @@ security risk if hand-rolled.
 
 ---
 
+## PR12: C Library Porting vs. C Static Interoperability
+
+### 9. Decision boundary: pure-Bhailang ports vs. C static FFI
+
+As Bhailang's ecosystem grows, libraries fall into two distinct tiers:
+
+1. **What to port in pure Bhailang** (small, zero-dependency algorithms):
+   - **JSON parser/serializer** (`lib/json.bhai`) — recursive-descent parser
+     over `shabd` + `ShabdJod` serializer (benefits from PR9 mutual recursion
+     and `paath` utilities).
+   - **Encoding, checksums & hashing** (`lib/krypto.bhai`) — Base64, hex,
+     CRC32, and SHA-256 over byte buffers (`buf_new`).
+   - **HTTP/1.1 parser & client/server helpers** (`lib/http.bhai`) — header/body
+     framing on top of `lib/tcp.bhai`, `lib/dns.bhai`, and `lib/paath.bhai`.
+   - **CLI flag & INI/config parser** — lightweight parsers over `argv` and
+     `io.padho`.
+   - **Rationale**: Pure-Bhailang modules require zero external build artifacts,
+     compile cleanly with `bhaic` alone, integrate natively with `dhancha bhai`
+     result structs, and stay 100% libc-free.
+
+2. **C Static Interoperability (FFI)** for heavy, battle-tested C libraries
+   (e.g., **BearSSL**, **miniz/zlib**, **SQLite3**, **regex/PCRE2**):
+   - **Compiler ABI bridge (`bahar kaam bhai` / `extern`)**:
+     - Declare external C symbols with explicit parameter and return types:
+       e.g., `bahar kaam bhai br_ssl_client_init_full(...)` (exact keyword
+       syntax finalized in PR12).
+     - **SysV x86-64 ABI marshaling**: Marshal Bhailang arguments into
+       `rdi, rsi, rdx, rcx, r8, r9` (and stack for `> 6` args), unwrapping
+       tagged values (`TAG_INT` → raw `i64`/`i32`, `TAG_FLOAT` → `xmm0..xmm7`
+       `f64`, `TAG_STR` → raw `const char*` pointer, `TAG_BUF` → raw data
+       pointer) and validating tags before the `call`.
+     - Wrap C return values (`rax` / `xmm0`) back into Bhailang's `(rax=tag,
+       rdx=payload)` tagged representation.
+   - **Linker pass-through in `bhaic` (`src/main.s`)**:
+     - Forward `-L<dir>`, `-l<lib>`, and `.a`/`.o` object arguments directly to
+       `ld` alongside `tmp_obj_path`.
+   - **Minimal libc-free runtime shims (`src/runtime_emit.s`)**:
+     - Provide optional static implementations of `memcpy`, `memset`, `memmove`,
+       `strlen`, `strcmp`, and arena/heap-backed `malloc`/`free`/`realloc`
+       wrappers (using existing `__bhai_mem_alloc`/`__bhai_mem_realloc`).
+     - Freestanding C libraries (**BearSSL**, **miniz**, `stb_*`) link cleanly
+       into a single static x86-64 ELF binary with **no glibc dependency**.
+     - Full POSIX C libraries (**SQLite3**, **PCRE2**) that require `stdio`,
+       `pthread`, or `dlopen` can link against static **musl `libc.a`** when
+       explicitly passed via `-L`/`-l`, keeping static ELF output intact.
+
+### Edge cases
+- **Null-termination of `TAG_STR` and `TAG_BUF`**: Ensure `shabd` strings
+  passed as `const char*` are null-terminated (Bhailang string literals and
+  `buf_to_str` already null-terminate; verify any slice/view assumptions).
+- **C callback lifetimes & `jagah bhai`**: C libraries must not retain pointers
+  into Bhailang `jagah bhai` arenas after the region exits; pass `mem_alloc`
+  buffers or static/global storage for long-lived C state.
+- **Symbol collisions**: Gate minimal C shims (`memcpy`, `malloc`, etc.) behind
+  weak symbols or a linker flag when linking musl `libc.a` so `ld` does not
+  fail with duplicate symbol definitions.
+
+---
+
 ## Files expected to change
 
 ### PR9
@@ -522,6 +585,17 @@ security risk if hand-rolled.
 - `tests/` — DNS literal, `/etc/hosts`, mock UDP DNS server (including `0xC0`
   compression & loop guard) tests; TLS smoke test
 
+### PR12
+- `lib/json.bhai`, `lib/krypto.bhai`, `lib/http.bhai` — pure-Bhailang stdlib
+  ports
+- `src/lexer.s`, `src/parser.s`, `src/symtab.s` — `bahar kaam bhai` (`extern`)
+  declarations and SysV x86-64 ABI call/return marshaling
+- `src/main.s` — `-L`, `-l`, `.a`/`.o` linker pass-through to `ld`
+- `src/runtime_emit.s` — minimal freestanding C shims (`memcpy`, `memset`,
+  `memmove`, `strlen`, `strcmp`, `malloc`/`free`/`realloc`)
+- `tests/` — pure-Bhailang `json`/`krypto`/`http` tests + static C `.a` FFI
+  smoke test
+
 ## Testing and acceptance
 
 ### Verification criteria per PR
@@ -552,6 +626,12 @@ security risk if hand-rolled.
     rejects malformed/cyclic compression pointers cleanly.
   - Static binary verification (`file bhaic`, `ldd` reporting "not a dynamic
     executable") continues to pass for both `bhaic` and compiled programs.
+- **PR12**:
+  - `./test.sh` passes all existing tests plus pure-Bhailang `json`/`krypto`/
+    `http` tests and C static `.a` FFI tests.
+  - A Bhailang program calling a freestanding C `.a` library via `bahar kaam
+    bhai` compiles to a static x86-64 ELF (`ldd` reports "not a dynamic
+    executable").
 
 ## Risks and mitigations
 
@@ -594,4 +674,7 @@ security risk if hand-rolled.
       `/etc/resolv.conf`, RFC 1035 UDP queries, and bounded `0xC0` compression.
 - [ ] PR11 TLS documents BearSSL (`libbearssl.a`) as primary option and PR10
       subprocess as fallback.
+- [ ] PR12 separates pure-Bhailang ports (`json`, `krypto`, `http`) from C
+      static FFI (`bahar kaam bhai`, `ld` pass-through, freestanding shims /
+      musl `libc.a`).
 - [ ] Static x86-64 ELF output is preserved across all PRs.
