@@ -91,7 +91,9 @@
 <li class="toc-level-2"><a href="#udp-module">udp module</a></li>
 <li class="toc-level-2"><a href="#prakriya-module">prakriya module</a></li>
 <li class="toc-level-2"><a href="#dns-module">dns module</a></li>
-<li class="toc-level-2"><a href="#tls-module">tls module</a></li></ul>
+<li class="toc-level-2"><a href="#tls-module">tls module</a></li>
+<li class="toc-level-2"><a href="#json-module">json module</a></li>
+<li class="toc-level-2"><a href="#krypto-module">krypto module</a></li></ul>
 </nav>
         <h1 id="modules-and-standard-library-mangao-bhai">Modules and standard library (<code>mangao bhai</code>)</h1>
 <p>Bhailang supports explicit imports of embedded standard library modules via
@@ -343,6 +345,43 @@ bounds-checked O(n) substring extraction.</li>
 <li><code>TlsConn.bhejo(data: shabd): tls.TlsSendNatija</code></li>
 <li><code>TlsConn.lo(max_bytes: i64): tls.TlsRecvNatija</code></li>
 <li><code>TlsConn.band(): i32</code> (closes pipes and reaps the child <code>openssl</code> process)</li>
+</ul>
+<h2 id="json-module"><code>json</code> module</h2>
+<p>Pure-Bhailang RFC 8259 JSON validator, top-level key lookup helpers, string escaper, and builder.</p>
+<p>Structs:</p>
+<ul>
+<li><code>json.JsonNatija</code>: <code>{ ok: sach; val: shabd; err: i32; }</code></li>
+<li><code>json.JsonIntNatija</code>: <code>{ ok: sach; val: i64; err: i32; }</code></li>
+<li><code>json.JsonBoolNatija</code>: <code>{ ok: sach; val: sach; err: i32; }</code></li>
+<li><code>json.JsonBanao</code>: <code>{ ptr: i64; len: i64; cap: i64; count: i64; }</code></li>
+</ul>
+<p>Functions &amp; methods:</p>
+<ul>
+<li><code>json.validate(src: shabd): json.JsonNatija</code> — validates RFC 8259 JSON syntax (strings, escapes, <code>\uXXXX</code> hex escapes, numbers, arrays, objects, literals) with a nesting depth guard</li>
+<li><code>json.get_str(src: shabd, key: shabd): json.JsonNatija</code> — extracts a top-level string value by key</li>
+<li><code>json.get_int(src: shabd, key: shabd): json.JsonIntNatija</code> — extracts a top-level integer value by key</li>
+<li><code>json.get_bool(src: shabd, key: shabd): json.JsonBoolNatija</code> — extracts a top-level boolean value by key</li>
+<li><code>json.escape_str(s: shabd): shabd</code> — escapes a string for JSON output</li>
+<li><code>json.json_banao(): json.JsonBanao</code> — creates a new JSON object builder</li>
+<li><code>JsonBanao.add_str(k: shabd, v: shabd)</code> — appends a string field</li>
+<li><code>JsonBanao.add_int(k: shabd, v: i64)</code> — appends an integer field</li>
+<li><code>JsonBanao.add_bool(k: shabd, v: sach)</code> — appends a boolean field</li>
+<li><code>JsonBanao.banao(): shabd</code> — finalizes and returns the <code>{...}</code> JSON string</li>
+</ul>
+<h2 id="krypto-module"><code>krypto</code> module</h2>
+<p>Pure-Bhailang encoding and hashing primitives: hex, RFC 4648 Base64, IEEE 802.3 CRC-32, and FIPS 180-4 SHA-256.</p>
+<p>Struct:</p>
+<ul>
+<li><code>krypto.KryptoNatija</code>: <code>{ ok: sach; data: shabd; err: i32; }</code></li>
+</ul>
+<p>Functions:</p>
+<ul>
+<li><code>krypto.hex_encode(s: shabd): shabd</code> — lowercase hexadecimal encoding</li>
+<li><code>krypto.hex_decode(hex: shabd): krypto.KryptoNatija</code> — hexadecimal decoding (rejects odd length or invalid hex digits)</li>
+<li><code>krypto.b64_encode(s: shabd): shabd</code> — RFC 4648 Base64 encoding with <code>=</code> padding</li>
+<li><code>krypto.b64_decode(b64: shabd): krypto.KryptoNatija</code> — RFC 4648 Base64 decoding with padding validation</li>
+<li><code>krypto.crc32(s: shabd): i64</code> — IEEE 802.3 CRC-32 checksum (returned as unsigned 32-bit value in <code>i64</code>)</li>
+<li><code>krypto.sha256_hex(s: shabd): shabd</code> — FIPS 180-4 SHA-256 digest as a 64-character lowercase hex string</li>
 </ul>
 
         <footer class="page-footer">

@@ -101,6 +101,7 @@
 <li class="toc-level-2"><a href="#20-tcp--udp-networking-20_networkingbhai">20. TCP &amp; UDP networking (20_networking.bhai)</a></li>
 <li class="toc-level-2"><a href="#21-globals--multi-process-concurrency-21_concurrency_globalsbhai">21. Globals &amp; multi-process concurrency (21_concurrency_globals.bhai)</a></li>
 <li class="toc-level-2"><a href="#22-dns--tls-22_dns_tlsbhai">22. DNS &amp; TLS (22_dns_tls.bhai)</a></li>
+<li class="toc-level-2"><a href="#23-json--krypto-23_json_kryptobhai">23. JSON &amp; Krypto (23_json_krypto.bhai)</a></li>
 <li class="toc-level-2"><a href="#what-to-try-next">What to try next</a></li></ul>
 </nav>
         <h1 id="examples-cookbook">Examples cookbook</h1>
@@ -949,6 +950,31 @@ resolve localhost: sahi 127.0.0.1
 nameserver valid: sahi
 mock dns: sahi 93.184.216.34 0
 tls bad host: galat 22
+</code></pre>
+<h2 id="23-json--krypto-23_json_kryptobhai">23. JSON &amp; Krypto (<code>23_json_krypto.bhai</code>)</h2>
+<p>Exercises <code>json</code> RFC 8259 validation, top-level key extraction (<code>get_str</code>,
+<code>get_int</code>, <code>get_bool</code>), JSON object building (<code>json_banao</code>), <code>krypto</code> hex and
+RFC 4648 Base64 encode/decode, IEEE 802.3 CRC-32, and FIPS 180-4 SHA-256
+(see <a href="https://github.com/AnuragAmbuj/bhailang/blob/mainline/examples/23_json_krypto.bhai" target="_blank" rel="noopener noreferrer">examples/23_json_krypto.bhai</a>):</p>
+<pre><code class="language-text">json validate valid: sahi
+json validate invalid: galat
+json validate array: sahi
+json get_str: sahi Bhailang
+json get_int: sahi 12
+json get_bool: sahi sahi
+json get_missing: galat
+json built: {&quot;lang&quot;:&quot;bhai\&quot;lang&quot;,&quot;pr&quot;:12,&quot;fast&quot;:true}
+json built valid: sahi
+hex encode abc: 616263
+hex decode ok: sahi abc
+hex decode bad: galat
+b64 foobar: Zm9vYmFy -&gt; sahi foobar
+b64 foo: Zm9v
+b64 f: Zg== -&gt; sahi f
+crc32 123456789: 3421780262
+sha256 empty: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+sha256 abc: ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad
+sha256 multi: 248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1
 </code></pre>
 <h2 id="what-to-try-next">What to try next</h2>
 <ul>

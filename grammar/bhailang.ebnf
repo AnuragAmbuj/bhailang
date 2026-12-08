@@ -27,13 +27,13 @@
 program         = "hi bhai" , { import } , { top_level } , "bye bhai" , end_of_input ;
 
 module          = { module_item } , end_of_input ;
-module_item     = struct_decl | protocol_decl | function ;
+module_item     = struct_decl | protocol_decl | function | extern_fn_decl ;
 
 import          = "mangao bhai" , string_literal , ";" ;
 
 end_of_input    = (* end of source *) ;
 
-top_level       = struct_decl | protocol_decl | function | statement ;
+top_level       = struct_decl | protocol_decl | function | extern_fn_decl | statement ;
 
 (* Whitespace and comments may appear between any two tokens; the lexer
  * discards both. They are shown as separate rules for clarity. *)
@@ -123,6 +123,7 @@ kw_jagah_bhai    = "jagah bhai" ;
 kw_dhancha_bhai  = "dhancha bhai" ;
 kw_niyam_bhai    = "niyam bhai" ;
 kw_mangao_bhai   = "mangao bhai" ;
+kw_bahar_kaam_bhai = "bahar kaam bhai" ;
 
 (* ------------------------------------------------------------------ *)
 (* Types                                                               *)
@@ -188,6 +189,8 @@ empty_stmt      = ";" ;
 
 function        = "kaam bhai" , callable_name , "(" , [ param_list ] , ")" ,
                   [ ":" , type ] , block ;
+extern_fn_decl  = "bahar kaam bhai" , identifier , "(" , [ param_list ] , ")" ,
+                  [ ":" , type ] , ";" ;
 callable_name   = identifier
                 | identifier , "." , identifier ;
                   (* the dotted form declares a method on a struct *)

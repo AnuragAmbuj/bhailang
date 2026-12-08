@@ -330,6 +330,20 @@ else
 fi
 rm -f /tmp/bhai_dns_only.bhai /tmp/bhai_dns_only.s
 
+# PR12: json & krypto modules
+run_test "23_json_krypto" "examples/23_json_krypto.bhai" $'json validate valid: sahi\njson validate invalid: galat\njson validate array: sahi\njson get_str: sahi Bhailang\njson get_int: sahi 12\njson get_bool: sahi sahi\njson get_missing: galat\njson built: {"lang":"bhai\\"lang","pr":12,"fast":true}\njson built valid: sahi\nhex encode abc: 616263\nhex decode ok: sahi abc\nhex decode bad: galat\nb64 foobar: Zm9vYmFy -> sahi foobar\nb64 foo: Zm9v\nb64 f: Zg== -> sahi f\ncrc32 123456789: 3421780262\nsha256 empty: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\nsha256 abc: ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad\nsha256 multi: 248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1'
+
+printf '%s\n' $'hi bhai\n    mangao bhai "json";\n    bol bhai json.validate("123").ok;\nbye bhai' > /tmp/bhai_json_only.bhai
+./bhaic /tmp/bhai_json_only.bhai -S -o /tmp/bhai_json_only.s
+if grep -q "__bhai_mod_json_" /tmp/bhai_json_only.s && ! grep -q "__bhai_mod_krypto_" /tmp/bhai_json_only.s; then
+    echo "[PASS] mod_selective_emit_json"
+    pass=$((pass + 1))
+else
+    echo "[FAIL] mod_selective_emit_json"
+    fail=$((fail + 1))
+fi
+rm -f /tmp/bhai_json_only.bhai /tmp/bhai_json_only.s
+
 # PR12: C static FFI (bahar kaam bhai), CLI linker pass-through, and gated runtime shims
 cat << 'EOF' > /tmp/bhai_ffi_lib.s
 .intel_syntax noprefix

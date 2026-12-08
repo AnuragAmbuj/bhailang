@@ -277,3 +277,44 @@ Functions & methods:
 - `TlsConn.bhejo(data: shabd): tls.TlsSendNatija`
 - `TlsConn.lo(max_bytes: i64): tls.TlsRecvNatija`
 - `TlsConn.band(): i32` (closes pipes and reaps the child `openssl` process)
+
+## `json` module
+
+Pure-Bhailang RFC 8259 JSON validator, top-level key lookup helpers, string escaper, and builder.
+
+Structs:
+
+- `json.JsonNatija`: `{ ok: sach; val: shabd; err: i32; }`
+- `json.JsonIntNatija`: `{ ok: sach; val: i64; err: i32; }`
+- `json.JsonBoolNatija`: `{ ok: sach; val: sach; err: i32; }`
+- `json.JsonBanao`: `{ ptr: i64; len: i64; cap: i64; count: i64; }`
+
+Functions & methods:
+
+- `json.validate(src: shabd): json.JsonNatija` — validates RFC 8259 JSON syntax (strings, escapes, `\uXXXX` hex escapes, numbers, arrays, objects, literals) with a nesting depth guard
+- `json.get_str(src: shabd, key: shabd): json.JsonNatija` — extracts a top-level string value by key
+- `json.get_int(src: shabd, key: shabd): json.JsonIntNatija` — extracts a top-level integer value by key
+- `json.get_bool(src: shabd, key: shabd): json.JsonBoolNatija` — extracts a top-level boolean value by key
+- `json.escape_str(s: shabd): shabd` — escapes a string for JSON output
+- `json.json_banao(): json.JsonBanao` — creates a new JSON object builder
+- `JsonBanao.add_str(k: shabd, v: shabd)` — appends a string field
+- `JsonBanao.add_int(k: shabd, v: i64)` — appends an integer field
+- `JsonBanao.add_bool(k: shabd, v: sach)` — appends a boolean field
+- `JsonBanao.banao(): shabd` — finalizes and returns the `{...}` JSON string
+
+## `krypto` module
+
+Pure-Bhailang encoding and hashing primitives: hex, RFC 4648 Base64, IEEE 802.3 CRC-32, and FIPS 180-4 SHA-256.
+
+Struct:
+
+- `krypto.KryptoNatija`: `{ ok: sach; data: shabd; err: i32; }`
+
+Functions:
+
+- `krypto.hex_encode(s: shabd): shabd` — lowercase hexadecimal encoding
+- `krypto.hex_decode(hex: shabd): krypto.KryptoNatija` — hexadecimal decoding (rejects odd length or invalid hex digits)
+- `krypto.b64_encode(s: shabd): shabd` — RFC 4648 Base64 encoding with `=` padding
+- `krypto.b64_decode(b64: shabd): krypto.KryptoNatija` — RFC 4648 Base64 decoding with padding validation
+- `krypto.crc32(s: shabd): i64` — IEEE 802.3 CRC-32 checksum (returned as unsigned 32-bit value in `i64`)
+- `krypto.sha256_hex(s: shabd): shabd` — FIPS 180-4 SHA-256 digest as a 64-character lowercase hex string

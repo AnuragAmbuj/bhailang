@@ -127,13 +127,13 @@ a literal terminal.</p>
 program         = &quot;hi bhai&quot; , { import } , { top_level } , &quot;bye bhai&quot; , end_of_input ;
 
 module          = { module_item } , end_of_input ;
-module_item     = struct_decl | protocol_decl | function ;
+module_item     = struct_decl | protocol_decl | function | extern_fn_decl ;
 
 import          = &quot;mangao bhai&quot; , string_literal , &quot;;&quot; ;
 
 end_of_input    = (* end of source *) ;
 
-top_level       = struct_decl | protocol_decl | function | statement ;
+top_level       = struct_decl | protocol_decl | function | extern_fn_decl | statement ;
 
 (* Whitespace and comments may appear between any two tokens; the lexer
  * discards both. They are shown as separate rules for clarity. *)
@@ -223,6 +223,7 @@ kw_jagah_bhai    = &quot;jagah bhai&quot; ;
 kw_dhancha_bhai  = &quot;dhancha bhai&quot; ;
 kw_niyam_bhai    = &quot;niyam bhai&quot; ;
 kw_mangao_bhai   = &quot;mangao bhai&quot; ;
+kw_bahar_kaam_bhai = &quot;bahar kaam bhai&quot; ;
 
 (* ------------------------------------------------------------------ *)
 (* Types                                                               *)
@@ -288,6 +289,8 @@ empty_stmt      = &quot;;&quot; ;
 
 function        = &quot;kaam bhai&quot; , callable_name , &quot;(&quot; , [ param_list ] , &quot;)&quot; ,
                   [ &quot;:&quot; , type ] , block ;
+extern_fn_decl  = &quot;bahar kaam bhai&quot; , identifier , &quot;(&quot; , [ param_list ] , &quot;)&quot; ,
+                  [ &quot;:&quot; , type ] , &quot;;&quot; ;
 callable_name   = identifier
                 | identifier , &quot;.&quot; , identifier ;
                   (* the dotted form declares a method on a struct *)

@@ -8,6 +8,11 @@ bhaic \- compile Serious Bhailang source to a native Linux x86-64 executable
 .RB [ \-o
 .IR output ]
 .RB [ \-S ]
+.RB [ \-L
+.IR dir ]
+.RB [ \-l
+.IR lib ]
+.RI [ object.o | archive.a ] ...
 .SH DESCRIPTION
 .B bhaic
 is a self-contained compiler for
@@ -46,6 +51,23 @@ for assembly.
 .B \-S
 Emit x86-64 assembly only.  The compiler writes the text to the output path
 and does not run the assembler or linker.
+.TP
+.BI \-L " dir"
+Add
+.I dir
+to the linker library search path (also accepted as
+.BI \-L dir\fR).
+.TP
+.BI \-l " lib"
+Link against static library
+.I lib
+(also accepted as
+.BI \-l lib\fR).
+Static archives
+.RI ( .a )
+and object files
+.RI ( .o )
+may also be passed directly on the command line (up to 32 linker arguments).
 .TP
 .B \-\-
 End option processing.  The next argument is treated as the input path.
@@ -452,7 +474,39 @@ and
 .IR connect ,
 .IR bhejo ,
 .IR lo ,
-.IR band ).
+.IR band ),
+.B json
+.RI ( JsonNatija ,
+.IR JsonIntNatija ,
+.IR JsonBoolNatija ,
+.IR JsonBanao ,
+.IR validate ,
+.IR get_str ,
+.IR get_int ,
+.IR get_bool ,
+.IR escape_str ,
+.IR json_banao ),
+and
+.B krypto
+.RI ( KryptoNatija ,
+.IR hex_encode ,
+.IR hex_decode ,
+.IR b64_encode ,
+.IR b64_decode ,
+.IR crc32 ,
+.IR sha256_hex ).
+.SS External C functions
+External C-ABI functions may be declared at the top level with
+.B bahar kaam bhai
+.IR name ( params )
+.RB [ ": " type ] ;
+and linked statically via
+.BR \-L ,
+.BR \-l ,
+.IR .a ,
+or
+.IR .o
+arguments.
 .SS Built-in functions
 The following built-ins are available.  Hinglish aliases are shown in
 parentheses.
