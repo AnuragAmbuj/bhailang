@@ -99,6 +99,7 @@
 <li class="toc-level-2"><a href="#18-ledger-parser-18_ledger_parserbhai">18. Ledger parser (18_ledger_parser.bhai)</a></li>
 <li class="toc-level-2"><a href="#19-data-structures-19_data_structuresbhai">19. Data structures (19_data_structures.bhai)</a></li>
 <li class="toc-level-2"><a href="#20-tcp--udp-networking-20_networkingbhai">20. TCP &amp; UDP networking (20_networking.bhai)</a></li>
+<li class="toc-level-2"><a href="#21-globals--multi-process-concurrency-21_concurrency_globalsbhai">21. Globals &amp; multi-process concurrency (21_concurrency_globals.bhai)</a></li>
 <li class="toc-level-2"><a href="#what-to-try-next">What to try next</a></li></ul>
 </nav>
         <h1 id="examples-cookbook">Examples cookbook</h1>
@@ -923,6 +924,16 @@ udp timeout: sahi sahi galat sahi
 udp nonblock: sahi sahi
 udp recv1: sahi sahi 1 sahi PingUDP 7 127.0.0.1 sahi
 udp recv2: sahi sahi PongUDP 7 127.0.0.1 19882
+</code></pre>
+<h2 id="21-globals--multi-process-concurrency-21_concurrency_globalsbhai">21. Globals &amp; multi-process concurrency (<code>21_concurrency_globals.bhai</code>)</h2>
+<p>Exercises top-level <code>.bss</code> globals (scalar, struct, protocol) read and mutated
+inside functions with local shadowing, <code>prakriya</code> pipe/fork/wait_pid, and
+<code>jaal.epoll_create</code> / <code>epoll_add</code> / <code>epoll_wait_one</code> on a pipe (see
+<a href="https://github.com/AnuragAmbuj/bhailang/blob/mainline/examples/21_concurrency_globals.bhai" target="_blank" rel="noopener noreferrer">examples/21_concurrency_globals.bhai</a>):</p>
+<pre><code class="language-text">globals: 17 107 5 999 17
+epoll: sahi sahi sahi sahi
+pipe: sahi Namaste from child 18
+wait: sahi sahi 42
 </code></pre>
 <h2 id="what-to-try-next">What to try next</h2>
 <ul>

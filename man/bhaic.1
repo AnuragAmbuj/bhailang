@@ -410,17 +410,35 @@ cursor iteration),
 .IR set_nonblocking ,
 .IR set_nodelay ,
 .IR poll_read ,
-.IR close_fd ),
+.IR close_fd ,
+.IR epoll_create ,
+.IR epoll_add ,
+.IR epoll_mod ,
+.IR epoll_del ,
+.IR epoll_wait_one ,
+.IR epoll_wait ,
+.IR poll_many ),
 .B tcp
 .RI ( TcpServer ,
 .IR TcpConn ,
 .IR listen ,
 .IR connect ),
-and
 .B udp
 .RI ( UdpSocket ,
 .IR bind ,
-.IR client ).
+.IR client ),
+and
+.B prakriya
+.RI ( pipe_banao ,
+.IR fork_karo ,
+.IR wait_pid ,
+.IR bhejo_signal ,
+.IR dup2_fd ,
+.IR band_fd ,
+.IR pipe_likho ,
+.IR pipe_padho ,
+.IR exec_argv ,
+.IR exec_cmd ).
 .SS Built-in functions
 The following built-ins are available.  Hinglish aliases are shown in
 parentheses.
@@ -559,6 +577,15 @@ Read or write a
 .B shabd
 reference at element index
 .IR idx .
+.TP
+.BI str_ptr( s )
+Return the raw
+.B i64
+pointer to the null-terminated bytes of a
+.B shabd
+value (for building C
+.I argv / envp
+arrays).
 .TP
 .BI mem_copy( dst ", " src ", " nbytes )
 Copy

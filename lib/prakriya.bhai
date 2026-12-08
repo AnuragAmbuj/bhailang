@@ -1,0 +1,171 @@
+dhancha bhai PrakriyaNatija {
+    ok: sach;
+    val: i64;
+    err: i32;
+}
+
+dhancha bhai PipeNatija {
+    ok: sach;
+    read_fd: i64;
+    write_fd: i64;
+    err: i32;
+}
+
+dhancha bhai WaitNatija {
+    ok: sach;
+    pid: i64;
+    code: i64;
+    exited: sach;
+    err: i32;
+}
+
+dhancha bhai ReadNatija {
+    ok: sach;
+    data: shabd;
+    n: i64;
+    eof: sach;
+    err: i32;
+}
+
+kaam bhai _read_i32_buf(b, off: i64): i64 {
+    bhai ye hai b0 = b[off] & 255;
+    bhai ye hai b1 = b[off + 1] & 255;
+    bhai ye hai b2 = b[off + 2] & 255;
+    bhai ye hai b3 = b[off + 3] & 255;
+    wapas bhai b0 | (b1 << 8) | (b2 << 16) | (b3 << 24);
+}
+
+kaam bhai pipe_banao(): PipeNatija {
+    bhai ye hai fds = buf_new(8);
+    bhai ye hai r = syscall(293, fds, 0);
+    agar bhai (r < 0) {
+        wapas bhai PipeNatija(ok: galat, read_fd: -1, write_fd: -1, err: -r);
+    }
+    bhai ye hai rfd = _read_i32_buf(fds, 0);
+    bhai ye hai wfd = _read_i32_buf(fds, 4);
+    wapas bhai PipeNatija(ok: sahi, read_fd: rfd, write_fd: wfd, err: 0);
+}
+
+kaam bhai fork_karo(): PrakriyaNatija {
+    bhai ye hai r = syscall(57);
+    agar bhai (r < 0) {
+        wapas bhai PrakriyaNatija(ok: galat, val: -1, err: -r);
+    }
+    wapas bhai PrakriyaNatija(ok: sahi, val: r, err: 0);
+}
+
+kaam bhai wait_pid(pid: i64, nohang: sach): WaitNatija {
+    bhai ye hai opts = 0;
+    agar bhai (nohang) {
+        opts = 1;
+    }
+    bhai ye hai st = buf_new(4);
+    bhai ye hai r = syscall(61, pid, st, opts, 0);
+    jab tak bhai (r == -4) {
+        r = syscall(61, pid, st, opts, 0);
+    }
+    agar bhai (r < 0) {
+        wapas bhai WaitNatija(ok: galat, pid: 0, code: 0, exited: galat, err: -r);
+    }
+    agar bhai (r == 0) {
+        wapas bhai WaitNatija(ok: sahi, pid: 0, code: 0, exited: galat, err: 0);
+    }
+    bhai ye hai status = _read_i32_buf(st, 0);
+    agar bhai ((status & 127) == 0) {
+        bhai ye hai code = (status >> 8) & 255;
+        wapas bhai WaitNatija(ok: sahi, pid: r, code: code, exited: sahi, err: 0);
+    }
+    wapas bhai WaitNatija(ok: sahi, pid: r, code: status & 127, exited: galat, err: 0);
+}
+
+kaam bhai bhejo_signal(pid: i64, sig: i64): PrakriyaNatija {
+    bhai ye hai r = syscall(62, pid, sig);
+    agar bhai (r < 0) {
+        wapas bhai PrakriyaNatija(ok: galat, val: 0, err: -r);
+    }
+    wapas bhai PrakriyaNatija(ok: sahi, val: r, err: 0);
+}
+
+kaam bhai dup2_fd(oldfd: i64, newfd: i64): PrakriyaNatija {
+    bhai ye hai r = syscall(33, oldfd, newfd);
+    agar bhai (r < 0) {
+        wapas bhai PrakriyaNatija(ok: galat, val: -1, err: -r);
+    }
+    wapas bhai PrakriyaNatija(ok: sahi, val: r, err: 0);
+}
+
+kaam bhai band_fd(fd: i64): PrakriyaNatija {
+    bhai ye hai r = file_close(fd);
+    agar bhai (r < 0) {
+        wapas bhai PrakriyaNatija(ok: galat, val: 0, err: -r);
+    }
+    wapas bhai PrakriyaNatija(ok: sahi, val: 0, err: 0);
+}
+
+kaam bhai pipe_likho(fd: i64, data: shabd): PrakriyaNatija {
+    bhai ye hai total = len(data);
+    agar bhai (total == 0) {
+        wapas bhai PrakriyaNatija(ok: sahi, val: 0, err: 0);
+    }
+    bhai ye hai base = str_ptr(data);
+    bhai ye hai sent = 0;
+    jab tak bhai (sent < total) {
+        bhai ye hai r = syscall(1, fd, base + sent, total - sent);
+        jab tak bhai (r == -4) {
+            r = syscall(1, fd, base + sent, total - sent);
+        }
+        agar bhai (r < 0) {
+            agar bhai (sent > 0) {
+                wapas bhai PrakriyaNatija(ok: sahi, val: sent, err: 0);
+            }
+            wapas bhai PrakriyaNatija(ok: galat, val: 0, err: -r);
+        }
+        sent = sent + r;
+    }
+    wapas bhai PrakriyaNatija(ok: sahi, val: sent, err: 0);
+}
+
+kaam bhai pipe_padho(fd: i64, max_bytes: i64): ReadNatija {
+    agar bhai (max_bytes <= 0) {
+        wapas bhai ReadNatija(ok: sahi, data: "", n: 0, eof: galat, err: 0);
+    }
+    bhai ye hai rbuf = buf_new(max_bytes);
+    bhai ye hai r = file_read(fd, rbuf, max_bytes);
+    jab tak bhai (r == -4) {
+        r = file_read(fd, rbuf, max_bytes);
+    }
+    agar bhai (r < 0) {
+        wapas bhai ReadNatija(ok: galat, data: "", n: 0, eof: galat, err: -r);
+    }
+    agar bhai (r == 0) {
+        wapas bhai ReadNatija(ok: sahi, data: "", n: 0, eof: sahi, err: 0);
+    }
+    buf_set_len(rbuf, r);
+    bhai ye hai s = buf_slice_to_str(rbuf, 0, r);
+    wapas bhai ReadNatija(ok: sahi, data: s, n: r, eof: galat, err: 0);
+}
+
+kaam bhai exec_argv(path: shabd, argv_ptr: i64) {
+    bhai ye hai envp = mem_alloc(8);
+    mem_set_i64(envp, 0, 0);
+    syscall(59, str_ptr(path), argv_ptr, envp);
+    exit_bhai(127);
+}
+
+kaam bhai exec_cmd(path: shabd, arg1: shabd, arg2: shabd) {
+    bhai ye hai argv = mem_alloc(32);
+    mem_set_i64(argv, 0, str_ptr(path));
+    agar bhai (len(arg1) == 0 && len(arg2) == 0) {
+        mem_set_i64(argv, 1, 0);
+    } warna bhai {
+        agar bhai (len(arg2) == 0) {
+            mem_set_i64(argv, 1, str_ptr(arg1));
+            mem_set_i64(argv, 2, 0);
+        } warna bhai {
+            mem_set_i64(argv, 1, str_ptr(arg1));
+            mem_set_i64(argv, 2, str_ptr(arg2));
+            mem_set_i64(argv, 3, 0);
+        }
+    }
+    exec_argv(path, argv);
+}

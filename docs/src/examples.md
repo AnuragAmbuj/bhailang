@@ -960,6 +960,20 @@ udp recv1: sahi sahi 1 sahi PingUDP 7 127.0.0.1 sahi
 udp recv2: sahi sahi PongUDP 7 127.0.0.1 19882
 ```
 
+## 21. Globals & multi-process concurrency (`21_concurrency_globals.bhai`)
+
+Exercises top-level `.bss` globals (scalar, struct, protocol) read and mutated
+inside functions with local shadowing, `prakriya` pipe/fork/wait_pid, and
+`jaal.epoll_create` / `epoll_add` / `epoll_wait_one` on a pipe (see
+[examples/21_concurrency_globals.bhai](https://github.com/AnuragAmbuj/bhailang/blob/mainline/examples/21_concurrency_globals.bhai)):
+
+```text
+globals: 17 107 5 999 17
+epoll: sahi sahi sahi sahi
+pipe: sahi Namaste from child 18
+wait: sahi sahi 42
+```
+
 ## What to try next
 
 - Change the FizzBuzz limit and add a `Buzz` branch.
