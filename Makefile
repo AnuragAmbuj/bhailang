@@ -27,7 +27,8 @@ LIBS = lib/io.bhai \
        lib/samuh.bhai \
        lib/jaal.bhai \
        lib/tcp.bhai \
-       lib/udp.bhai
+       lib/udp.bhai \
+       lib/prakriya.bhai
 
 TARGET = bhaic
 

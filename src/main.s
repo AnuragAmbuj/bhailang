@@ -46,6 +46,14 @@ cur_stack_offset:   .quad 0
 max_stack_offset:   .quad 0
 
 .align 16
+globals_bss_buf:    .skip GLOBALS_BSS_BUF_SIZE
+globals_bss_len:    .quad 0
+next_global_id:     .quad 0
+.align 16
+global_symtab_buf:  .skip (MAX_SYMBOLS * SYMBOL_SIZE)
+global_sym_count:   .quad 0
+
+.align 16
 saved_symtab_buf:   .skip (MAX_SYMBOLS * SYMBOL_SIZE)
 .align 16
 user_fn_buf:        .skip (MAX_USER_FNS * USER_FN_SIZE)
@@ -133,6 +141,7 @@ path_as:            .asciz "/usr/bin/as"
 path_ld:            .asciz "/usr/bin/ld"
 
 hdr_intel:          .asciz ".intel_syntax noprefix\n\n.section .rodata\n"
+hdr_bss:            .asciz "\n.section .bss\n.align 16\n"
 hdr_main:           .asciz "\nmain:\n    push rbp\n    mov rbp, rsp\n    sub rsp, "
 hdr_main_end:       .asciz "\n"
 ftr_main:           .asciz "    xor rax, rax\n    mov rsp, rbp\n    pop rbp\n    ret\n"
@@ -346,6 +355,15 @@ _start:
     lea rdi, [rodata_buffer]
     mov rsi, qword ptr [rodata_len]
     call emit_to_cur_bytes
+
+    cmp qword ptr [globals_bss_len], 0
+    je .Lno_globals_bss
+    lea rdi, [hdr_bss]
+    call emit_cstr
+    lea rdi, [globals_bss_buf]
+    mov rsi, qword ptr [globals_bss_len]
+    call emit_to_cur_bytes
+.Lno_globals_bss:
 
     lea rdi, [runtime_asm_blob]
     mov rsi, runtime_asm_blob_len

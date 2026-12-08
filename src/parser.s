@@ -91,6 +91,7 @@ bi_buf_slice_to_str:.asciz "buf_slice_to_str"
 bi_net_sendto:      .asciz "net_sendto"
 bi_net_recvfrom:    .asciz "net_recvfrom"
 bi_net_accept_addr: .asciz "net_accept_addr"
+bi_str_ptr:         .asciz "str_ptr"
 
 # Hinglish built-in aliases
 hi_lambai:          .asciz "lambai"
@@ -263,6 +264,22 @@ ins_call_bi_buf_slice_to_str: .asciz "    call __bhai_buf_slice_to_str\n"
 ins_call_bi_net_sendto:    .asciz "    call __bhai_net_sendto\n"
 ins_call_bi_net_recvfrom:  .asciz "    call __bhai_net_recvfrom\n"
 ins_call_bi_net_accept_addr: .asciz "    call __bhai_net_accept_addr\n"
+ins_call_bi_str_ptr:       .asciz "    call __bhai_str_ptr\n"
+ins_glob_load_1:           .asciz "    mov rax, qword ptr [__g_"
+ins_glob_load_2:           .asciz " + rip]\n    mov rdx, qword ptr [__g_"
+ins_glob_load_3:           .asciz " + 8 + rip]\n"
+ins_glob_store_1:          .asciz "    mov qword ptr [__g_"
+ins_glob_store_2:          .asciz " + rip], rax\n    mov qword ptr [__g_"
+ins_glob_store_3:          .asciz " + 8 + rip], rdx\n"
+ins_glob_store_rax_1:      .asciz "    mov qword ptr [__g_"
+ins_glob_store_rax_2:      .asciz " + rip], rax\n"
+ins_lea_rdx_glob:          .asciz "    lea rdx, [__g_"
+ins_lea_rdi_glob:          .asciz "    lea rdi, [__g_"
+ins_lea_rsi_glob:          .asciz "    lea rsi, [__g_"
+ins_lea_r10_glob:          .asciz "    lea r10, [__g_"
+ins_lea_r11_glob:          .asciz "    lea r11, [__g_"
+ins_glob_plus:             .asciz " + "
+ins_glob_rip_nl:           .asciz " + rip]\n"
 ins_call_promote:          .asciz "    call __bhai_promote\n"
 ins_pop_pair:              .asciz "    pop rdx\n    pop rax\n"
 ins_init_arena_64k:        .asciz "    mov rdi, 1\n    mov rsi, 65536\n    call __bhai_arena_new\n"
@@ -496,6 +513,62 @@ emit_store_var:
     pop rbx
     ret
 
+# emit_load_global(rdi: global_id)
+emit_load_global:
+    push rbx
+    mov rbx, rdi
+    lea rdi, [ins_glob_load_1]
+    call emit_cstr
+    mov rdi, rbx
+    call emit_int
+    lea rdi, [ins_glob_load_2]
+    call emit_cstr
+    mov rdi, rbx
+    call emit_int
+    lea rdi, [ins_glob_load_3]
+    call emit_cstr
+    pop rbx
+    ret
+
+# emit_store_global(rdi: global_id)
+emit_store_global:
+    push rbx
+    mov rbx, rdi
+    lea rdi, [ins_glob_store_1]
+    call emit_cstr
+    mov rdi, rbx
+    call emit_int
+    lea rdi, [ins_glob_store_2]
+    call emit_cstr
+    mov rdi, rbx
+    call emit_int
+    lea rdi, [ins_glob_store_3]
+    call emit_cstr
+    pop rbx
+    ret
+
+# emit_load_sym(rdi: sym_ptr)
+emit_load_sym:
+    mov rax, qword ptr [rdi + 112]
+    cmp rax, 0
+    jl .Lels_local
+    mov rdi, rax
+    jmp emit_load_global
+.Lels_local:
+    mov rdi, qword ptr [rdi + 72]
+    jmp emit_load_var
+
+# emit_store_sym(rdi: sym_ptr)
+emit_store_sym:
+    mov rax, qword ptr [rdi + 112]
+    cmp rax, 0
+    jl .Less_local
+    mov rdi, rax
+    jmp emit_store_global
+.Less_local:
+    mov rdi, qword ptr [rdi + 72]
+    jmp emit_store_var
+
 # emit_type_cast(rdi: var_type) - if var_type in {TAG_I8, TAG_I16, TAG_I32, TAG_I64}, casts (rax, rdx)
 emit_type_cast:
     test rdi, rdi
@@ -590,6 +663,65 @@ emit_addr_stack:
     call emit_cstr
     pop rbx
     ret
+
+# emit_addr_global(rdi: regid, rsi: global_id, rdx: field_off) -> lea reg, [__g_<id> (+ field_off) + rip]
+emit_addr_global:
+    push rbx
+    push r12
+    push r13
+    mov rbx, rdi
+    mov r12, rsi
+    mov r13, rdx
+    cmp rbx, 1
+    je .Leag_rdi
+    cmp rbx, 2
+    je .Leag_rsi
+    cmp rbx, 3
+    je .Leag_r10
+    cmp rbx, 4
+    je .Leag_r11
+    lea rdi, [ins_lea_rdx_glob]
+    jmp .Leag_emit
+.Leag_rdi:
+    lea rdi, [ins_lea_rdi_glob]
+    jmp .Leag_emit
+.Leag_rsi:
+    lea rdi, [ins_lea_rsi_glob]
+    jmp .Leag_emit
+.Leag_r10:
+    lea rdi, [ins_lea_r10_glob]
+    jmp .Leag_emit
+.Leag_r11:
+    lea rdi, [ins_lea_r11_glob]
+.Leag_emit:
+    call emit_cstr
+    mov rdi, r12
+    call emit_int
+    test r13, r13
+    jz .Leag_tail
+    lea rdi, [ins_glob_plus]
+    call emit_cstr
+    mov rdi, r13
+    call emit_int
+.Leag_tail:
+    lea rdi, [ins_glob_rip_nl]
+    call emit_cstr
+    pop r13
+    pop r12
+    pop rbx
+    ret
+
+# emit_addr_sym(rdi: regid, rsi: sym_ptr, rdx: field_off)
+emit_addr_sym:
+    mov rax, qword ptr [rsi + 112]
+    cmp rax, 0
+    jl .Leas_sym_local
+    mov rsi, rax
+    jmp emit_addr_global
+.Leas_sym_local:
+    mov rsi, qword ptr [rsi + 72]
+    sub rsi, rdx
+    jmp emit_addr_stack
 
 # emit_addr_stack_pos(rdi: regid, rsi: distance) -> lea reg, [rbp + distance]
 emit_addr_stack_pos:
@@ -834,7 +966,7 @@ emit_field_store:
     mov r14, rcx
 
     test r12, r12
-    jnz .Lefs_khud
+    jnz .Lefs_ptr_base
 
     mov rcx, r13
     sub rcx, r14
@@ -869,12 +1001,21 @@ emit_field_store:
     call emit_cstr
     jmp .Lefs_done
 
-.Lefs_khud:
+.Lefs_ptr_base:
+    cmp r12, 2
+    je .Lefs_global
     # Load the receiver base address; the field offset is added by the
     # store instruction below, so do not add it here.
     mov rdi, 1
     xor rsi, rsi
     call emit_addr_khud
+    jmp .Lefs_ptr_store
+.Lefs_global:
+    mov rdi, 1
+    mov rsi, r13
+    xor rdx, rdx
+    call emit_addr_global
+.Lefs_ptr_store:
     cmp rbx, TAG_BOOL
     je .Lefs_k_8
     cmp rbx, TAG_I8
@@ -919,16 +1060,24 @@ emit_struct_value_ref:
     mov rcx, rsi
     mov r14, rdx
     test rbx, rbx
-    jnz .Lesvr_khud
+    jnz .Lesvr_nonstack
     mov rdi, 0
     mov rsi, rcx
     sub rsi, r14
     call emit_addr_stack
     jmp .Lesvr_tag
-.Lesvr_khud:
+.Lesvr_nonstack:
+    cmp rbx, 2
+    je .Lesvr_global
     mov rdi, 0
     mov rsi, r14
     call emit_addr_khud
+    jmp .Lesvr_tag
+.Lesvr_global:
+    mov rdi, 0
+    mov rsi, rcx
+    mov rdx, r14
+    call emit_addr_global
 .Lesvr_tag:
     lea rdi, [ins_mov_rax_ref]
     call emit_cstr
@@ -944,6 +1093,7 @@ emit_copy_value_to_local:
     mov rdi, 1
     mov rsi, rbx
     call emit_addr_stack
+.Lecv_copy_body:
     lea rdi, [ins_mov_rsi_rdx]
     call emit_cstr
     lea rdi, [ins_mov_rax_imm]
@@ -956,6 +1106,154 @@ emit_copy_value_to_local:
     call emit_cstr
     lea rdi, [ins_call_mem_copy]
     call emit_cstr
+    pop r12
+    pop rbx
+    ret
+
+# emit_copy_value_to_global(rdi: global_id, rsi: size) - source address is in rdx
+emit_copy_value_to_global:
+    push rbx
+    push r12
+    mov rbx, rdi
+    mov r12, rsi
+    mov rdi, 1
+    mov rsi, rbx
+    xor rdx, rdx
+    call emit_addr_global
+    jmp .Lecv_copy_body
+
+# emit_proto_copy_target(rdi: stack_off, rsi: global_id, rdx: capacity)
+emit_proto_copy_target:
+    push rbx
+    push r12
+    mov rbx, rdx
+    cmp rsi, 0
+    jl .Lepct_local
+    mov r12, rsi
+    mov rdi, 1
+    mov rsi, r12
+    xor rdx, rdx
+    call emit_addr_global
+    jmp .Lepct_call
+.Lepct_local:
+    mov rsi, rdi
+    mov rdi, 1
+    call emit_addr_stack
+.Lepct_call:
+    lea rdi, [ins_mov_rsi_r15]
+    call emit_cstr
+    lea rdi, [ins_mov_rdx_imm]
+    call emit_cstr
+    mov rdi, rbx
+    call emit_int
+    lea rdi, [cg_nl]
+    call emit_cstr
+    lea rdi, [ins_call_proto_copy]
+    call emit_cstr
+    pop r12
+    pop rbx
+    ret
+
+# emit_proto_box_target(rdi: stack_off, rsi: global_id, rdx: proto_type, rcx: struct_type)
+emit_proto_box_target:
+    push rbx
+    push r12
+    push r13
+    push r14
+    mov rbx, rdi
+    mov r12, rsi
+    mov r13, rdx
+    mov r14, rcx
+
+    mov rdi, r13
+    call type_size
+    mov qword ptr [tmp_proto_off], rax
+
+    lea rdi, [ins_lea_rax_rip]
+    call emit_cstr
+    mov rdi, r13
+    call protocol_ptr_for_id
+    mov rdi, rax
+    mov rsi, r14
+    call emit_proto_table_label
+    lea rdi, [ins_brk_nl]
+    call emit_cstr
+
+    cmp r12, 0
+    jl .Lepbt_local_hdr
+    lea rdi, [ins_glob_store_rax_1]
+    call emit_cstr
+    mov rdi, r12
+    call emit_int
+    lea rdi, [ins_glob_store_rax_2]
+    call emit_cstr
+    jmp .Lepbt_copy
+.Lepbt_local_hdr:
+    lea rdi, [ins_store_rax_neg]
+    call emit_cstr
+    mov rdi, rbx
+    call emit_int
+    lea rdi, [ins_store_rax_tail]
+    call emit_cstr
+
+.Lepbt_copy:
+    mov rdi, r14
+    call struct_ptr_for_id
+    mov rax, qword ptr [rax + 80]
+    mov qword ptr [tmp_recv_off], rax
+
+    cmp r12, 0
+    jl .Lepbt_local_copy
+    mov rdi, 1
+    mov rsi, r12
+    mov rdx, 8
+    call emit_addr_global
+    jmp .Lepbt_do_copy
+.Lepbt_local_copy:
+    mov rdi, 1
+    mov rsi, rbx
+    sub rsi, 8
+    call emit_addr_stack
+.Lepbt_do_copy:
+    lea rdi, [ins_mov_rsi_r15]
+    call emit_cstr
+    lea rdi, [ins_mov_rdx_imm]
+    call emit_cstr
+    mov rdi, qword ptr [tmp_recv_off]
+    call emit_int
+    lea rdi, [cg_nl]
+    call emit_cstr
+    lea rdi, [ins_call_mem_copy]
+    call emit_cstr
+
+    cmp r12, 0
+    jl .Lepbt_local_zero
+    mov rdi, 1
+    mov rsi, r12
+    mov rdx, 8
+    add rdx, qword ptr [tmp_recv_off]
+    call emit_addr_global
+    jmp .Lepbt_do_zero
+.Lepbt_local_zero:
+    mov rdi, 1
+    mov rsi, rbx
+    sub rsi, 8
+    sub rsi, qword ptr [tmp_recv_off]
+    call emit_addr_stack
+.Lepbt_do_zero:
+    lea rdi, [ins_mov_rsi_imm]
+    call emit_cstr
+    mov rdi, qword ptr [tmp_proto_off]
+    sub rdi, 8
+    sub rdi, qword ptr [tmp_recv_off]
+    call emit_int
+    lea rdi, [cg_nl]
+    call emit_cstr
+    lea rdi, [ins_call_mem_zero]
+    call emit_cstr
+
+    pop r14
+    pop r13
     pop r12
     pop rbx
     ret
@@ -2049,6 +2347,9 @@ parse_program:
     mov qword ptr [loop_depth], 0
     mov qword ptr [user_fn_count], 0
     mov qword ptr [all_fns_len], 0
+    mov qword ptr [globals_bss_len], 0
+    mov qword ptr [next_global_id], 0
+    mov qword ptr [global_sym_count], 0
     mov qword ptr [in_function], 0
     call sym_init
     call struct_reset
@@ -2722,6 +3023,10 @@ parse_stmt:
     mov r12, qword ptr [rax + 72]  # base offset
     mov r13, qword ptr [rax + 80]  # current type
     xor r14, r14                   # base kind = stack
+    cmp qword ptr [rax + 112], 0
+    jl .Lpsl_base_done
+    mov r12, qword ptr [rax + 112] # global_id
+    mov r14, 2                     # base kind = global
     jmp .Lpsl_base_done
 
 .Lpsl_khud:
@@ -2788,16 +3093,24 @@ parse_stmt:
     call type_size
     mov rbx, rax                  # size
     test r14, r14
-    jnz .Lpsl_struct_khud
+    jnz .Lpsl_struct_nonstack
     mov rdi, 1
     mov rsi, r12
     sub rsi, r15
     call emit_addr_stack
     jmp .Lpsl_struct_copy
-.Lpsl_struct_khud:
+.Lpsl_struct_nonstack:
+    cmp r14, 2
+    je .Lpsl_struct_global
     mov rdi, 1
     mov rsi, r15
     call emit_addr_khud
+    jmp .Lpsl_struct_copy
+.Lpsl_struct_global:
+    mov rdi, 1
+    mov rsi, r12
+    mov rdx, r15
+    call emit_addr_global
 .Lpsl_struct_copy:
     lea rdi, [ins_mov_rsi_rdx]
     call emit_cstr
@@ -3376,9 +3689,15 @@ emit_region_cleanup:
     mov rdx, rbx
     mov rcx, r14
     call sym_add_sized
+    cmp rdx, 0
+    jl .Lps_vd_struct_local
+    mov rdi, rdx
+    mov rsi, r14
+    call emit_copy_value_to_global
+    jmp .Lps_vd_finish
+.Lps_vd_struct_local:
     mov rdi, rax
     mov rsi, r14
-    mov rdx, r15
     call emit_copy_value_to_local
     jmp .Lps_vd_finish
 
@@ -3414,23 +3733,10 @@ emit_region_cleanup:
     mov rdx, rbx
     mov rcx, rax
     call sym_add_sized
-    mov qword ptr [tmp_proto_slot], rax  # local offset
-    lea rdi, [ins_lea_rdi_neg]
-    call emit_cstr
-    mov rdi, qword ptr [tmp_proto_slot]
-    call emit_int
-    lea rdi, [ins_brk_nl]
-    call emit_cstr
-    lea rdi, [ins_mov_rsi_r15]
-    call emit_cstr
-    lea rdi, [ins_mov_rdx_imm]
-    call emit_cstr
-    mov rdi, qword ptr [tmp_proto_off]
-    call emit_int
-    lea rdi, [cg_nl]
-    call emit_cstr
-    lea rdi, [ins_call_proto_copy]
-    call emit_cstr
+    mov rdi, rax
+    mov rsi, rdx
+    mov rdx, qword ptr [tmp_proto_off]
+    call emit_proto_copy_target
     jmp .Lps_vd_finish
 
 .Lps_vd_proto_box:
@@ -3438,75 +3744,16 @@ emit_region_cleanup:
     call emit_cstr
     mov rdi, rbx
     call type_size
-    mov qword ptr [tmp_proto_off], rax   # capacity
     mov rdi, r12
     mov rsi, r13
     mov rdx, rbx
     mov rcx, rax
     call sym_add_sized
-    mov qword ptr [tmp_proto_slot], rax  # local offset
-    mov rax, qword ptr [expr_type]
-    mov qword ptr [tmp_struct_type], rax # struct type id
-
-    # Store the dispatch table pointer at the start of the local.
-    lea rdi, [ins_lea_rax_rip]
-    call emit_cstr
-    mov rdi, rbx
-    call protocol_ptr_for_id
     mov rdi, rax
-    mov rsi, qword ptr [tmp_struct_type]
-    call emit_proto_table_label
-    lea rdi, [ins_brk_nl]
-    call emit_cstr
-    lea rdi, [ins_store_rax_neg]
-    call emit_cstr
-    mov rdi, qword ptr [tmp_proto_slot]
-    call emit_int
-    lea rdi, [ins_store_rax_tail]
-    call emit_cstr
-
-    # Copy the struct bytes into the payload area.
-    mov rdi, qword ptr [tmp_struct_type]
-    call struct_ptr_for_id
-    mov rax, qword ptr [rax + 80]        # struct size
-    mov qword ptr [tmp_recv_off], rax
-    lea rdi, [ins_lea_rdi_neg]
-    call emit_cstr
-    mov rdi, qword ptr [tmp_proto_slot]
-    sub rdi, 8
-    call emit_int
-    lea rdi, [ins_brk_nl]
-    call emit_cstr
-    lea rdi, [ins_mov_rsi_r15]
-    call emit_cstr
-    lea rdi, [ins_mov_rdx_imm]
-    call emit_cstr
-    mov rdi, qword ptr [tmp_recv_off]
-    call emit_int
-    lea rdi, [cg_nl]
-    call emit_cstr
-    lea rdi, [ins_call_mem_copy]
-    call emit_cstr
-
-    # Zero the unused tail.
-    lea rdi, [ins_lea_rdi_neg]
-    call emit_cstr
-    mov rdi, qword ptr [tmp_proto_slot]
-    sub rdi, 8
-    sub rdi, qword ptr [tmp_recv_off]
-    call emit_int
-    lea rdi, [ins_brk_nl]
-    call emit_cstr
-    lea rdi, [ins_mov_rsi_imm]
-    call emit_cstr
-    mov rdi, qword ptr [tmp_proto_off]
-    sub rdi, 8
-    sub rdi, qword ptr [tmp_recv_off]
-    call emit_int
-    lea rdi, [cg_nl]
-    call emit_cstr
-    lea rdi, [ins_call_mem_zero]
-    call emit_cstr
+    mov rsi, rdx
+    mov rdx, rbx
+    mov rcx, qword ptr [expr_type]
+    call emit_proto_box_target
     jmp .Lps_vd_finish
 
 .Lps_vd_no_init:
@@ -3527,6 +3774,12 @@ emit_region_cleanup:
     mov rsi, r13
     mov rdx, rbx              # var_type
     call sym_add
+    cmp rdx, 0
+    jl .Lps_vd_store_local
+    mov rdi, rdx
+    call emit_store_global
+    jmp .Lps_vd_finish
+.Lps_vd_store_local:
     mov rdi, rax
     call emit_store_var
 
@@ -3610,12 +3863,11 @@ emit_region_cleanup:
     jz .Lps_assign_undef
     cmp qword ptr [rax + 96], 0
     jne .Lps_use_after_free
-    mov rax, qword ptr [rax + 72]
-    push rax                  # stack_offset
+    push rax                  # sym_ptr
     call advance_tok          # ident
     call advance_tok          # '['
     pop rdi
-    call emit_load_var
+    call emit_load_sym
     lea rdi, [ins_push_pair]
     call emit_cstr
     call parse_expr           # index -> (rax, rdx)
@@ -3710,8 +3962,8 @@ emit_region_cleanup:
     push rcx
     lea rdi, [ins_push_pair]
     call emit_cstr
-    mov rdi, rbx
-    call emit_load_var
+    mov rdi, r13
+    call emit_load_sym
     lea rdi, [ins_mov_unary_args]
     call emit_cstr
     lea rdi, [cg_pop_rhs]
@@ -3774,88 +4026,18 @@ emit_region_cleanup:
 .Lps_assign_proto_copy:
     mov rdi, r12
     call type_size
-    mov qword ptr [tmp_proto_off], rax
-    lea rdi, [ins_lea_rdi_neg]
-    call emit_cstr
-    mov rdi, rbx
-    call emit_int
-    lea rdi, [ins_brk_nl]
-    call emit_cstr
-    lea rdi, [ins_mov_rsi_r15]
-    call emit_cstr
-    lea rdi, [ins_mov_rdx_imm]
-    call emit_cstr
-    mov rdi, qword ptr [tmp_proto_off]
-    call emit_int
-    lea rdi, [cg_nl]
-    call emit_cstr
-    lea rdi, [ins_call_proto_copy]
-    call emit_cstr
+    mov rdx, rax
+    mov rdi, qword ptr [r13 + 72]
+    mov rsi, qword ptr [r13 + 112]
+    call emit_proto_copy_target
     jmp .Lps_assign_finish
 
 .Lps_assign_proto_box:
-    mov rdi, r12
-    call type_size
-    mov qword ptr [tmp_proto_off], rax
-    mov rax, qword ptr [expr_type]
-    mov qword ptr [tmp_struct_type], rax
-
-    lea rdi, [ins_lea_rax_rip]
-    call emit_cstr
-    mov rdi, r12
-    call protocol_ptr_for_id
-    mov rdi, rax
-    mov rsi, qword ptr [tmp_struct_type]
-    call emit_proto_table_label
-    lea rdi, [ins_brk_nl]
-    call emit_cstr
-    lea rdi, [ins_store_rax_neg]
-    call emit_cstr
-    mov rdi, rbx
-    call emit_int
-    lea rdi, [ins_store_rax_tail]
-    call emit_cstr
-
-    mov rdi, qword ptr [tmp_struct_type]
-    call struct_ptr_for_id
-    mov rax, qword ptr [rax + 80]
-    mov qword ptr [tmp_recv_off], rax
-    lea rdi, [ins_lea_rdi_neg]
-    call emit_cstr
-    mov rdi, rbx
-    sub rdi, 8
-    call emit_int
-    lea rdi, [ins_brk_nl]
-    call emit_cstr
-    lea rdi, [ins_mov_rsi_r15]
-    call emit_cstr
-    lea rdi, [ins_mov_rdx_imm]
-    call emit_cstr
-    mov rdi, qword ptr [tmp_recv_off]
-    call emit_int
-    lea rdi, [cg_nl]
-    call emit_cstr
-    lea rdi, [ins_call_mem_copy]
-    call emit_cstr
-
-    lea rdi, [ins_lea_rdi_neg]
-    call emit_cstr
-    mov rdi, rbx
-    sub rdi, 8
-    sub rdi, qword ptr [tmp_recv_off]
-    call emit_int
-    lea rdi, [ins_brk_nl]
-    call emit_cstr
-    lea rdi, [ins_mov_rsi_imm]
-    call emit_cstr
-    mov rdi, qword ptr [tmp_proto_off]
-    sub rdi, 8
-    sub rdi, qword ptr [tmp_recv_off]
-    call emit_int
-    lea rdi, [cg_nl]
-    call emit_cstr
-    lea rdi, [ins_call_mem_zero]
-    call emit_cstr
+    mov rdi, qword ptr [r13 + 72]
+    mov rsi, qword ptr [r13 + 112]
+    mov rdx, r12
+    mov rcx, qword ptr [expr_type]
+    call emit_proto_box_target
     jmp .Lps_assign_finish
 
 .Lps_assign_struct:
@@ -3868,8 +4050,9 @@ emit_region_cleanup:
     call type_size
     mov r15, rax                  # size
     mov rdi, 1
-    mov rsi, rbx
-    call emit_addr_stack          # dst -> rdi
+    mov rsi, r13
+    xor rdx, rdx
+    call emit_addr_sym            # dst -> rdi
     lea rdi, [ins_mov_rsi_rdx]
     call emit_cstr
     lea rdi, [ins_mov_rax_imm]
@@ -3887,8 +4070,8 @@ emit_region_cleanup:
 .Lps_assign_store:
     mov rdi, r12
     call emit_type_cast
-    mov rdi, rbx
-    call emit_store_var
+    mov rdi, r13
+    call emit_store_sym
 .Lps_assign_finish:
     mov rdi, TOK_SEMICOLON
     lea rsi, [err_expect_semi]
@@ -5532,7 +5715,6 @@ parse_primary:
     jne .Lps_use_after_free
     mov r8, qword ptr [rax + 80]
     mov qword ptr [expr_type], r8
-    mov rax, qword ptr [rax + 72]
     push rax
     call advance_tok
     pop rdi
@@ -5540,13 +5722,14 @@ parse_primary:
     cmp r8, TYPE_STRUCT_BASE
     jl .Lp_ident_scalar
     mov rsi, rdi
+    xor rdx, rdx
     mov rdi, 0
-    call emit_addr_stack
+    call emit_addr_sym
     lea rdi, [ins_mov_rax_ref]
     call emit_cstr
     ret
 .Lp_ident_scalar:
-    call emit_load_var
+    call emit_load_sym
     ret
 .Lp_undef:
     lea rdi, [err_undef_var]
@@ -5696,6 +5879,14 @@ parse_primary:
     call streq_len
     test rax, rax
     jnz .Lp_bi_mem_alloc
+
+    mov rdi, r12
+    mov rsi, r13
+    lea rdx, [bi_str_ptr]
+    mov rcx, 7
+    call streq_len
+    test rax, rax
+    jnz .Lp_bi_str_ptr
 
     # 2-arg: buf_push, file_write_all, net_listen, arena_alloc, mem_get_i64, mem_get_u8, mem_get_str, buf_set_len, net_accept_addr
     mov rdi, r12
@@ -6046,6 +6237,9 @@ parse_primary:
     jmp .Lp_bi_emit1
 .Lp_bi_mem_alloc:
     lea rdi, [ins_call_bi_mem_alloc]
+    jmp .Lp_bi_emit1
+.Lp_bi_str_ptr:
+    lea rdi, [ins_call_bi_str_ptr]
     jmp .Lp_bi_emit1
 
 .Lp_bi_buf_push:
