@@ -290,8 +290,10 @@ LANGUAGE OVERVIEW
        solv_nameserver, resolve_with_server, resolve), and tls (TlsConn,  con‐
        nect,  bhejo,  lo,  band),  json  (JsonNatija, JsonIntNatija, JsonBool‐
        Natija, JsonBanao, validate, get_str,  get_int,  get_bool,  escape_str,
-       json_banao),  and krypto (KryptoNatija, hex_encode, hex_decode, b64_en‐
-       code, b64_decode, crc32, sha256_hex).
+       json_banao),  krypto (KryptoNatija, hex_encode, hex_decode, b64_encode,
+       b64_decode, crc32, sha256_hex), and dhaga  (Dhaga,  dhaga_banao,  Tala,
+       tala_banao,  AtomicI64,  atomic_banao,  IntSandesh, int_sandesh, Shabd‐
+       Sandesh, shabd_sandesh).
 
    External C functions
        External C-ABI functions may be declared at the top  level  with  bahar
@@ -390,6 +392,24 @@ LANGUAGE OVERVIEW
               Allocate a larger block, copy old_bytes from ptr, and return the
               new pointer.
 
+       mem_free(ptr)
+              Free a block previously allocated with mem_alloc or mem_realloc.
+
+       dhaga_spawn(fn, arg)
+              Spawn a 1:1 OS thread running fn(arg) with its own  thread-local
+              arena and return a thread handle.
+
+       thread_join(handle), thread_detach(handle), thread_tid()
+              Join  a  thread and return its result, detach a thread for auto‐
+              matic reaping, or return the caller's OS thread ID.
+
+       atomic_load(ptr),  atomic_store(ptr,  val),   atomic_add(ptr,   delta),
+       atomic_cas(ptr, exp, des)
+              64-bit atomic memory operations.
+
+       futex_wait(ptr, expected), futex_wake(ptr, count)
+              Linux futex sleep/wake primitives on a 32-bit word at ptr.
+
        mem_get_i64(ptr, idx), mem_set_i64(ptr, idx, val)
               Read or write an i64 at element index idx.
 
@@ -400,26 +420,26 @@ LANGUAGE OVERVIEW
               Read or write a shabd reference at element index idx.
 
        str_ptr(s)
-              Return the raw i64 pointer to the  null-terminated  bytes  of  a
+              Return  the  raw  i64  pointer to the null-terminated bytes of a
               shabd value (for building C argv / envp arrays).
 
        mem_copy(dst, src, nbytes)
               Copy nbytes from src to dst.
 
        arena_new(bytes)
-              (jagah_banao)  Create  an  arena.   The size is rounded up to at
+              (jagah_banao) Create an arena.  The size is  rounded  up  to  at
               least 4096 bytes.
 
        arena_use(arena)
-              (jagah_chun) Make an arena current and return the previous  cur‐
+              (jagah_chun)  Make an arena current and return the previous cur‐
               rent arena.
 
        arena_alloc(arena, bytes)
-              (jagah_me_banao)  Allocate  a  zeroed  buffer of bytes inside an
+              (jagah_me_banao) Allocate a zeroed buffer  of  bytes  inside  an
               arena, temporarily switching the current arena.
 
        arena_used(arena)
-              (jagah_kitni) Number of bytes allocated in an  arena,  including
+              (jagah_kitni)  Number  of bytes allocated in an arena, including
               chained chunks.
 
        arena_reset(arena)
@@ -429,7 +449,7 @@ LANGUAGE OVERVIEW
               (jagah_chhodo) Unmap an arena and all of its chained chunks.
 
        syscall(number, ...)
-              (hukum)  Invoke  a raw Linux x86-64 syscall with up to six argu‐
+              (hukum) Invoke a raw Linux x86-64 syscall with up to  six  argu‐
               ments.
 
        exit_bhai(status)
@@ -501,12 +521,12 @@ EXAMPLES
 EXIT STATUS
        0      Compilation succeeded, or the program exited successfully.
 
-       1      Usage error, unreadable input, unwritable output, syntax  error,
+       1      Usage  error, unreadable input, unwritable output, syntax error,
               compile-time memory-safety error, or failure of the assembler or
               linker.
 
-       A compiled program's exit status is controlled  by  exit_bhai;  falling
-       off  the  end  of  main exits with status 0.  An uncaught runtime error
+       A  compiled  program's  exit status is controlled by exit_bhai; falling
+       off the end of main exits with status 0.   An  uncaught  runtime  error
        prints a message on standard error and exits with status 1.
 
 FILES
@@ -527,22 +547,22 @@ FILES
        out.s  Default assembly output name when -S is used.
 
 NOTES
-       The compiler targets Linux x86-64 only.  It expects  the  GNU  binutils
-       assembler  and  linker  at the paths listed above.  Temporary files are
-       scoped by process ID, so multiple bhaic compilations  may  run  concur‐
+       The  compiler  targets  Linux x86-64 only.  It expects the GNU binutils
+       assembler and linker at the paths listed above.   Temporary  files  are
+       scoped  by  process  ID, so multiple bhaic compilations may run concur‐
        rently in the same working directory.
 
-       The  source  buffer  is limited to 1 MiB, the token stream to 65536 to‐
-       kens, the generated assembly to 4 MiB, and the read-only  data  to  512
-       KiB.   Programs  are limited to 1024 local variables, 256 functions and
-       methods, 16 parameters per function, 64 structs, 32 fields per  struct,
-       256  bytes  per struct, 32 protocols, 16 methods per protocol, 8 imple‐
-       mentors per protocol, 64 nested scopes, 64 nested jagah  bhai  regions,
+       The source buffer is limited to 1 MiB, the token stream  to  65536  to‐
+       kens,  the  generated  assembly to 4 MiB, and the read-only data to 512
+       KiB.  Programs are limited to 1024 local variables, 256  functions  and
+       methods,  16 parameters per function, 64 structs, 32 fields per struct,
+       256 bytes per struct, 32 protocols, 16 methods per protocol,  8  imple‐
+       mentors  per  protocol, 64 nested scopes, 64 nested jagah bhai regions,
        64 nested loops, and 9 embedded modules.
 
 BUGS
-       Strings  are  byte  strings;  UTF-8  text is stored and indexed byte by
-       byte.  There is no garbage collector: strings and buffers live in  are‐
+       Strings are byte strings; UTF-8 text is  stored  and  indexed  byte  by
+       byte.   There is no garbage collector: strings and buffers live in are‐
        nas and are reclaimed only when the arena is reset or freed.
 
        Report bugs at ⟨https://github.com/AnuragAmbuj/bhailang/issues⟩.

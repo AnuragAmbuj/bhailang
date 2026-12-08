@@ -93,7 +93,8 @@
 <li class="toc-level-2"><a href="#dns-module">dns module</a></li>
 <li class="toc-level-2"><a href="#tls-module">tls module</a></li>
 <li class="toc-level-2"><a href="#json-module">json module</a></li>
-<li class="toc-level-2"><a href="#krypto-module">krypto module</a></li></ul>
+<li class="toc-level-2"><a href="#krypto-module">krypto module</a></li>
+<li class="toc-level-2"><a href="#dhaga-module">dhaga module</a></li></ul>
 </nav>
         <h1 id="modules-and-standard-library-mangao-bhai">Modules and standard library (<code>mangao bhai</code>)</h1>
 <p>Bhailang supports explicit imports of embedded standard library modules via
@@ -382,6 +383,33 @@ bounds-checked O(n) substring extraction.</li>
 <li><code>krypto.b64_decode(b64: shabd): krypto.KryptoNatija</code> — RFC 4648 Base64 decoding with padding validation</li>
 <li><code>krypto.crc32(s: shabd): i64</code> — IEEE 802.3 CRC-32 checksum (returned as unsigned 32-bit value in <code>i64</code>)</li>
 <li><code>krypto.sha256_hex(s: shabd): shabd</code> — FIPS 180-4 SHA-256 digest as a 64-character lowercase hex string</li>
+</ul>
+<h2 id="dhaga-module"><code>dhaga</code> module</h2>
+<p>1:1 OS threads (<code>SYS_CLONE</code> with thread-local arenas), futex-backed mutexes, 64-bit atomics, and bounded MPMC channels in shared heap.</p>
+<p>Structs:</p>
+<ul>
+<li><code>dhaga.Dhaga</code>: <code>{ handle: i64; }</code></li>
+<li><code>dhaga.Tala</code>: <code>{ ptr: i64; }</code></li>
+<li><code>dhaga.AtomicI64</code>: <code>{ ptr: i64; }</code></li>
+<li><code>dhaga.IntNatija</code>: <code>{ ok: sach; val: i64; err: i32; }</code></li>
+<li><code>dhaga.ShabdNatija</code>: <code>{ ok: sach; val: shabd; err: i32; }</code></li>
+<li><code>dhaga.IntSandesh</code>: <code>{ ctrl: i64; }</code></li>
+<li><code>dhaga.ShabdSandesh</code>: <code>{ ctrl: i64; }</code></li>
+</ul>
+<p>Functions &amp; methods:</p>
+<ul>
+<li><code>dhaga.dhaga_banao(handle: i64): dhaga.Dhaga</code> — wraps a thread handle returned by <code>dhaga_spawn(fn, arg)</code></li>
+<li><code>Dhaga.join(): i64</code> — blocks until the thread exits and returns its return value (<code>thread_join</code>)</li>
+<li><code>Dhaga.detach()</code> — detaches the thread so its stack and TCB are reaped automatically (<code>thread_detach</code>)</li>
+<li><code>Dhaga.tid(): i64</code> — returns the caller&#39;s OS thread ID (<code>thread_tid</code>)</li>
+<li><code>dhaga.tala_banao(): dhaga.Tala</code> — allocates and initializes a futex-backed mutex (<code>0</code>)</li>
+<li><code>Tala.lock()</code>, <code>Tala.unlock()</code>, <code>Tala.try_lock(): sach</code>, <code>Tala.band()</code></li>
+<li><code>dhaga.atomic_banao(v: i64): dhaga.AtomicI64</code> — allocates a 64-bit atomic integer initialized to <code>v</code></li>
+<li><code>AtomicI64.load(): i64</code>, <code>AtomicI64.store(v: i64)</code>, <code>AtomicI64.add(d: i64): i64</code>, <code>AtomicI64.cas(exp: i64, des: i64): sach</code>, <code>AtomicI64.band()</code></li>
+<li><code>dhaga.int_sandesh(cap: i64): dhaga.IntSandesh</code> — creates a bounded MPMC <code>i64</code> channel with capacity <code>cap</code></li>
+<li><code>IntSandesh.bhejo(v: i64)</code>, <code>IntSandesh.lo(): i64</code>, <code>IntSandesh.try_bhejo(v: i64): sach</code>, <code>IntSandesh.try_lo(): dhaga.IntNatija</code>, <code>IntSandesh.band()</code></li>
+<li><code>dhaga.shabd_sandesh(cap: i64): dhaga.ShabdSandesh</code> — creates a bounded MPMC <code>shabd</code> channel (copies string bytes through shared heap into receiver&#39;s thread-local arena)</li>
+<li><code>ShabdSandesh.bhejo(v: shabd)</code>, <code>ShabdSandesh.lo(): shabd</code>, <code>ShabdSandesh.try_bhejo(v: shabd): sach</code>, <code>ShabdSandesh.try_lo(): dhaga.ShabdNatija</code>, <code>ShabdSandesh.band()</code></li>
 </ul>
 
         <footer class="page-footer">

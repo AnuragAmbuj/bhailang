@@ -523,5 +523,19 @@ else
 fi
 rm -f /tmp/bhai_no_ffi.bhai /tmp/bhai_no_ffi.s
 
+# PR13: dhaga (1:1 OS threads, futex mutex, atomics, bounded MPMC channels)
+run_test "24_threads" "examples/24_threads.bhai" $'atomic: 2000\nmutex: 2000\njoins: 1001 1002 1003 1004\ntid_ok: sahi\ncas: sahi galat 2026\ntry_lock: sahi galat\nint_sandesh: 210 galat\nshabd_sandesh: alpha beta gamma galat'
+
+printf '%s\n' $'hi bhai\n    mangao bhai "dhaga";\n    bhai ye hai a = dhaga.atomic_banao(7);\n    bol bhai a.load();\n    a.band();\nbye bhai' > /tmp/bhai_dhaga_only.bhai
+./bhaic /tmp/bhai_dhaga_only.bhai -S -o /tmp/bhai_dhaga_only.s
+if grep -q "__bhai_mod_dhaga_" /tmp/bhai_dhaga_only.s && ! grep -q "__bhai_mod_json_" /tmp/bhai_dhaga_only.s; then
+    echo "[PASS] mod_selective_emit_dhaga"
+    pass=$((pass + 1))
+else
+    echo "[FAIL] mod_selective_emit_dhaga"
+    fail=$((fail + 1))
+fi
+rm -f /tmp/bhai_dhaga_only.bhai /tmp/bhai_dhaga_only.s
+
 echo "Summary: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

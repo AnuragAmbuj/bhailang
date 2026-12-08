@@ -318,3 +318,32 @@ Functions:
 - `krypto.b64_decode(b64: shabd): krypto.KryptoNatija` — RFC 4648 Base64 decoding with padding validation
 - `krypto.crc32(s: shabd): i64` — IEEE 802.3 CRC-32 checksum (returned as unsigned 32-bit value in `i64`)
 - `krypto.sha256_hex(s: shabd): shabd` — FIPS 180-4 SHA-256 digest as a 64-character lowercase hex string
+
+## `dhaga` module
+
+1:1 OS threads (`SYS_CLONE` with thread-local arenas), futex-backed mutexes, 64-bit atomics, and bounded MPMC channels in shared heap.
+
+Structs:
+
+- `dhaga.Dhaga`: `{ handle: i64; }`
+- `dhaga.Tala`: `{ ptr: i64; }`
+- `dhaga.AtomicI64`: `{ ptr: i64; }`
+- `dhaga.IntNatija`: `{ ok: sach; val: i64; err: i32; }`
+- `dhaga.ShabdNatija`: `{ ok: sach; val: shabd; err: i32; }`
+- `dhaga.IntSandesh`: `{ ctrl: i64; }`
+- `dhaga.ShabdSandesh`: `{ ctrl: i64; }`
+
+Functions & methods:
+
+- `dhaga.dhaga_banao(handle: i64): dhaga.Dhaga` — wraps a thread handle returned by `dhaga_spawn(fn, arg)`
+- `Dhaga.join(): i64` — blocks until the thread exits and returns its return value (`thread_join`)
+- `Dhaga.detach()` — detaches the thread so its stack and TCB are reaped automatically (`thread_detach`)
+- `Dhaga.tid(): i64` — returns the caller's OS thread ID (`thread_tid`)
+- `dhaga.tala_banao(): dhaga.Tala` — allocates and initializes a futex-backed mutex (`0`)
+- `Tala.lock()`, `Tala.unlock()`, `Tala.try_lock(): sach`, `Tala.band()`
+- `dhaga.atomic_banao(v: i64): dhaga.AtomicI64` — allocates a 64-bit atomic integer initialized to `v`
+- `AtomicI64.load(): i64`, `AtomicI64.store(v: i64)`, `AtomicI64.add(d: i64): i64`, `AtomicI64.cas(exp: i64, des: i64): sach`, `AtomicI64.band()`
+- `dhaga.int_sandesh(cap: i64): dhaga.IntSandesh` — creates a bounded MPMC `i64` channel with capacity `cap`
+- `IntSandesh.bhejo(v: i64)`, `IntSandesh.lo(): i64`, `IntSandesh.try_bhejo(v: i64): sach`, `IntSandesh.try_lo(): dhaga.IntNatija`, `IntSandesh.band()`
+- `dhaga.shabd_sandesh(cap: i64): dhaga.ShabdSandesh` — creates a bounded MPMC `shabd` channel (copies string bytes through shared heap into receiver's thread-local arena)
+- `ShabdSandesh.bhejo(v: shabd)`, `ShabdSandesh.lo(): shabd`, `ShabdSandesh.try_bhejo(v: shabd): sach`, `ShabdSandesh.try_lo(): dhaga.ShabdNatija`, `ShabdSandesh.band()`

@@ -486,7 +486,6 @@ and
 .IR get_bool ,
 .IR escape_str ,
 .IR json_banao ),
-and
 .B krypto
 .RI ( KryptoNatija ,
 .IR hex_encode ,
@@ -494,7 +493,19 @@ and
 .IR b64_encode ,
 .IR b64_decode ,
 .IR crc32 ,
-.IR sha256_hex ).
+.IR sha256_hex ),
+and
+.B dhaga
+.RI ( Dhaga ,
+.IR dhaga_banao ,
+.IR Tala ,
+.IR tala_banao ,
+.IR AtomicI64 ,
+.IR atomic_banao ,
+.IR IntSandesh ,
+.IR int_sandesh ,
+.IR ShabdSandesh ,
+.IR shabd_sandesh ).
 .SS External C functions
 External C-ABI functions may be declared at the top level with
 .B bahar kaam bhai
@@ -629,6 +640,27 @@ Allocate a larger block, copy
 from
 .IR ptr ,
 and return the new pointer.
+.TP
+.BI mem_free( ptr )
+Free a block previously allocated with
+.B mem_alloc
+or
+.BR mem_realloc .
+.TP
+.BI dhaga_spawn( fn ", " arg )
+Spawn a 1:1 OS thread running
+.I fn(arg)
+with its own thread-local arena and return a thread handle.
+.TP
+.BI thread_join( handle ) ", " thread_detach( handle ) ", " thread_tid()
+Join a thread and return its result, detach a thread for automatic reaping, or return the caller's OS thread ID.
+.TP
+.BI atomic_load( ptr ) ", " atomic_store( ptr ", " val ) ", " atomic_add( ptr ", " delta ) ", " atomic_cas( ptr ", " exp ", " des )
+64-bit atomic memory operations.
+.TP
+.BI futex_wait( ptr ", " expected ) ", " futex_wake( ptr ", " count )
+Linux futex sleep/wake primitives on a 32-bit word at
+.IR ptr .
 .TP
 .BI mem_get_i64( ptr ", " idx ) ", " mem_set_i64( ptr ", " idx ", " val )
 Read or write an

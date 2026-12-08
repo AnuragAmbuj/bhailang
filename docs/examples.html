@@ -102,6 +102,7 @@
 <li class="toc-level-2"><a href="#21-globals--multi-process-concurrency-21_concurrency_globalsbhai">21. Globals &amp; multi-process concurrency (21_concurrency_globals.bhai)</a></li>
 <li class="toc-level-2"><a href="#22-dns--tls-22_dns_tlsbhai">22. DNS &amp; TLS (22_dns_tls.bhai)</a></li>
 <li class="toc-level-2"><a href="#23-json--krypto-23_json_kryptobhai">23. JSON &amp; Krypto (23_json_krypto.bhai)</a></li>
+<li class="toc-level-2"><a href="#24-os-threads-mutexes-atomics--channels">24. OS Threads, Mutexes, Atomics &amp; Channels</a></li>
 <li class="toc-level-2"><a href="#what-to-try-next">What to try next</a></li></ul>
 </nav>
         <h1 id="examples-cookbook">Examples cookbook</h1>
@@ -975,6 +976,18 @@ crc32 123456789: 3421780262
 sha256 empty: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 sha256 abc: ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad
 sha256 multi: 248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1
+</code></pre>
+<h2 id="24-os-threads-mutexes-atomics--channels">24. OS Threads, Mutexes, Atomics &amp; Channels</h2>
+<p>Spawns 4 OS threads via <code>dhaga_spawn</code>, updates <code>AtomicI64</code> and a <code>Tala</code> futex mutex-protected counter, exercises thread-local <code>jagah bhai</code> arenas inside worker threads, and passes messages across threads with <code>IntSandesh</code> and <code>ShabdSandesh</code>
+(see <a href="https://github.com/AnuragAmbuj/bhailang/blob/mainline/examples/24_threads.bhai" target="_blank" rel="noopener noreferrer">examples/24_threads.bhai</a>):</p>
+<pre><code class="language-text">atomic: 2000
+mutex: 2000
+joins: 1001 1002 1003 1004
+tid_ok: sahi
+cas: sahi galat 2026
+try_lock: sahi galat
+int_sandesh: 210 galat
+shabd_sandesh: alpha beta gamma galat
 </code></pre>
 <h2 id="what-to-try-next">What to try next</h2>
 <ul>

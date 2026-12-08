@@ -1021,6 +1021,22 @@ sha256 abc: ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad
 sha256 multi: 248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1
 ```
 
+## 24. OS Threads, Mutexes, Atomics & Channels
+
+Spawns 4 OS threads via `dhaga_spawn`, updates `AtomicI64` and a `Tala` futex mutex-protected counter, exercises thread-local `jagah bhai` arenas inside worker threads, and passes messages across threads with `IntSandesh` and `ShabdSandesh`
+(see [examples/24_threads.bhai](https://github.com/AnuragAmbuj/bhailang/blob/mainline/examples/24_threads.bhai)):
+
+```text
+atomic: 2000
+mutex: 2000
+joins: 1001 1002 1003 1004
+tid_ok: sahi
+cas: sahi galat 2026
+try_lock: sahi galat
+int_sandesh: 210 galat
+shabd_sandesh: alpha beta gamma galat
+```
+
 ## What to try next
 
 - Change the FizzBuzz limit and add a `Buzz` branch.
