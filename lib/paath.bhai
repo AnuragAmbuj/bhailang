@@ -4,6 +4,18 @@ dhancha bhai KaatNatija {
     err: i32;
 }
 
+dhancha bhai AnkNatija {
+    ok: sach;
+    val: i64;
+    err: i32;
+}
+
+dhancha bhai ShabdJod {
+    ptr: i64;
+    len: i64;
+    cap: i64;
+}
+
 kaam bhai lambai(s: shabd): i64 {
     wapas bhai len(s);
 }
@@ -28,4 +40,344 @@ kaam bhai kaato(s: shabd, shuru: i64, lambai: i64): KaatNatija {
         i = i + 1;
     }
     wapas bhai KaatNatija(ok: sahi, data: buf_to_str(b), err: 0);
+}
+
+kaam bhai _is_space(c: i64): sach {
+    wapas bhai c == 32 || (c >= 9 && c <= 13);
+}
+
+// --- ShabdJod ---
+
+kaam bhai ShabdJod.naya_cap(cap: i64) {
+    bhai ye hai c = cap;
+    agar bhai (c < 1) {
+        c = 1;
+    }
+    khud.ptr = mem_alloc(c);
+    khud.len = 0;
+    khud.cap = c;
+}
+
+kaam bhai ShabdJod.naya() {
+    khud.naya_cap(64);
+}
+
+kaam bhai ShabdJod._ensure(extra: i64) {
+    agar bhai (khud.cap <= 0 || khud.ptr == 0) {
+        khud.naya();
+    }
+    bhai ye hai need = khud.len + extra;
+    agar bhai (need > khud.cap) {
+        bhai ye hai new_cap = khud.cap * 2;
+        jab tak bhai (new_cap < need) {
+            new_cap = new_cap * 2;
+        }
+        khud.ptr = mem_realloc(khud.ptr, khud.len, new_cap);
+        khud.cap = new_cap;
+    }
+}
+
+kaam bhai ShabdJod.daalo(s: shabd) {
+    bhai ye hai n = len(s);
+    agar bhai (n <= 0) {
+        wapas bhai;
+    }
+    khud._ensure(n);
+    bhai ye hai i = 0;
+    jab tak bhai (i < n) {
+        mem_set_u8(khud.ptr, khud.len + i, s[i]);
+        i = i + 1;
+    }
+    khud.len = khud.len + n;
+}
+
+kaam bhai ShabdJod.daalo_byte(b: i64) {
+    khud._ensure(1);
+    mem_set_u8(khud.ptr, khud.len, b);
+    khud.len = khud.len + 1;
+}
+
+kaam bhai ShabdJod.daalo_ank(n: i64) {
+    agar bhai (n == 0) {
+        khud.daalo_byte(48);
+        wapas bhai;
+    }
+    agar bhai (n < 0) {
+        khud.daalo_byte(45);
+    }
+    khud._ensure(24);
+    bhai ye hai start = khud.len;
+    bhai ye hai v = n;
+    jab tak bhai (v != 0) {
+        bhai ye hai d = v % 10;
+        agar bhai (d < 0) {
+            d = 0 - d;
+        }
+        mem_set_u8(khud.ptr, khud.len, 48 + d);
+        khud.len = khud.len + 1;
+        v = v / 10;
+    }
+    bhai ye hai lo = start;
+    bhai ye hai hi = khud.len - 1;
+    jab tak bhai (lo < hi) {
+        bhai ye hai tmp = mem_get_u8(khud.ptr, lo);
+        mem_set_u8(khud.ptr, lo, mem_get_u8(khud.ptr, hi));
+        mem_set_u8(khud.ptr, hi, tmp);
+        lo = lo + 1;
+        hi = hi - 1;
+    }
+}
+
+kaam bhai ShabdJod.lambai(): i64 {
+    wapas bhai khud.len;
+}
+
+kaam bhai ShabdJod.saaf() {
+    khud.len = 0;
+}
+
+kaam bhai ShabdJod.banao(): shabd {
+    agar bhai (khud.len <= 0 || khud.ptr == 0) {
+        wapas bhai "";
+    }
+    bhai ye hai b = buf_new(khud.len);
+    bhai ye hai i = 0;
+    jab tak bhai (i < khud.len) {
+        b[i] = mem_get_u8(khud.ptr, i);
+        i = i + 1;
+    }
+    wapas bhai buf_to_str(b);
+}
+
+kaam bhai shabd_jod(): ShabdJod {
+    bhai ye hai j = ShabdJod(ptr: 0, len: 0, cap: 0);
+    j.naya();
+    wapas bhai j;
+}
+
+kaam bhai shabd_jod_cap(cap: i64): ShabdJod {
+    bhai ye hai j = ShabdJod(ptr: 0, len: 0, cap: 0);
+    j.naya_cap(cap);
+    wapas bhai j;
+}
+
+// --- String utilities ---
+
+kaam bhai khojo_se(s: shabd, sub: shabd, start: i64): i64 {
+    bhai ye hai n = len(s);
+    bhai ye hai m = len(sub);
+    bhai ye hai pos = start;
+    agar bhai (pos < 0) {
+        pos = 0;
+    }
+    agar bhai (m == 0) {
+        agar bhai (pos <= n) {
+            wapas bhai pos;
+        }
+        wapas bhai -1;
+    }
+    agar bhai (m > n || pos > n - m) {
+        wapas bhai -1;
+    }
+    bhai ye hai limit = n - m;
+    jab tak bhai (pos <= limit) {
+        bhai ye hai j = 0;
+        bhai ye hai matched = sahi;
+        jab tak bhai (j < m) {
+            agar bhai (s[pos + j] != sub[j]) {
+                matched = galat;
+                bas kar bhai;
+            }
+            j = j + 1;
+        }
+        agar bhai (matched) {
+            wapas bhai pos;
+        }
+        pos = pos + 1;
+    }
+    wapas bhai -1;
+}
+
+kaam bhai khojo(s: shabd, sub: shabd): i64 {
+    wapas bhai khojo_se(s, sub, 0);
+}
+
+kaam bhai shamil(s: shabd, sub: shabd): sach {
+    wapas bhai khojo_se(s, sub, 0) >= 0;
+}
+
+kaam bhai shuru_hota(s: shabd, pfx: shabd): sach {
+    bhai ye hai n = len(s);
+    bhai ye hai m = len(pfx);
+    agar bhai (m > n) {
+        wapas bhai galat;
+    }
+    bhai ye hai i = 0;
+    jab tak bhai (i < m) {
+        agar bhai (s[i] != pfx[i]) {
+            wapas bhai galat;
+        }
+        i = i + 1;
+    }
+    wapas bhai sahi;
+}
+
+kaam bhai khatam_hota(s: shabd, sfx: shabd): sach {
+    bhai ye hai n = len(s);
+    bhai ye hai m = len(sfx);
+    agar bhai (m > n) {
+        wapas bhai galat;
+    }
+    bhai ye hai off = n - m;
+    bhai ye hai i = 0;
+    jab tak bhai (i < m) {
+        agar bhai (s[off + i] != sfx[i]) {
+            wapas bhai galat;
+        }
+        i = i + 1;
+    }
+    wapas bhai sahi;
+}
+
+kaam bhai chhota(s: shabd): shabd {
+    bhai ye hai n = len(s);
+    agar bhai (n <= 0) {
+        wapas bhai "";
+    }
+    bhai ye hai b = buf_new(n);
+    bhai ye hai i = 0;
+    jab tak bhai (i < n) {
+        bhai ye hai c = s[i];
+        agar bhai (c >= 65 && c <= 90) {
+            c = c + 32;
+        }
+        b[i] = c;
+        i = i + 1;
+    }
+    wapas bhai buf_to_str(b);
+}
+
+kaam bhai bada(s: shabd): shabd {
+    bhai ye hai n = len(s);
+    agar bhai (n <= 0) {
+        wapas bhai "";
+    }
+    bhai ye hai b = buf_new(n);
+    bhai ye hai i = 0;
+    jab tak bhai (i < n) {
+        bhai ye hai c = s[i];
+        agar bhai (c >= 97 && c <= 122) {
+            c = c - 32;
+        }
+        b[i] = c;
+        i = i + 1;
+    }
+    wapas bhai buf_to_str(b);
+}
+
+kaam bhai kaato_kinare(s: shabd): shabd {
+    bhai ye hai n = len(s);
+    bhai ye hai lo = 0;
+    jab tak bhai (lo < n && _is_space(s[lo])) {
+        lo = lo + 1;
+    }
+    bhai ye hai hi = n;
+    jab tak bhai (hi > lo && _is_space(s[hi - 1])) {
+        hi = hi - 1;
+    }
+    bhai ye hai m = hi - lo;
+    agar bhai (m <= 0) {
+        wapas bhai "";
+    }
+    bhai ye hai b = buf_new(m);
+    bhai ye hai i = 0;
+    jab tak bhai (i < m) {
+        b[i] = s[lo + i];
+        i = i + 1;
+    }
+    wapas bhai buf_to_str(b);
+}
+
+kaam bhai badlo(s: shabd, old: shabd, new: shabd): shabd {
+    bhai ye hai n = len(s);
+    bhai ye hai m = len(old);
+    agar bhai (m <= 0 || n <= 0) {
+        wapas bhai s;
+    }
+    bhai ye hai j = shabd_jod();
+    bhai ye hai pos = 0;
+    jab tak bhai (pos < n) {
+        bhai ye hai idx = khojo_se(s, old, pos);
+        agar bhai (idx < 0) {
+            bhai ye hai k = pos;
+            jab tak bhai (k < n) {
+                j.daalo_byte(s[k]);
+                k = k + 1;
+            }
+            pos = n;
+        } warna bhai {
+            bhai ye hai k = pos;
+            jab tak bhai (k < idx) {
+                j.daalo_byte(s[k]);
+                k = k + 1;
+            }
+            j.daalo(new);
+            pos = idx + m;
+        }
+    }
+    wapas bhai j.banao();
+}
+
+kaam bhai ank_banao(s: shabd): AnkNatija {
+    bhai ye hai n = len(s);
+    bhai ye hai i = 0;
+    jab tak bhai (i < n && _is_space(s[i])) {
+        i = i + 1;
+    }
+    agar bhai (i >= n) {
+        wapas bhai AnkNatija(ok: galat, val: 0, err: 1);
+    }
+    bhai ye hai neg = galat;
+    agar bhai (s[i] == 45) {
+        neg = sahi;
+        i = i + 1;
+    } warna bhai {
+        agar bhai (s[i] == 43) {
+            i = i + 1;
+        }
+    }
+    agar bhai (i >= n || s[i] < 48 || s[i] > 57) {
+        wapas bhai AnkNatija(ok: galat, val: 0, err: 1);
+    }
+    bhai ye hai acc = 0;
+    bhai ye hai limit_div = -922337203685477580;
+    jab tak bhai (i < n && s[i] >= 48 && s[i] <= 57) {
+        bhai ye hai d = s[i] - 48;
+        agar bhai (acc < limit_div) {
+            wapas bhai AnkNatija(ok: galat, val: 0, err: 2);
+        }
+        agar bhai (acc == limit_div) {
+            agar bhai (neg) {
+                agar bhai (d > 8) {
+                    wapas bhai AnkNatija(ok: galat, val: 0, err: 2);
+                }
+            } warna bhai {
+                agar bhai (d > 7) {
+                    wapas bhai AnkNatija(ok: galat, val: 0, err: 2);
+                }
+            }
+        }
+        acc = acc * 10 - d;
+        i = i + 1;
+    }
+    jab tak bhai (i < n && _is_space(s[i])) {
+        i = i + 1;
+    }
+    agar bhai (i < n) {
+        wapas bhai AnkNatija(ok: galat, val: 0, err: 1);
+    }
+    agar bhai (neg) {
+        wapas bhai AnkNatija(ok: sahi, val: acc, err: 0);
+    }
+    wapas bhai AnkNatija(ok: sahi, val: 0 - acc, err: 0);
 }
