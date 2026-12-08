@@ -1,0 +1,97 @@
+hi bhai
+    mangao bhai "io";
+    mangao bhai "paath";
+
+    niyam bhai Summarizable {
+        kaam bhai summary(): shabd;
+        kaam bhai score(): f64;
+    }
+
+    dhancha bhai Item niyam bhai Summarizable {
+        code: shabd;
+        qty: i32;
+        unit_price: f64;
+        active: sach;
+    }
+
+    kaam bhai Item.summary(): shabd {
+        agar bhai (!khud.active) {
+            wapas bhai paath.jodo(khud.code, ":inactive");
+        }
+        wapas bhai paath.jodo(khud.code, ":active");
+    }
+
+    kaam bhai Item.score(): f64 {
+        agar bhai (!khud.active) {
+            wapas bhai 0.0;
+        }
+        wapas bhai khud.qty * khud.unit_price;
+    }
+
+    dhancha bhai Batch niyam bhai Summarizable {
+        lead: Item;
+        bonus: f64;
+    }
+
+    kaam bhai Batch.summary(): shabd {
+        wapas bhai paath.jodo("batch/", khud.lead.summary());
+    }
+
+    kaam bhai Batch.score(): f64 {
+        wapas bhai khud.lead.score() + khud.bonus;
+    }
+
+    kaam bhai make_item(prefix: shabd, idx: i32, active: sach): Item {
+        jagah bhai {
+            bhai ye hai tag = paath.jodo(prefix, "_ok");
+            wapas bhai Item(code: tag, qty: idx + 1, unit_price: 2.5, active: active);
+        }
+    }
+
+    kaam bhai print_entry(s: Summarizable) {
+        bol bhai s.summary(), s.score();
+    }
+
+    // Build items in a loop using jagah bhai promotion and write a ledger file
+    bhai ye hai path = "/tmp/bhailang_ledger.txt";
+    bhai ye hai buf = buf_new(0);
+    bhai ye hai i = 0;
+    bhai ye hai grand_total = 0.0;
+
+    jab tak bhai (i < 4) {
+        bhai ye hai is_active = (i != 2);
+        bhai ye hai it = make_item("row", i, is_active);
+        grand_total = grand_total + it.score();
+        print_entry(it);
+        bhai ye hai s = it.summary();
+        bhai ye hai j = 0;
+        jab tak bhai (j < paath.lambai(s)) {
+            buf_push(buf, s[j]);
+            j = j + 1;
+        }
+        buf_push(buf, 10);
+        i = i + 1;
+    }
+
+    bhai ye hai first = make_item("top", 3, sahi);
+    bhai ye hai batch = Batch(lead: first, bonus: 5.0);
+    print_entry(batch);
+    bol bhai "grand_total:", grand_total;
+
+    bhai ye hai wr = io.likho(path, buf_to_str(buf));
+    bhai ye hai rd = io.padho(path);
+    syscall(87, path);
+
+    // Count newline-delimited records with paath.kaato
+    bhai ye hai lines = 0;
+    bhai ye hai k = 0;
+    bhai ye hai total_len = paath.lambai(rd.data);
+    jab tak bhai (k < total_len) {
+        bhai ye hai ch = paath.kaato(rd.data, k, 1);
+        agar bhai (ch.ok && paath.barabar(ch.data, "\n")) {
+            lines = lines + 1;
+        }
+        k = k + 1;
+    }
+    bol bhai "ledger_io:", wr.ok, rd.ok, "lines:", lines, "bytes:", total_len;
+bye bhai

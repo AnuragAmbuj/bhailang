@@ -864,6 +864,39 @@ bad_slice: galat 1
 manual: sahi manual
 ```
 
+## 17. Geometry pipeline (`17_geometry_pipeline.bhai`)
+
+Combines nested structs (`Vec2`), two protocols (`Shape` and `Movable`)
+implemented by two structs (`Circle` and `Rect`), protocol-typed parameters
+and returns, `jagah bhai` string promotion, value-copy independence, and `io` /
+`paath` persistence (see [examples/17_geometry_pipeline.bhai](https://github.com/AnuragAmbuj/bhailang/blob/mainline/examples/17_geometry_pipeline.bhai)):
+
+```text
+ring_shape 78.5 31.4
+box_shape 12 14
+combined: 90.5
+moved_proto: 15 17
+orig_struct: 10 20
+moved_struct: 11 21
+io: sahi sahi ring_shape:box_shape ring_shape
+```
+
+## 18. Ledger parser (`18_ledger_parser.bhai`)
+
+Combines nested structs (`Item` inside `Batch`), `Summarizable` protocol
+dispatch, `jagah bhai` promotion in a loop, byte-buffer assembly, `io.likho` /
+`io.padho`, and record counting with `paath.kaato` (see [examples/18_ledger_parser.bhai](https://github.com/AnuragAmbuj/bhailang/blob/mainline/examples/18_ledger_parser.bhai)):
+
+```text
+row_ok:active 2.5
+row_ok:active 5
+row_ok:inactive 0
+row_ok:active 10
+batch/top_ok:active 15
+grand_total: 17.5
+ledger_io: sahi sahi lines: 4 bytes: 58
+```
+
 ## What to try next
 
 - Change the FizzBuzz limit and add a `Buzz` branch.

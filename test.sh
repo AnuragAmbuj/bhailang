@@ -69,6 +69,10 @@ run_test "15b_protocols_multi" "examples/15b_protocols_multi.bhai" $'9 square'
 
 run_test "16_modules" "examples/16_modules.bhai" $'write: sahi 17 0\nread: sahi Namaste Bhailang! 0\nmissing: galat -1\nchhapo: ok\nstdout: sahi 11\nlen: 17\neq: sahi galat\nslice: sahi Bhailang 0\nbad_slice: galat 1\nmanual: sahi manual'
 
+run_test "17_geometry_pipeline" "examples/17_geometry_pipeline.bhai" $'ring_shape 78.5 31.4\nbox_shape 12 14\ncombined: 90.5\nmoved_proto: 15 17\norig_struct: 10 20\nmoved_struct: 11 21\nio: sahi sahi ring_shape:box_shape ring_shape'
+
+run_test "18_ledger_parser" "examples/18_ledger_parser.bhai" $'row_ok:active 2.5\nrow_ok:active 5\nrow_ok:inactive 0\nrow_ok:active 10\nbatch/top_ok:active 15\ngrand_total: 17.5\nledger_io: sahi sahi lines: 4 bytes: 58'
+
 # Duplicate module imports are idempotent
 printf '%s\n' $'hi bhai\n    mangao bhai "paath";\n    mangao bhai "paath";\n    bol bhai paath.lambai("abcd");\nbye bhai' > /tmp/bhai_mod_dup.bhai
 run_test "mod_dup_import" "/tmp/bhai_mod_dup.bhai" $'4'

@@ -95,6 +95,8 @@
 <li class="toc-level-2"><a href="#14--structs">14 — Structs</a></li>
 <li class="toc-level-2"><a href="#15--protocols">15 — Protocols</a></li>
 <li class="toc-level-2"><a href="#16-embedded-modules-16_modulesbhai">16. Embedded modules (16_modules.bhai)</a></li>
+<li class="toc-level-2"><a href="#17-geometry-pipeline-17_geometry_pipelinebhai">17. Geometry pipeline (17_geometry_pipeline.bhai)</a></li>
+<li class="toc-level-2"><a href="#18-ledger-parser-18_ledger_parserbhai">18. Ledger parser (18_ledger_parser.bhai)</a></li>
 <li class="toc-level-2"><a href="#what-to-try-next">What to try next</a></li></ul>
 </nav>
         <h1 id="examples-cookbook">Examples cookbook</h1>
@@ -839,6 +841,31 @@ eq: sahi galat
 slice: sahi Bhailang 0
 bad_slice: galat 1
 manual: sahi manual
+</code></pre>
+<h2 id="17-geometry-pipeline-17_geometry_pipelinebhai">17. Geometry pipeline (<code>17_geometry_pipeline.bhai</code>)</h2>
+<p>Combines nested structs (<code>Vec2</code>), two protocols (<code>Shape</code> and <code>Movable</code>)
+implemented by two structs (<code>Circle</code> and <code>Rect</code>), protocol-typed parameters
+and returns, <code>jagah bhai</code> string promotion, value-copy independence, and <code>io</code> /
+<code>paath</code> persistence (see <a href="https://github.com/AnuragAmbuj/bhailang/blob/mainline/examples/17_geometry_pipeline.bhai" target="_blank" rel="noopener noreferrer">examples/17_geometry_pipeline.bhai</a>):</p>
+<pre><code class="language-text">ring_shape 78.5 31.4
+box_shape 12 14
+combined: 90.5
+moved_proto: 15 17
+orig_struct: 10 20
+moved_struct: 11 21
+io: sahi sahi ring_shape:box_shape ring_shape
+</code></pre>
+<h2 id="18-ledger-parser-18_ledger_parserbhai">18. Ledger parser (<code>18_ledger_parser.bhai</code>)</h2>
+<p>Combines nested structs (<code>Item</code> inside <code>Batch</code>), <code>Summarizable</code> protocol
+dispatch, <code>jagah bhai</code> promotion in a loop, byte-buffer assembly, <code>io.likho</code> /
+<code>io.padho</code>, and record counting with <code>paath.kaato</code> (see <a href="https://github.com/AnuragAmbuj/bhailang/blob/mainline/examples/18_ledger_parser.bhai" target="_blank" rel="noopener noreferrer">examples/18_ledger_parser.bhai</a>):</p>
+<pre><code class="language-text">row_ok:active 2.5
+row_ok:active 5
+row_ok:inactive 0
+row_ok:active 10
+batch/top_ok:active 15
+grand_total: 17.5
+ledger_io: sahi sahi lines: 4 bytes: 58
 </code></pre>
 <h2 id="what-to-try-next">What to try next</h2>
 <ul>
