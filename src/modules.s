@@ -39,6 +39,12 @@ mod_dns_end:
 mod_tls_name:       .ascii "tls"
 mod_tls_src:        .incbin "lib/tls.bhai"
 mod_tls_end:
+mod_json_name:      .ascii "json"
+mod_json_src:       .incbin "lib/json.bhai"
+mod_json_end:
+mod_krypto_name:    .ascii "krypto"
+mod_krypto_src:     .incbin "lib/krypto.bhai"
+mod_krypto_end:
 
 .align 8
 module_table:
@@ -54,6 +60,8 @@ module_table:
     .quad mod_prakriya_name, 8, mod_prakriya_src, mod_prakriya_end - mod_prakriya_src
     .quad mod_dns_name, 3, mod_dns_src, mod_dns_end - mod_dns_src
     .quad mod_tls_name, 3, mod_tls_src, mod_tls_end - mod_tls_src
+    .quad mod_json_name, 4, mod_json_src, mod_json_end - mod_json_src
+    .quad mod_krypto_name, 6, mod_krypto_src, mod_krypto_end - mod_krypto_src
 
 err_expect_module_name: .asciz ": expected module name string\n"
 err_import_order:       .asciz ": imports must appear immediately after 'hi bhai'\n"
@@ -399,6 +407,8 @@ module_parse_one:
     je .Lmpo_p1_proto
     cmp rax, TOK_KAAM_BHAI
     je .Lmpo_p1_fn
+    cmp rax, TOK_BAHAR_KAAM_BHAI
+    je .Lmpo_p1_extern_fn
     cmp rax, TOK_MANGAO_BHAI
     je .Lmpo_import_err
     lea rdi, [err_module_decl_only]
@@ -412,6 +422,9 @@ module_parse_one:
     jmp .Lmpo_pass1_loop
 .Lmpo_p1_fn:
     call pre_register_fn_sig
+    jmp .Lmpo_pass1_loop
+.Lmpo_p1_extern_fn:
+    call parse_extern_fn_decl
     jmp .Lmpo_pass1_loop
 
 .Lmpo_pass1_done:
@@ -428,6 +441,8 @@ module_parse_one:
     je .Lmpo_skip_decl
     cmp rax, TOK_KAAM_BHAI
     je .Lmpo_fn
+    cmp rax, TOK_BAHAR_KAAM_BHAI
+    je .Lmpo_skip_extern
     cmp rax, TOK_MANGAO_BHAI
     je .Lmpo_import_err
     lea rdi, [err_module_decl_only]
@@ -438,6 +453,9 @@ module_parse_one:
     jmp .Lmpo_loop
 .Lmpo_fn:
     call parse_fn_def
+    jmp .Lmpo_loop
+.Lmpo_skip_extern:
+    call skip_extern_fn_decl
     jmp .Lmpo_loop
 .Lmpo_import_err:
     lea rdi, [err_module_imports]
