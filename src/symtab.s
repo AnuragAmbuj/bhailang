@@ -348,6 +348,7 @@ fn_add:
     mov qword ptr [rbx + 216], rax
     mov rax, qword ptr [cur_module_id]
     mov qword ptr [rbx + 224], rax
+    mov qword ptr [rbx + 232], 0    # body_parsed = 0
 
     # Copy parameter types.
     xor rcx, rcx

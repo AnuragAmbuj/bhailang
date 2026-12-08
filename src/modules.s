@@ -376,14 +376,44 @@ module_parse_one:
     mov qword ptr [cur_tok_idx], 0
     mov qword ptr [cur_module_id], r12
 
+    # Pass 1: register structs, protocols, and all module function signatures
+.Lmpo_pass1_loop:
+    call peek_tok
+    cmp rax, TOK_EOF
+    je .Lmpo_pass1_done
+    cmp rax, TOK_DHANCHA_BHAI
+    je .Lmpo_p1_struct
+    cmp rax, TOK_NIYAM_BHAI
+    je .Lmpo_p1_proto
+    cmp rax, TOK_KAAM_BHAI
+    je .Lmpo_p1_fn
+    cmp rax, TOK_MANGAO_BHAI
+    je .Lmpo_import_err
+    lea rdi, [err_module_decl_only]
+    call parse_error
+
+.Lmpo_p1_struct:
+    call parse_struct_decl
+    jmp .Lmpo_pass1_loop
+.Lmpo_p1_proto:
+    call parse_protocol_decl
+    jmp .Lmpo_pass1_loop
+.Lmpo_p1_fn:
+    call pre_register_fn_sig
+    jmp .Lmpo_pass1_loop
+
+.Lmpo_pass1_done:
+    mov qword ptr [cur_tok_idx], 0
+
+    # Pass 2: emit function bodies
 .Lmpo_loop:
     call peek_tok
     cmp rax, TOK_EOF
     je .Lmpo_done
     cmp rax, TOK_DHANCHA_BHAI
-    je .Lmpo_struct
+    je .Lmpo_skip_decl
     cmp rax, TOK_NIYAM_BHAI
-    je .Lmpo_proto
+    je .Lmpo_skip_decl
     cmp rax, TOK_KAAM_BHAI
     je .Lmpo_fn
     cmp rax, TOK_MANGAO_BHAI
@@ -391,11 +421,8 @@ module_parse_one:
     lea rdi, [err_module_decl_only]
     call parse_error
 
-.Lmpo_struct:
-    call parse_struct_decl
-    jmp .Lmpo_loop
-.Lmpo_proto:
-    call parse_protocol_decl
+.Lmpo_skip_decl:
+    call skip_to_and_skip_brace_block
     jmp .Lmpo_loop
 .Lmpo_fn:
     call parse_fn_def

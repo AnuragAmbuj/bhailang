@@ -78,6 +78,7 @@ cur_fn_ret_type:    .quad 0
 cur_fn_ret_size:    .quad 0
 cur_fn_ret_ptr_off: .quad 0
 cur_fn_param_count: .quad 0
+cur_fn_ptr:         .quad 0
 expr_type:          .quad 0
 arg_types_buf:      .skip (MAX_PARAMS * 8)
 arg_count:          .quad 0
@@ -119,14 +120,15 @@ cli_input_path:     .quad 0
 cli_output_path:    .quad 0
 cli_emit_asm:       .quad 0
 cli_envp:           .quad 0
+tmp_asm_path:       .skip 64
+tmp_obj_path:       .skip 64
 
 .section .rodata
 default_out_bin:    .asciz "a.out"
 default_out_asm:    .asciz "out.s"
 opt_o:              .asciz "-o"
 opt_S:              .asciz "-S"
-tmp_asm_path:       .asciz ".__bhaic_tmp.s"
-tmp_obj_path:       .asciz ".__bhaic_tmp.o"
+tmp_prefix:         .asciz ".__bhaic_tmp_"
 path_as:            .asciz "/usr/bin/as"
 path_ld:            .asciz "/usr/bin/ld"
 
@@ -216,6 +218,33 @@ _start:
     lea r13, [rsp + 8]              # argv
     lea r14, [r13 + r12 * 8 + 8]    # envp
     mov qword ptr [cli_envp], r14
+
+    # Build PID-scoped temp paths: .__bhaic_tmp_<pid>.s and .__bhaic_tmp_<pid>.o
+    mov rax, SYS_GETPID
+    syscall
+    mov r15, rax
+
+    lea rdi, [tmp_asm_path]
+    lea rsi, [tmp_prefix]
+    mov rdx, 13
+    call memcpy_bytes
+    mov rdi, r15
+    lea rsi, [tmp_asm_path + 13]
+    call int_to_str
+    mov byte ptr [tmp_asm_path + 13 + rax], '.'
+    mov byte ptr [tmp_asm_path + 14 + rax], 's'
+    mov byte ptr [tmp_asm_path + 15 + rax], 0
+
+    lea rdi, [tmp_obj_path]
+    lea rsi, [tmp_prefix]
+    mov rdx, 13
+    call memcpy_bytes
+    mov rdi, r15
+    lea rsi, [tmp_obj_path + 13]
+    call int_to_str
+    mov byte ptr [tmp_obj_path + 13 + rax], '.'
+    mov byte ptr [tmp_obj_path + 14 + rax], 'o'
+    mov byte ptr [tmp_obj_path + 15 + rax], 0
 
     cmp r12, 2
     jl .Lusage

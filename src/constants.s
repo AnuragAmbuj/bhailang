@@ -5,6 +5,7 @@
 .equ SYS_WRITE, 1
 .equ SYS_OPEN, 2
 .equ SYS_CLOSE, 3
+.equ SYS_GETPID, 39
 .equ SYS_FORK, 57
 .equ SYS_EXECVE, 59
 .equ SYS_EXIT, 60
@@ -158,7 +159,7 @@
 .equ SYMBOL_SIZE, 112             # name(64) + name_len(8) + stack_offset(8) + var_type(8) + region_id(8) + is_dead(8) + var_size(8)
 .equ MAX_REGIONS, 64              # max nested jagah bhai blocks
 .equ MAX_USER_FNS, 256            # 256 user-defined functions and methods
-.equ USER_FN_SIZE, 240            # name(64) + name_len(8) + param_count(8) + ret_type(8) + param_types(16*8) + recv_type(8) + module_id(8) + pad(8)
+.equ USER_FN_SIZE, 240            # name(64) + name_len(8) + param_count(8) + ret_type(8) + param_types(16*8) + recv_type(8) + module_id(8) + body_parsed(8)
 .equ MAX_PARAMS, 16
 .equ MAX_SCOPES, 64
 .equ MAX_LOOP_DEPTH, 64

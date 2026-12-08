@@ -2063,6 +2063,45 @@ parse_program:
     call module_parse_imports
     call module_parse_imported
 
+    # Pass 1: register structs, protocols, and all top-level function signatures
+    mov rax, qword ptr [cur_tok_idx]
+    push rax
+.Lpp_pass1_loop:
+    call peek_tok
+    cmp rax, TOK_BYE_BHAI
+    je .Lpp_pass1_done
+    cmp rax, TOK_EOF
+    je .Lpp_missing_bye
+    cmp rax, TOK_MANGAO_BHAI
+    je .Lpp_import_order_err
+    cmp rax, TOK_DHANCHA_BHAI
+    je .Lpp_p1_struct
+    cmp rax, TOK_NIYAM_BHAI
+    je .Lpp_p1_proto
+    cmp rax, TOK_KAAM_BHAI
+    je .Lpp_p1_fn
+    cmp rax, TOK_LBRACE
+    je .Lpp_p1_brace
+    call advance_tok
+    jmp .Lpp_pass1_loop
+.Lpp_p1_struct:
+    call parse_struct_decl
+    jmp .Lpp_pass1_loop
+.Lpp_p1_proto:
+    call parse_protocol_decl
+    jmp .Lpp_pass1_loop
+.Lpp_p1_fn:
+    call pre_register_fn_sig
+    jmp .Lpp_pass1_loop
+.Lpp_p1_brace:
+    call skip_brace_block
+    jmp .Lpp_pass1_loop
+
+.Lpp_pass1_done:
+    pop rax
+    mov qword ptr [cur_tok_idx], rax
+
+    # Pass 2: emit function bodies and top-level statements
 .Lpp_loop:
     call peek_tok
     cmp rax, TOK_BYE_BHAI
@@ -2074,9 +2113,9 @@ parse_program:
     cmp rax, TOK_KAAM_BHAI
     je .Lpp_fn_def
     cmp rax, TOK_DHANCHA_BHAI
-    je .Lpp_struct
+    je .Lpp_skip_decl
     cmp rax, TOK_NIYAM_BHAI
-    je .Lpp_proto
+    je .Lpp_skip_decl
     call parse_stmt
     jmp .Lpp_loop
 
@@ -2084,12 +2123,8 @@ parse_program:
     call parse_fn_def
     jmp .Lpp_loop
 
-.Lpp_struct:
-    call parse_struct_decl
-    jmp .Lpp_loop
-
-.Lpp_proto:
-    call parse_protocol_decl
+.Lpp_skip_decl:
+    call skip_to_and_skip_brace_block
     jmp .Lpp_loop
 
 .Lpp_missing_bye:
@@ -2156,35 +2191,78 @@ parse_arg_types:
     lea rdi, [err_expect_ident]
     call parse_error
 
-# parse_fn_def() -> parses 'kaam bhai name(p1, p2, ...) { ... }'
-parse_fn_def:
+# skip_brace_block() -> consumes '{ ... }' matching brace depth
+skip_brace_block:
+    push rbx
+    mov rdi, TOK_LBRACE
+    lea rsi, [err_expect_lbrace]
+    call expect_tok
+    mov rbx, 1
+.Lsbb_loop:
+    call peek_tok
+    cmp rax, TOK_EOF
+    je .Lsbb_eof
+    cmp rax, TOK_LBRACE
+    je .Lsbb_open
+    cmp rax, TOK_RBRACE
+    je .Lsbb_close
+    call advance_tok
+    jmp .Lsbb_loop
+.Lsbb_open:
+    inc rbx
+    call advance_tok
+    jmp .Lsbb_loop
+.Lsbb_close:
+    call advance_tok
+    dec rbx
+    jnz .Lsbb_loop
+    pop rbx
+    ret
+.Lsbb_eof:
+    lea rdi, [err_expect_rbrace]
+    call parse_error
+
+# skip_to_and_skip_brace_block() -> advances until '{' and skips '{ ... }'
+skip_to_and_skip_brace_block:
+.Lstsb_loop:
+    call peek_tok
+    cmp rax, TOK_EOF
+    je .Lstsb_eof
+    cmp rax, TOK_LBRACE
+    je .Lstsb_brace
+    call advance_tok
+    jmp .Lstsb_loop
+.Lstsb_brace:
+    call skip_brace_block
+    ret
+.Lstsb_eof:
+    lea rdi, [err_expect_lbrace]
+    call parse_error
+
+# parse_fn_sig() -> rax: name_ptr, rdx: name_len, rcx: param_count
+# Parses 'kaam bhai [Type.]name(p1, p2, ...) [: ret_type]' up to '{'.
+parse_fn_sig:
     push rbx
     push r12
     push r13
     push r14
     push r15
-    sub rsp, 48
+    sub rsp, 40
 
-    cmp qword ptr [in_function], 0
-    je .Lpfd_ok
-    lea rdi, [err_nested_fn]
-    call parse_error
-.Lpfd_ok:
-    mov qword ptr [in_function], 1
     mov qword ptr [tmp_fn_ret_type], 0
     mov qword ptr [tmp_fn_recv_type], 0
     mov qword ptr [in_method], 0
 
     xor rcx, rcx
-.Lpfd_zero_params:
+.Lpfs_zero_params:
     cmp rcx, MAX_PARAMS
-    jge .Lpfd_zero_done
+    jge .Lpfs_zero_done
     mov qword ptr [fn_param_types_buf + rcx * 8], 0
     mov qword ptr [fn_param_arg_offs + rcx * 8], 0
     mov qword ptr [fn_param_local_offs + rcx * 8], 0
     inc rcx
-    jmp .Lpfd_zero_params
-.Lpfd_zero_done:
+    jmp .Lpfs_zero_params
+.Lpfs_zero_done:
 
     call advance_tok          # consume 'kaam bhai'
 
@@ -2197,7 +2275,7 @@ parse_fn_def:
 
     call peek_tok
     cmp rax, TOK_DOT
-    jne .Lpfd_plain
+    jne .Lpfs_plain
 
     # Method declaration: kaam bhai Type.method(...)
     call advance_tok          # consume '.'
@@ -2225,9 +2303,9 @@ parse_fn_def:
     call struct_find_field
     test rax, rax
     jnz .Lpfd_field_collision
-    jmp .Lpfd_after_name
+    jmp .Lpfs_after_name
 
-.Lpfd_plain:
+.Lpfs_plain:
     mov r12, qword ptr [rsp]
     mov r13, qword ptr [rsp + 8]
     mov rdi, r12
@@ -2236,7 +2314,7 @@ parse_fn_def:
     test rax, rax
     jnz .Lpfd_mod_collide
 
-.Lpfd_after_name:
+.Lpfs_after_name:
     mov rdi, TOK_LPAREN
     lea rsi, [err_expect_lparen]
     call expect_tok
@@ -2250,19 +2328,75 @@ parse_fn_def:
 
     call peek_tok
     cmp rax, TOK_COLON
-    jne .Lpfd_no_ret
+    jne .Lpfs_no_ret
     call advance_tok
     call parse_type
     mov qword ptr [tmp_fn_ret_type], rax
-.Lpfd_no_ret:
+.Lpfs_no_ret:
+    mov rax, r12
+    mov rdx, r13
+    mov rcx, r14
+    add rsp, 40
+    pop r15
+    pop r14
+    pop r13
+    pop r12
+    pop rbx
+    ret
 
-    # Register function before parsing body (enables recursion!)
-    mov rdi, r12
-    mov rsi, r13
-    mov rdx, r14
+# pre_register_fn_sig() -> Pass 1: registers kaam bhai signature and skips '{ ... }'
+pre_register_fn_sig:
+    call parse_fn_sig
+    mov rdi, rax
+    mov rsi, rdx
+    mov rdx, rcx
     mov rcx, qword ptr [tmp_fn_ret_type]
     mov r8, qword ptr [tmp_fn_recv_type]
     call fn_add
+    mov qword ptr [in_method], 0
+    call skip_brace_block
+    ret
+
+# parse_fn_def() -> parses 'kaam bhai name(p1, p2, ...) { ... }'
+parse_fn_def:
+    push rbx
+    push r12
+    push r13
+    push r14
+    push r15
+    sub rsp, 48
+
+    cmp qword ptr [in_function], 0
+    je .Lpfd_ok
+    lea rdi, [err_nested_fn]
+    call parse_error
+.Lpfd_ok:
+    mov qword ptr [in_function], 1
+
+    call parse_fn_sig
+    mov r12, rax
+    mov r13, rdx
+    mov r14, rcx
+
+    # Look up the pre-registered entry and verify its body hasn't been parsed yet
+    cmp qword ptr [tmp_fn_recv_type], 0
+    jne .Lpfd_lookup_method
+    mov rdi, r12
+    mov rsi, r13
+    call fn_lookup
+    jmp .Lpfd_lookup_done
+.Lpfd_lookup_method:
+    mov rdi, qword ptr [tmp_fn_recv_type]
+    mov rsi, r12
+    mov rdx, r13
+    call method_lookup
+.Lpfd_lookup_done:
+    test rax, rax
+    jz .Lfa_dup_err
+    cmp qword ptr [rax + 232], 0
+    jne .Lfa_dup_err
+    mov qword ptr [rax + 232], 1    # body_parsed = 1
+    mov qword ptr [cur_fn_ptr], rax
 
     # Save main's symtab & emit state
     mov rax, qword ptr [sym_count]
@@ -2372,11 +2506,7 @@ parse_fn_def:
     lea rax, [all_fns_len]
     mov qword ptr [emit_len_ptr], rax
 
-    mov rax, qword ptr [user_fn_count]
-    dec rax
-    imul rax, USER_FN_SIZE
-    lea rax, [user_fn_buf + rax]
-    mov rdi, rax
+    mov rdi, qword ptr [cur_fn_ptr]
     call emit_fn_label
     lea rdi, [ins_fn_pro_1]
     call emit_cstr
