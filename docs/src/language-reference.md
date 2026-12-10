@@ -127,8 +127,9 @@ valid as field types in a struct.
 The multi-word forms are recognised as sequences of word tokens, so
 `hi bhai`, `bhai ye hai`, `agar bhai`, `nahi to bhai`, `warna bhai`,
 `jab tak bhai`, `bas kar bhai`, `agla dekh bhai`, `kaam bhai`,
-`wapas bhai`, `jagah bhai`, `dhancha bhai`, `niyam bhai`, and `mangao bhai` must be written
-with whitespace between the words. Line breaks between the words are allowed.
+`wapas bhai`, `jagah bhai`, `dhancha bhai`, `niyam bhai`, `mangao bhai`,
+and `bahar kaam bhai` must be written with whitespace between the words. Line
+breaks between the words are allowed.
 
 ## Program structure
 
@@ -501,6 +502,27 @@ kaam bhai fact(n) {
 bol bhai fact(6);   // 720
 ```
 
+### External C functions (`bahar kaam bhai`)
+
+```bhai
+bahar kaam bhai strlen(s: shabd): i64;
+bahar kaam bhai mix(a: i64, x: f64, s: shabd): f64;
+bahar kaam bhai notify(code: i32);
+```
+
+`bahar kaam bhai` declares an external C-ABI symbol resolved at link time
+against static archives (`.a`), object files (`.o`), or `-L` / `-l` linker
+arguments passed to `bhaic`:
+
+- Parameters and return values are marshalled using the System V AMD64 ABI
+  (up to 6 general-purpose arguments in registers and 6 `f64` arguments in
+  `xmm0`–`xmm5`).
+- `shabd` and byte-buffer values are unwrapped to their underlying pointers;
+  `shabd` returns convert a C `const char *` (or `NULL` to `nalla`) back into
+  a Bhailang string.
+- Omitting `: type` treats the function as returning `void` (`nalla` in
+  Bhailang).
+
 ## Structs
 
 A struct groups fixed-size fields into a single **value** type. The struct data
@@ -779,8 +801,9 @@ bye bhai
   function, struct, or protocol with the same name is a compile error.
 - Exported functions and structs are accessed through `module.member`, and
   module struct types are written `module.StructName`. See the
-  [Modules page](modules.html) for all 9 embedded modules (`io`, `paath`,
-  `soochi`, `katara`, `naksha`, `samuh`, `jaal`, `tcp`, `udp`).
+  [Modules page](modules.html) for all 14 embedded modules (`io`, `paath`,
+  `soochi`, `katara`, `naksha`, `samuh`, `jaal`, `tcp`, `udp`, `prakriya`,
+  `dns`, `tls`, `json`, `krypto`).
 
 ## Grammar
 

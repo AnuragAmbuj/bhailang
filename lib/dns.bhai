@@ -1,0 +1,406 @@
+dhancha bhai DnsNatija {
+    ok: sach;
+    ip: shabd;
+    err: i32;
+}
+
+kaam bhai _is_digit(c: i64): sach {
+    wapas bhai c >= 48 && c <= 57;
+}
+
+kaam bhai _is_space(c: i64): sach {
+    wapas bhai c == 32 || c == 9 || c == 13;
+}
+
+kaam bhai _to_lower(c: i64): i64 {
+    agar bhai (c >= 65 && c <= 90) {
+        wapas bhai c + 32;
+    }
+    wapas bhai c;
+}
+
+kaam bhai _eq_ci(a: shabd, b: shabd): sach {
+    bhai ye hai la = len(a);
+    bhai ye hai lb = len(b);
+    agar bhai (la != lb) {
+        wapas bhai galat;
+    }
+    bhai ye hai i = 0;
+    jab tak bhai (i < la) {
+        agar bhai (_to_lower(a[i]) != _to_lower(b[i])) {
+            wapas bhai galat;
+        }
+        i = i + 1;
+    }
+    wapas bhai sahi;
+}
+
+kaam bhai _substr(s: shabd, start: i64, end: i64): shabd {
+    bhai ye hai n = end - start;
+    agar bhai (n <= 0) {
+        wapas bhai "";
+    }
+    bhai ye hai b = buf_new(n);
+    bhai ye hai i = 0;
+    jab tak bhai (i < n) {
+        b[i] = s[start + i];
+        i = i + 1;
+    }
+    wapas bhai buf_to_str(b);
+}
+
+kaam bhai is_ipv4(s: shabd): sach {
+    bhai ye hai n = len(s);
+    agar bhai (n < 7 || n > 15) {
+        wapas bhai galat;
+    }
+    bhai ye hai octets = 0;
+    bhai ye hai val = 0;
+    bhai ye hai digits = 0;
+    bhai ye hai first_digit = -1;
+    bhai ye hai i = 0;
+    jab tak bhai (i < n) {
+        bhai ye hai c = s[i];
+        agar bhai (c == 46) {
+            agar bhai (digits == 0 || octets >= 3) {
+                wapas bhai galat;
+            }
+            octets = octets + 1;
+            val = 0;
+            digits = 0;
+            first_digit = -1;
+        } warna bhai {
+            agar bhai (!_is_digit(c)) {
+                wapas bhai galat;
+            }
+            agar bhai (digits == 0) {
+                first_digit = c;
+            } warna bhai {
+                agar bhai (first_digit == 48) {
+                    wapas bhai galat;
+                }
+            }
+            val = val * 10 + (c - 48);
+            digits = digits + 1;
+            agar bhai (digits > 3 || val > 255) {
+                wapas bhai galat;
+            }
+        }
+        i = i + 1;
+    }
+    wapas bhai octets == 3 && digits > 0;
+}
+
+kaam bhai resolve_hosts(host: shabd): DnsNatija {
+    agar bhai (len(host) == 0) {
+        wapas bhai DnsNatija(ok: galat, ip: "", err: 22);
+    }
+    bhai ye hai raw = file_read_all("/etc/hosts");
+    agar bhai (raw == nalla) {
+        wapas bhai DnsNatija(ok: galat, ip: "", err: 2);
+    }
+    bhai ye hai n = len(raw);
+    bhai ye hai i = 0;
+    jab tak bhai (i < n) {
+        bhai ye hai line_end = i;
+        jab tak bhai (line_end < n && raw[line_end] != 10) {
+            line_end = line_end + 1;
+        }
+        bhai ye hai eff_end = i;
+        jab tak bhai (eff_end < line_end && raw[eff_end] != 35) {
+            eff_end = eff_end + 1;
+        }
+
+        bhai ye hai p = i;
+        jab tak bhai (p < eff_end && _is_space(raw[p])) {
+            p = p + 1;
+        }
+        agar bhai (p < eff_end) {
+            bhai ye hai ip_start = p;
+            jab tak bhai (p < eff_end && !_is_space(raw[p])) {
+                p = p + 1;
+            }
+            bhai ye hai ip = _substr(raw, ip_start, p);
+            agar bhai (is_ipv4(ip)) {
+                jab tak bhai (p < eff_end) {
+                    jab tak bhai (p < eff_end && _is_space(raw[p])) {
+                        p = p + 1;
+                    }
+                    agar bhai (p >= eff_end) {
+                        bas kar bhai;
+                    }
+                    bhai ye hai h_start = p;
+                    jab tak bhai (p < eff_end && !_is_space(raw[p])) {
+                        p = p + 1;
+                    }
+                    bhai ye hai h_tok = _substr(raw, h_start, p);
+                    agar bhai (_eq_ci(h_tok, host)) {
+                        wapas bhai DnsNatija(ok: sahi, ip: ip, err: 0);
+                    }
+                }
+            }
+        }
+        i = line_end + 1;
+    }
+    wapas bhai DnsNatija(ok: galat, ip: "", err: 2);
+}
+
+kaam bhai resolv_nameserver(): shabd {
+    bhai ye hai raw = file_read_all("/etc/resolv.conf");
+    agar bhai (raw == nalla) {
+        wapas bhai "1.1.1.1";
+    }
+    bhai ye hai n = len(raw);
+    bhai ye hai i = 0;
+    jab tak bhai (i < n) {
+        bhai ye hai line_end = i;
+        jab tak bhai (line_end < n && raw[line_end] != 10) {
+            line_end = line_end + 1;
+        }
+        bhai ye hai eff_end = i;
+        jab tak bhai (eff_end < line_end && raw[eff_end] != 35 && raw[eff_end] != 59) {
+            eff_end = eff_end + 1;
+        }
+
+        bhai ye hai p = i;
+        jab tak bhai (p < eff_end && _is_space(raw[p])) {
+            p = p + 1;
+        }
+        agar bhai (p < eff_end) {
+            bhai ye hai k_start = p;
+            jab tak bhai (p < eff_end && !_is_space(raw[p])) {
+                p = p + 1;
+            }
+            bhai ye hai key = _substr(raw, k_start, p);
+            agar bhai (key == "nameserver") {
+                jab tak bhai (p < eff_end && _is_space(raw[p])) {
+                    p = p + 1;
+                }
+                bhai ye hai v_start = p;
+                jab tak bhai (p < eff_end && !_is_space(raw[p])) {
+                    p = p + 1;
+                }
+                bhai ye hai val = _substr(raw, v_start, p);
+                agar bhai (is_ipv4(val)) {
+                    wapas bhai val;
+                }
+            }
+        }
+        i = line_end + 1;
+    }
+    wapas bhai "1.1.1.1";
+}
+
+kaam bhai _write_i64(b, off: i64, v: i64) {
+    b[off] = v & 255;
+    b[off + 1] = (v >> 8) & 255;
+    b[off + 2] = (v >> 16) & 255;
+    b[off + 3] = (v >> 24) & 255;
+    b[off + 4] = (v >> 32) & 255;
+    b[off + 5] = (v >> 40) & 255;
+    b[off + 6] = (v >> 48) & 255;
+    b[off + 7] = (v >> 56) & 255;
+}
+
+kaam bhai _set_rcv_timeout(fd: i64, ms: i64): i32 {
+    bhai ye hai tv = buf_new(16);
+    _write_i64(tv, 0, ms / 1000);
+    _write_i64(tv, 8, (ms % 1000) * 1000);
+    bhai ye hai r = syscall(54, fd, 1, 20, tv, 16);
+    agar bhai (r < 0) {
+        wapas bhai -r;
+    }
+    wapas bhai 0;
+}
+
+kaam bhai _skip_dns_name(buf, pkt_len: i64, start: i64): i64 {
+    bhai ye hai pos = start;
+    bhai ye hai end_pos = -1;
+    bhai ye hai hops = 0;
+    jab tak bhai (sahi) {
+        agar bhai (pos < 0 || pos >= pkt_len) {
+            wapas bhai -1;
+        }
+        bhai ye hai b = buf[pos] & 255;
+        agar bhai (b == 0) {
+            agar bhai (end_pos >= 0) {
+                wapas bhai end_pos;
+            }
+            wapas bhai pos + 1;
+        }
+        bhai ye hai tag = b & 192;
+        agar bhai (tag == 192) {
+            agar bhai (pos + 1 >= pkt_len) {
+                wapas bhai -1;
+            }
+            hops = hops + 1;
+            agar bhai (hops > 16) {
+                wapas bhai -1;
+            }
+            agar bhai (end_pos < 0) {
+                end_pos = pos + 2;
+            }
+            bhai ye hai b2 = buf[pos + 1] & 255;
+            bhai ye hai ptr = ((b & 63) << 8) | b2;
+            agar bhai (ptr >= pkt_len) {
+                wapas bhai -1;
+            }
+            pos = ptr;
+        } warna bhai {
+            agar bhai (tag != 0) {
+                wapas bhai -1;
+            }
+            agar bhai (pos + 1 + b > pkt_len) {
+                wapas bhai -1;
+            }
+            pos = pos + 1 + b;
+        }
+    }
+    wapas bhai -1;
+}
+
+kaam bhai resolve_with_server(host: shabd, dns_ip: shabd, port: i64): DnsNatija {
+    bhai ye hai hlen = len(host);
+    agar bhai (hlen == 0 || hlen > 253) {
+        wapas bhai DnsNatija(ok: galat, ip: "", err: 22);
+    }
+    agar bhai (!is_ipv4(dns_ip) || port <= 0 || port > 65535) {
+        wapas bhai DnsNatija(ok: galat, ip: "", err: 22);
+    }
+
+    bhai ye hai eff_len = hlen;
+    agar bhai (host[eff_len - 1] == 46) {
+        eff_len = eff_len - 1;
+    }
+    agar bhai (eff_len == 0) {
+        wapas bhai DnsNatija(ok: galat, ip: "", err: 22);
+    }
+
+    bhai ye hai qbuf = buf_new(512);
+    bhai ye hai qid = (syscall(39) & 65535) ^ 16962;
+    qbuf[0] = (qid >> 8) & 255;
+    qbuf[1] = qid & 255;
+    qbuf[2] = 1;
+    qbuf[3] = 0;
+    qbuf[4] = 0;
+    qbuf[5] = 1;
+    qbuf[6] = 0;
+    qbuf[7] = 0;
+    qbuf[8] = 0;
+    qbuf[9] = 0;
+    qbuf[10] = 0;
+    qbuf[11] = 0;
+
+    bhai ye hai qpos = 12;
+    bhai ye hai lstart = 0;
+    bhai ye hai i = 0;
+    jab tak bhai (i <= eff_len) {
+        agar bhai (i == eff_len || host[i] == 46) {
+            bhai ye hai llen = i - lstart;
+            agar bhai (llen <= 0 || llen > 63 || qpos + 1 + llen + 5 > 512) {
+                wapas bhai DnsNatija(ok: galat, ip: "", err: 22);
+            }
+            qbuf[qpos] = llen;
+            qpos = qpos + 1;
+            bhai ye hai j = 0;
+            jab tak bhai (j < llen) {
+                qbuf[qpos] = host[lstart + j];
+                qpos = qpos + 1;
+                j = j + 1;
+            }
+            lstart = i + 1;
+        }
+        i = i + 1;
+    }
+    qbuf[qpos] = 0;
+    qbuf[qpos + 1] = 0;
+    qbuf[qpos + 2] = 1;
+    qbuf[qpos + 3] = 0;
+    qbuf[qpos + 4] = 1;
+    qpos = qpos + 5;
+
+    bhai ye hai qpkt = buf_slice_to_str(qbuf, 0, qpos);
+
+    bhai ye hai fd = net_socket(2, 2, 0);
+    agar bhai (fd < 0) {
+        wapas bhai DnsNatija(ok: galat, ip: "", err: -fd);
+    }
+    _set_rcv_timeout(fd, 3000);
+
+    bhai ye hai sres = net_sendto(fd, qpkt, qpos, dns_ip, port);
+    agar bhai (sres < 0) {
+        file_close(fd);
+        wapas bhai DnsNatija(ok: galat, ip: "", err: -sres);
+    }
+
+    bhai ye hai rbuf = buf_new(1024);
+    bhai ye hai abuf = buf_new(6);
+    bhai ye hai rlen = net_recvfrom(fd, rbuf, 1024, abuf);
+    file_close(fd);
+
+    agar bhai (rlen < 0) {
+        wapas bhai DnsNatija(ok: galat, ip: "", err: -rlen);
+    }
+    agar bhai (rlen < 12) {
+        wapas bhai DnsNatija(ok: galat, ip: "", err: 74);
+    }
+
+    bhai ye hai rid = ((rbuf[0] & 255) << 8) | (rbuf[1] & 255);
+    agar bhai (rid != qid) {
+        wapas bhai DnsNatija(ok: galat, ip: "", err: 74);
+    }
+    bhai ye hai flags1 = rbuf[2] & 255;
+    bhai ye hai flags2 = rbuf[3] & 255;
+    agar bhai ((flags1 & 128) == 0 || (flags2 & 15) != 0) {
+        wapas bhai DnsNatija(ok: galat, ip: "", err: 2);
+    }
+
+    bhai ye hai qdcount = ((rbuf[4] & 255) << 8) | (rbuf[5] & 255);
+    bhai ye hai ancount = ((rbuf[6] & 255) << 8) | (rbuf[7] & 255);
+    bhai ye hai pos = 12;
+
+    bhai ye hai q = 0;
+    jab tak bhai (q < qdcount) {
+        pos = _skip_dns_name(rbuf, rlen, pos);
+        agar bhai (pos < 0 || pos + 4 > rlen) {
+            wapas bhai DnsNatija(ok: galat, ip: "", err: 74);
+        }
+        pos = pos + 4;
+        q = q + 1;
+    }
+
+    bhai ye hai a = 0;
+    jab tak bhai (a < ancount) {
+        pos = _skip_dns_name(rbuf, rlen, pos);
+        agar bhai (pos < 0 || pos + 10 > rlen) {
+            wapas bhai DnsNatija(ok: galat, ip: "", err: 74);
+        }
+        bhai ye hai rtype = ((rbuf[pos] & 255) << 8) | (rbuf[pos + 1] & 255);
+        bhai ye hai rclass = ((rbuf[pos + 2] & 255) << 8) | (rbuf[pos + 3] & 255);
+        bhai ye hai rdlen = ((rbuf[pos + 8] & 255) << 8) | (rbuf[pos + 9] & 255);
+        pos = pos + 10;
+        agar bhai (pos + rdlen > rlen) {
+            wapas bhai DnsNatija(ok: galat, ip: "", err: 74);
+        }
+        agar bhai (rtype == 1 && rclass == 1 && rdlen == 4) {
+            bhai ye hai ip = "" + (rbuf[pos] & 255) + "." + (rbuf[pos + 1] & 255) + "." + (rbuf[pos + 2] & 255) + "." + (rbuf[pos + 3] & 255);
+            wapas bhai DnsNatija(ok: sahi, ip: ip, err: 0);
+        }
+        pos = pos + rdlen;
+        a = a + 1;
+    }
+
+    wapas bhai DnsNatija(ok: galat, ip: "", err: 2);
+}
+
+kaam bhai resolve(host: shabd): DnsNatija {
+    agar bhai (is_ipv4(host)) {
+        wapas bhai DnsNatija(ok: sahi, ip: host, err: 0);
+    }
+    bhai ye hai hres = resolve_hosts(host);
+    agar bhai (hres.ok) {
+        wapas bhai hres;
+    }
+    bhai ye hai ns = resolv_nameserver();
+    wapas bhai resolve_with_server(host, ns, 53);
+}

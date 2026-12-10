@@ -8,6 +8,11 @@ bhaic \- compile Serious Bhailang source to a native Linux x86-64 executable
 .RB [ \-o
 .IR output ]
 .RB [ \-S ]
+.RB [ \-L
+.IR dir ]
+.RB [ \-l
+.IR lib ]
+.RI [ object.o | archive.a ] ...
 .SH DESCRIPTION
 .B bhaic
 is a self-contained compiler for
@@ -46,6 +51,23 @@ for assembly.
 .B \-S
 Emit x86-64 assembly only.  The compiler writes the text to the output path
 and does not run the assembler or linker.
+.TP
+.BI \-L " dir"
+Add
+.I dir
+to the linker library search path (also accepted as
+.BI \-L dir\fR).
+.TP
+.BI \-l " lib"
+Link against static library
+.I lib
+(also accepted as
+.BI \-l lib\fR).
+Static archives
+.RI ( .a )
+and object files
+.RI ( .o )
+may also be passed directly on the command line (up to 32 linker arguments).
 .TP
 .B \-\-
 End option processing.  The next argument is treated as the input path.
@@ -292,7 +314,8 @@ and return with
 or
 .BR "wapas bhai;" .
 Parameters are passed by value, there are at most 16 of them, and functions
-may recurse.  Nested function declarations are not allowed.  Functions do
+may recurse or call each other mutually (forward calls are resolved in a
+two-pass parser).  Nested function declarations are not allowed.  Functions do
 not capture variables from the caller.
 .SS Structs
 A struct is a fixed-size value type declared with
@@ -361,12 +384,25 @@ returning
 and
 .IR LikhoNatija ),
 .B paath
-.RI ( lambai ,
+.RI ( ShabdJod ,
+.IR lambai ,
 .IR jodo ,
 .IR barabar ,
 .IR kaato ,
+.IR khojo ,
+.IR khojo_se ,
+.IR shamil ,
+.IR shuru_hota ,
+.IR khatam_hota ,
+.IR chhota ,
+.IR bada ,
+.IR kaato_kinare ,
+.IR badlo ,
+.IR ank_banao ,
 returning
-.IR KaatNatija ),
+.I KaatNatija
+and
+.IR AnkNatija ),
 .B soochi
 .RI ( IntSoochi ,
 .IR ShabdSoochi ),
@@ -380,27 +416,108 @@ returning
 .B naksha
 .RI ( ShabdIntNaksha ,
 .IR ShabdNaksha ,
-.IR IntIntNaksha ),
+.IR IntIntNaksha ,
+with
+.IR shuru / agla / kunji_at / maan_at
+cursor iteration),
 .B samuh
 .RI ( IntSamuh ,
-.IR ShabdSamuh ),
+.IR ShabdSamuh ,
+with
+.IR shuru / agla / tattva_at
+cursor iteration),
 .B jaal
 .RI ( set_reuseaddr ,
 .IR set_timeout ,
 .IR set_nonblocking ,
 .IR set_nodelay ,
 .IR poll_read ,
-.IR close_fd ),
+.IR close_fd ,
+.IR epoll_create ,
+.IR epoll_add ,
+.IR epoll_mod ,
+.IR epoll_del ,
+.IR epoll_wait_one ,
+.IR epoll_wait ,
+.IR poll_many ),
 .B tcp
 .RI ( TcpServer ,
 .IR TcpConn ,
 .IR listen ,
 .IR connect ),
-and
 .B udp
 .RI ( UdpSocket ,
 .IR bind ,
-.IR client ).
+.IR client ),
+and
+.B prakriya
+.RI ( pipe_banao ,
+.IR fork_karo ,
+.IR wait_pid ,
+.IR bhejo_signal ,
+.IR dup2_fd ,
+.IR band_fd ,
+.IR pipe_likho ,
+.IR pipe_padho ,
+.IR exec_argv ,
+.IR exec_cmd ),
+.B dns
+.RI ( DnsNatija ,
+.IR is_ipv4 ,
+.IR resolve_hosts ,
+.IR resolv_nameserver ,
+.IR resolve_with_server ,
+.IR resolve ),
+and
+.B tls
+.RI ( TlsConn ,
+.IR connect ,
+.IR bhejo ,
+.IR lo ,
+.IR band ),
+.B json
+.RI ( JsonNatija ,
+.IR JsonIntNatija ,
+.IR JsonBoolNatija ,
+.IR JsonBanao ,
+.IR validate ,
+.IR get_str ,
+.IR get_int ,
+.IR get_bool ,
+.IR escape_str ,
+.IR json_banao ),
+.B krypto
+.RI ( KryptoNatija ,
+.IR hex_encode ,
+.IR hex_decode ,
+.IR b64_encode ,
+.IR b64_decode ,
+.IR crc32 ,
+.IR sha256_hex ),
+and
+.B dhaga
+.RI ( Dhaga ,
+.IR dhaga_banao ,
+.IR Tala ,
+.IR tala_banao ,
+.IR AtomicI64 ,
+.IR atomic_banao ,
+.IR IntSandesh ,
+.IR int_sandesh ,
+.IR ShabdSandesh ,
+.IR shabd_sandesh ).
+.SS External C functions
+External C-ABI functions may be declared at the top level with
+.B bahar kaam bhai
+.IR name ( params )
+.RB [ ": " type ] ;
+and linked statically via
+.BR \-L ,
+.BR \-l ,
+.IR .a ,
+or
+.IR .o
+arguments.
 .SS Built-in functions
 The following built-ins are available.  Hinglish aliases are shown in
 parentheses.
@@ -524,6 +641,27 @@ from
 .IR ptr ,
 and return the new pointer.
 .TP
+.BI mem_free( ptr )
+Free a block previously allocated with
+.B mem_alloc
+or
+.BR mem_realloc .
+.TP
+.BI dhaga_spawn( fn ", " arg )
+Spawn a 1:1 OS thread running
+.I fn(arg)
+with its own thread-local arena and return a thread handle.
+.TP
+.BI thread_join( handle ) ", " thread_detach( handle ) ", " thread_tid()
+Join a thread and return its result, detach a thread for automatic reaping, or return the caller's OS thread ID.
+.TP
+.BI atomic_load( ptr ) ", " atomic_store( ptr ", " val ) ", " atomic_add( ptr ", " delta ) ", " atomic_cas( ptr ", " exp ", " des )
+64-bit atomic memory operations.
+.TP
+.BI futex_wait( ptr ", " expected ) ", " futex_wake( ptr ", " count )
+Linux futex sleep/wake primitives on a 32-bit word at
+.IR ptr .
+.TP
 .BI mem_get_i64( ptr ", " idx ) ", " mem_set_i64( ptr ", " idx ", " val )
 Read or write an
 .B i64
@@ -539,6 +677,15 @@ Read or write a
 .B shabd
 reference at element index
 .IR idx .
+.TP
+.BI str_ptr( s )
+Return the raw
+.B i64
+pointer to the null-terminated bytes of a
+.B shabd
+value (for building C
+.I argv / envp
+arrays).
 .TP
 .BI mem_copy( dst ", " src ", " nbytes )
 Copy
@@ -697,10 +844,10 @@ System assembler used for the generated x86-64 source.
 .B /usr/bin/ld
 System linker used to produce the final executable.
 .TP
-.B .__bhaic_tmp.s
+.BI .__bhaic_tmp_ <pid> .s
 Temporary assembly file created in the current directory.
 .TP
-.B .__bhaic_tmp.o
+.BI .__bhaic_tmp_ <pid> .o
 Temporary object file created in the current directory.
 .TP
 .B a.out
@@ -712,12 +859,10 @@ Default assembly output name when
 is used.
 .SH NOTES
 The compiler targets Linux x86-64 only.  It expects the GNU binutils
-assembler and linker at the paths listed above.
-.PP
-Because the temporary file names are fixed, do not run multiple
+assembler and linker at the paths listed above.  Temporary files are scoped by
+process ID, so multiple
 .B bhaic
-compilations in the same working directory at the same time.  Use a
-separate output directory or serialize the builds.
+compilations may run concurrently in the same working directory.
 .PP
 The source buffer is limited to 1 MiB, the token stream to 65536 tokens,
 the generated assembly to 4 MiB, and the read-only data to 512 KiB.

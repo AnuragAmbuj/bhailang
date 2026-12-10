@@ -253,8 +253,9 @@ Low-level arena-backed memory primitives used by the standard library data struc
 
 | Built-in | Arguments | Returns |
 |---|---|---|
-| `mem_alloc(bytes)` | integer size | raw `i64` pointer in current arena |
+| `mem_alloc(bytes)` | integer size | raw `i64` pointer in thread-safe shared heap |
 | `mem_realloc(ptr, old_bytes, new_bytes)` | `i64` ptr, old size, new size | new `i64` pointer |
+| `mem_free(ptr)` | `i64` ptr | `nalla` |
 | `mem_get_i64(ptr, idx)` | `i64` ptr, element index | `i64` value at `ptr[idx * 8]` |
 | `mem_set_i64(ptr, idx, val)` | `i64` ptr, element index, `i64` val | `nalla` |
 | `mem_get_u8(ptr, idx)` | `i64` ptr, byte index | `i64` unsigned byte `0..255` |
@@ -262,6 +263,24 @@ Low-level arena-backed memory primitives used by the standard library data struc
 | `mem_get_str(ptr, idx)` | `i64` ptr, element index | `shabd` value at `ptr[idx * 8]` |
 | `mem_set_str(ptr, idx, s)` | `i64` ptr, element index, `shabd` s | `nalla` |
 | `mem_copy(dst, src, nbytes)` | `i64` dst, `i64` src, byte count | `nalla` |
+| `str_ptr(s)` | `shabd` s | `i64` pointer to null-terminated C string bytes |
+
+## Threads, Atomics & Futex
+
+1:1 OS thread primitives and lock-free synchronization builtins (each thread gets its own thread-local arena via `%fs`):
+
+| Built-in | Arguments | Returns |
+|---|---|---|
+| `dhaga_spawn(fn, arg)` | 1-arg function identifier, argument expression | `i64` thread handle |
+| `thread_join(handle)` | `i64` thread handle | worker function's return value |
+| `thread_detach(handle)` | `i64` thread handle | `nalla` |
+| `thread_tid()` | none | `i64` caller OS thread ID (`gettid`) |
+| `atomic_load(ptr)` | `i64` ptr | `i64` loaded with `mfence` |
+| `atomic_store(ptr, val)` | `i64` ptr, `i64` val | `nalla` (`xchg`) |
+| `atomic_add(ptr, delta)` | `i64` ptr, `i64` delta | `i64` previous value (`lock xadd`) |
+| `atomic_cas(ptr, expected, desired)` | `i64` ptr, `i64` expected, `i64` desired | `sach` (`lock cmpxchg`) |
+| `futex_wait(ptr, expected)` | `i64` ptr, `i64` expected 32-bit value | `i64` (`0` or `-errno`) |
+| `futex_wake(ptr, count)` | `i64` ptr, `i64` max waiters to wake | `i64` number of woken waiters |
 
 ## Arenas
 

@@ -960,6 +960,83 @@ udp recv1: sahi sahi 1 sahi PingUDP 7 127.0.0.1 sahi
 udp recv2: sahi sahi PongUDP 7 127.0.0.1 19882
 ```
 
+## 21. Globals & multi-process concurrency (`21_concurrency_globals.bhai`)
+
+Exercises top-level `.bss` globals (scalar, struct, protocol) read and mutated
+inside functions with local shadowing, `prakriya` pipe/fork/wait_pid, and
+`jaal.epoll_create` / `epoll_add` / `epoll_wait_one` on a pipe (see
+[examples/21_concurrency_globals.bhai](https://github.com/AnuragAmbuj/bhailang/blob/mainline/examples/21_concurrency_globals.bhai)):
+
+```text
+globals: 17 107 5 999 17
+epoll: sahi sahi sahi sahi
+pipe: sahi Namaste from child 18
+wait: sahi sahi 42
+```
+
+## 22. DNS & TLS (`22_dns_tls.bhai`)
+
+Exercises IPv4 validation, `/etc/hosts` and `/etc/resolv.conf` lookup, an offline
+loopback UDP mock DNS server testing RFC 1035 `A`-record parsing and `0xC0`
+name compression, and `tls.connect` argument validation (see
+[examples/22_dns_tls.bhai](https://github.com/AnuragAmbuj/bhailang/blob/mainline/examples/22_dns_tls.bhai)):
+
+```text
+is_ipv4 127.0.0.1: sahi
+is_ipv4 256.1.1.1: galat
+is_ipv4 example.com: galat
+resolve ip: sahi 127.0.0.1
+resolve localhost: sahi 127.0.0.1
+nameserver valid: sahi
+mock dns: sahi 93.184.216.34 0
+tls bad host: galat 22
+```
+
+## 23. JSON & Krypto (`23_json_krypto.bhai`)
+
+Exercises `json` RFC 8259 validation, top-level key extraction (`get_str`,
+`get_int`, `get_bool`), JSON object building (`json_banao`), `krypto` hex and
+RFC 4648 Base64 encode/decode, IEEE 802.3 CRC-32, and FIPS 180-4 SHA-256
+(see [examples/23_json_krypto.bhai](https://github.com/AnuragAmbuj/bhailang/blob/mainline/examples/23_json_krypto.bhai)):
+
+```text
+json validate valid: sahi
+json validate invalid: galat
+json validate array: sahi
+json get_str: sahi Bhailang
+json get_int: sahi 12
+json get_bool: sahi sahi
+json get_missing: galat
+json built: {"lang":"bhai\"lang","pr":12,"fast":true}
+json built valid: sahi
+hex encode abc: 616263
+hex decode ok: sahi abc
+hex decode bad: galat
+b64 foobar: Zm9vYmFy -> sahi foobar
+b64 foo: Zm9v
+b64 f: Zg== -> sahi f
+crc32 123456789: 3421780262
+sha256 empty: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+sha256 abc: ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad
+sha256 multi: 248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1
+```
+
+## 24. OS Threads, Mutexes, Atomics & Channels
+
+Spawns 4 OS threads via `dhaga_spawn`, updates `AtomicI64` and a `Tala` futex mutex-protected counter, exercises thread-local `jagah bhai` arenas inside worker threads, and passes messages across threads with `IntSandesh` and `ShabdSandesh`
+(see [examples/24_threads.bhai](https://github.com/AnuragAmbuj/bhailang/blob/mainline/examples/24_threads.bhai)):
+
+```text
+atomic: 2000
+mutex: 2000
+joins: 1001 1002 1003 1004
+tid_ok: sahi
+cas: sahi galat 2026
+try_lock: sahi galat
+int_sandesh: 210 galat
+shabd_sandesh: alpha beta gamma galat
+```
+
 ## What to try next
 
 - Change the FizzBuzz limit and add a `Buzz` branch.

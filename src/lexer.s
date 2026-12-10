@@ -40,6 +40,7 @@ kw_khud:    .asciz "khud"
 kw_dhancha: .asciz "dhancha"
 kw_niyam:   .asciz "niyam"
 kw_mangao:  .asciz "mangao"
+kw_bahar:   .asciz "bahar"
 
 err_lex_prefix:     .asciz "Lexer error on line "
 err_lex_unterm_str: .asciz ": unterminated string literal\n"
@@ -1172,7 +1173,7 @@ tokenize_source:
     mov rcx, 6
     call streq_len
     test rax, rax
-    jz .Lemit_ident
+    jz .Lchk_bahar
     mov rdi, r12
     mov rsi, r13
     lea rdx, [kw_bhai]
@@ -1183,6 +1184,40 @@ tokenize_source:
     add qword ptr [cur_line], r8
     mov r12, rax
     mov rdi, TOK_MANGAO_BHAI
+    xor rsi, rsi
+    xor rdx, rdx
+    call add_token
+    jmp .Llex_loop
+
+.Lchk_bahar:
+    # "bahar kaam bhai"
+    mov rdi, r14
+    mov rsi, r15
+    lea rdx, [kw_bahar]
+    mov rcx, 5
+    call streq_len
+    test rax, rax
+    jz .Lemit_ident
+    mov rdi, r12
+    mov rsi, r13
+    lea rdx, [kw_kaam]
+    mov rcx, 4
+    call peek_next_word
+    test rax, rax
+    jz .Lemit_ident
+    push r8
+    mov rdi, rax
+    mov rsi, r13
+    lea rdx, [kw_bhai]
+    mov rcx, 4
+    call peek_next_word
+    pop r9
+    test rax, rax
+    jz .Lemit_ident
+    add qword ptr [cur_line], r9
+    add qword ptr [cur_line], r8
+    mov r12, rax
+    mov rdi, TOK_BAHAR_KAAM_BHAI
     xor rsi, rsi
     xor rdx, rdx
     call add_token

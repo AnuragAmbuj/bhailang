@@ -1,0 +1,406 @@
+// dhaga.bhai — 1:1 OS threads, futex mutexes, atomics, and bounded MPMC channels (PR13)
+
+dhancha bhai Dhaga {
+    handle: i64;
+}
+
+kaam bhai dhaga_banao(handle: i64): Dhaga {
+    wapas bhai Dhaga(handle: handle);
+}
+
+kaam bhai Dhaga.join(): i64 {
+    wapas bhai thread_join(khud.handle);
+}
+
+kaam bhai Dhaga.detach() {
+    thread_detach(khud.handle);
+}
+
+kaam bhai Dhaga.tid(): i64 {
+    wapas bhai thread_tid();
+}
+
+// --- Tala (futex-backed mutex) ---
+
+dhancha bhai Tala {
+    ptr: i64;
+}
+
+kaam bhai tala_banao(): Tala {
+    bhai ye hai p = mem_alloc(8);
+    atomic_store(p, 0);
+    wapas bhai Tala(ptr: p);
+}
+
+kaam bhai Tala.try_lock(): sach {
+    wapas bhai atomic_cas(khud.ptr, 0, 1);
+}
+
+kaam bhai Tala.lock() {
+    agar bhai (atomic_cas(khud.ptr, 0, 1)) {
+        wapas bhai;
+    }
+    jab tak bhai (sahi) {
+        bhai ye hai c = atomic_load(khud.ptr);
+        agar bhai (c == 0) {
+            agar bhai (atomic_cas(khud.ptr, 0, 2)) {
+                wapas bhai;
+            }
+        } warna bhai {
+            agar bhai (c == 1) {
+                atomic_cas(khud.ptr, 1, 2);
+            }
+            futex_wait(khud.ptr, 2);
+        }
+    }
+}
+
+kaam bhai Tala.unlock() {
+    agar bhai (atomic_cas(khud.ptr, 1, 0)) {
+        wapas bhai;
+    }
+    atomic_store(khud.ptr, 0);
+    futex_wake(khud.ptr, 1);
+}
+
+kaam bhai Tala.band() {
+    agar bhai (khud.ptr != 0) {
+        mem_free(khud.ptr);
+        khud.ptr = 0;
+    }
+}
+
+// --- AtomicI64 ---
+
+dhancha bhai AtomicI64 {
+    ptr: i64;
+}
+
+kaam bhai atomic_banao(v: i64): AtomicI64 {
+    bhai ye hai p = mem_alloc(8);
+    atomic_store(p, v);
+    wapas bhai AtomicI64(ptr: p);
+}
+
+kaam bhai AtomicI64.load(): i64 {
+    wapas bhai atomic_load(khud.ptr);
+}
+
+kaam bhai AtomicI64.store(v: i64) {
+    atomic_store(khud.ptr, v);
+}
+
+kaam bhai AtomicI64.add(d: i64): i64 {
+    wapas bhai atomic_add(khud.ptr, d);
+}
+
+kaam bhai AtomicI64.cas(exp: i64, des: i64): sach {
+    wapas bhai atomic_cas(khud.ptr, exp, des);
+}
+
+kaam bhai AtomicI64.band() {
+    agar bhai (khud.ptr != 0) {
+        mem_free(khud.ptr);
+        khud.ptr = 0;
+    }
+}
+
+// --- Result structs ---
+
+dhancha bhai IntNatija {
+    ok: sach;
+    val: i64;
+    err: i32;
+}
+
+dhancha bhai ShabdNatija {
+    ok: sach;
+    val: shabd;
+    err: i32;
+}
+
+// --- Internal channel control block helper ---
+// Layout (64 bytes, 8 x i64 slots):
+//   0 (+0):  lock (Tala futex word)
+//   1 (+8):  not_empty seq
+//   2 (+16): not_full seq
+//   3 (+24): head
+//   4 (+32): tail
+//   5 (+40): len
+//   6 (+48): cap
+//   7 (+56): buf_ptr
+
+kaam bhai _sandesh_ctrl_banao(cap: i64): i64 {
+    bhai ye hai c = cap;
+    agar bhai (c < 1) {
+        c = 1;
+    }
+    bhai ye hai ctrl = mem_alloc(64);
+    atomic_store(ctrl, 0);
+    atomic_store(ctrl + 8, 0);
+    atomic_store(ctrl + 16, 0);
+    mem_set_i64(ctrl, 3, 0);
+    mem_set_i64(ctrl, 4, 0);
+    mem_set_i64(ctrl, 5, 0);
+    mem_set_i64(ctrl, 6, c);
+    mem_set_i64(ctrl, 7, mem_alloc(c * 8));
+    wapas bhai ctrl;
+}
+
+// --- IntSandesh (bounded MPMC channel for i64) ---
+
+dhancha bhai IntSandesh {
+    ctrl: i64;
+}
+
+kaam bhai int_sandesh(cap: i64): IntSandesh {
+    wapas bhai IntSandesh(ctrl: _sandesh_ctrl_banao(cap));
+}
+
+kaam bhai IntSandesh.bhejo(v: i64) {
+    bhai ye hai lk = Tala(ptr: khud.ctrl);
+    jab tak bhai (sahi) {
+        lk.lock();
+        bhai ye hai length = mem_get_i64(khud.ctrl, 5);
+        bhai ye hai cap = mem_get_i64(khud.ctrl, 6);
+        agar bhai (length < cap) {
+            bhai ye hai tail = mem_get_i64(khud.ctrl, 4);
+            bhai ye hai buf = mem_get_i64(khud.ctrl, 7);
+            mem_set_i64(buf, tail, v);
+            mem_set_i64(khud.ctrl, 4, (tail + 1) % cap);
+            mem_set_i64(khud.ctrl, 5, length + 1);
+            atomic_add(khud.ctrl + 8, 1);
+            lk.unlock();
+            futex_wake(khud.ctrl + 8, 1);
+            wapas bhai;
+        }
+        bhai ye hai seq = atomic_load(khud.ctrl + 16);
+        lk.unlock();
+        futex_wait(khud.ctrl + 16, seq);
+    }
+}
+
+kaam bhai IntSandesh.try_bhejo(v: i64): sach {
+    bhai ye hai lk = Tala(ptr: khud.ctrl);
+    lk.lock();
+    bhai ye hai length = mem_get_i64(khud.ctrl, 5);
+    bhai ye hai cap = mem_get_i64(khud.ctrl, 6);
+    agar bhai (length < cap) {
+        bhai ye hai tail = mem_get_i64(khud.ctrl, 4);
+        bhai ye hai buf = mem_get_i64(khud.ctrl, 7);
+        mem_set_i64(buf, tail, v);
+        mem_set_i64(khud.ctrl, 4, (tail + 1) % cap);
+        mem_set_i64(khud.ctrl, 5, length + 1);
+        atomic_add(khud.ctrl + 8, 1);
+        lk.unlock();
+        futex_wake(khud.ctrl + 8, 1);
+        wapas bhai sahi;
+    }
+    lk.unlock();
+    wapas bhai galat;
+}
+
+kaam bhai IntSandesh.lo(): i64 {
+    bhai ye hai lk = Tala(ptr: khud.ctrl);
+    jab tak bhai (sahi) {
+        lk.lock();
+        bhai ye hai length = mem_get_i64(khud.ctrl, 5);
+        agar bhai (length > 0) {
+            bhai ye hai head = mem_get_i64(khud.ctrl, 3);
+            bhai ye hai cap = mem_get_i64(khud.ctrl, 6);
+            bhai ye hai buf = mem_get_i64(khud.ctrl, 7);
+            bhai ye hai v = mem_get_i64(buf, head);
+            mem_set_i64(khud.ctrl, 3, (head + 1) % cap);
+            mem_set_i64(khud.ctrl, 5, length - 1);
+            atomic_add(khud.ctrl + 16, 1);
+            lk.unlock();
+            futex_wake(khud.ctrl + 16, 1);
+            wapas bhai v;
+        }
+        bhai ye hai seq = atomic_load(khud.ctrl + 8);
+        lk.unlock();
+        futex_wait(khud.ctrl + 8, seq);
+    }
+    wapas bhai 0;
+}
+
+kaam bhai IntSandesh.try_lo(): IntNatija {
+    bhai ye hai lk = Tala(ptr: khud.ctrl);
+    lk.lock();
+    bhai ye hai length = mem_get_i64(khud.ctrl, 5);
+    agar bhai (length > 0) {
+        bhai ye hai head = mem_get_i64(khud.ctrl, 3);
+        bhai ye hai cap = mem_get_i64(khud.ctrl, 6);
+        bhai ye hai buf = mem_get_i64(khud.ctrl, 7);
+        bhai ye hai v = mem_get_i64(buf, head);
+        mem_set_i64(khud.ctrl, 3, (head + 1) % cap);
+        mem_set_i64(khud.ctrl, 5, length - 1);
+        atomic_add(khud.ctrl + 16, 1);
+        lk.unlock();
+        futex_wake(khud.ctrl + 16, 1);
+        wapas bhai IntNatija(ok: sahi, val: v, err: i32(0));
+    }
+    lk.unlock();
+    wapas bhai IntNatija(ok: galat, val: 0, err: i32(1));
+}
+
+kaam bhai IntSandesh.band() {
+    agar bhai (khud.ctrl != 0) {
+        bhai ye hai buf = mem_get_i64(khud.ctrl, 7);
+        agar bhai (buf != 0) {
+            mem_free(buf);
+        }
+        mem_free(khud.ctrl);
+        khud.ctrl = 0;
+    }
+}
+
+// --- ShabdSandesh (bounded MPMC channel for shabd) ---
+
+dhancha bhai ShabdSandesh {
+    ctrl: i64;
+}
+
+kaam bhai shabd_sandesh(cap: i64): ShabdSandesh {
+    wapas bhai ShabdSandesh(ctrl: _sandesh_ctrl_banao(cap));
+}
+
+kaam bhai _shabd_copy_to_heap(s: shabd): i64 {
+    bhai ye hai n = len(s);
+    bhai ye hai sp = str_ptr(s);
+    bhai ye hai p = mem_alloc(n + 1);
+    bhai ye hai i = 0;
+    jab tak bhai (i < n) {
+        mem_set_u8(p, i, mem_get_u8(sp, i));
+        i = i + 1;
+    }
+    mem_set_u8(p, n, 0);
+    wapas bhai p;
+}
+
+kaam bhai _shabd_take_from_heap(p: i64): shabd {
+    bhai ye hai n = 0;
+    jab tak bhai (mem_get_u8(p, n) != 0) {
+        n = n + 1;
+    }
+    bhai ye hai b = buf_new(n);
+    bhai ye hai i = 0;
+    jab tak bhai (i < n) {
+        b[i] = mem_get_u8(p, i);
+        i = i + 1;
+    }
+    mem_free(p);
+    wapas bhai buf_to_str(b);
+}
+
+kaam bhai ShabdSandesh.bhejo(v: shabd) {
+    bhai ye hai p = _shabd_copy_to_heap(v);
+    bhai ye hai lk = Tala(ptr: khud.ctrl);
+    jab tak bhai (sahi) {
+        lk.lock();
+        bhai ye hai length = mem_get_i64(khud.ctrl, 5);
+        bhai ye hai cap = mem_get_i64(khud.ctrl, 6);
+        agar bhai (length < cap) {
+            bhai ye hai tail = mem_get_i64(khud.ctrl, 4);
+            bhai ye hai buf = mem_get_i64(khud.ctrl, 7);
+            mem_set_i64(buf, tail, p);
+            mem_set_i64(khud.ctrl, 4, (tail + 1) % cap);
+            mem_set_i64(khud.ctrl, 5, length + 1);
+            atomic_add(khud.ctrl + 8, 1);
+            lk.unlock();
+            futex_wake(khud.ctrl + 8, 1);
+            wapas bhai;
+        }
+        bhai ye hai seq = atomic_load(khud.ctrl + 16);
+        lk.unlock();
+        futex_wait(khud.ctrl + 16, seq);
+    }
+}
+
+kaam bhai ShabdSandesh.try_bhejo(v: shabd): sach {
+    bhai ye hai lk = Tala(ptr: khud.ctrl);
+    lk.lock();
+    bhai ye hai length = mem_get_i64(khud.ctrl, 5);
+    bhai ye hai cap = mem_get_i64(khud.ctrl, 6);
+    agar bhai (length < cap) {
+        bhai ye hai p = _shabd_copy_to_heap(v);
+        bhai ye hai tail = mem_get_i64(khud.ctrl, 4);
+        bhai ye hai buf = mem_get_i64(khud.ctrl, 7);
+        mem_set_i64(buf, tail, p);
+        mem_set_i64(khud.ctrl, 4, (tail + 1) % cap);
+        mem_set_i64(khud.ctrl, 5, length + 1);
+        atomic_add(khud.ctrl + 8, 1);
+        lk.unlock();
+        futex_wake(khud.ctrl + 8, 1);
+        wapas bhai sahi;
+    }
+    lk.unlock();
+    wapas bhai galat;
+}
+
+kaam bhai ShabdSandesh.lo(): shabd {
+    bhai ye hai lk = Tala(ptr: khud.ctrl);
+    jab tak bhai (sahi) {
+        lk.lock();
+        bhai ye hai length = mem_get_i64(khud.ctrl, 5);
+        agar bhai (length > 0) {
+            bhai ye hai head = mem_get_i64(khud.ctrl, 3);
+            bhai ye hai cap = mem_get_i64(khud.ctrl, 6);
+            bhai ye hai buf = mem_get_i64(khud.ctrl, 7);
+            bhai ye hai p = mem_get_i64(buf, head);
+            mem_set_i64(khud.ctrl, 3, (head + 1) % cap);
+            mem_set_i64(khud.ctrl, 5, length - 1);
+            atomic_add(khud.ctrl + 16, 1);
+            lk.unlock();
+            futex_wake(khud.ctrl + 16, 1);
+            wapas bhai _shabd_take_from_heap(p);
+        }
+        bhai ye hai seq = atomic_load(khud.ctrl + 8);
+        lk.unlock();
+        futex_wait(khud.ctrl + 8, seq);
+    }
+    wapas bhai "";
+}
+
+kaam bhai ShabdSandesh.try_lo(): ShabdNatija {
+    bhai ye hai lk = Tala(ptr: khud.ctrl);
+    lk.lock();
+    bhai ye hai length = mem_get_i64(khud.ctrl, 5);
+    agar bhai (length > 0) {
+        bhai ye hai head = mem_get_i64(khud.ctrl, 3);
+        bhai ye hai cap = mem_get_i64(khud.ctrl, 6);
+        bhai ye hai buf = mem_get_i64(khud.ctrl, 7);
+        bhai ye hai p = mem_get_i64(buf, head);
+        mem_set_i64(khud.ctrl, 3, (head + 1) % cap);
+        mem_set_i64(khud.ctrl, 5, length - 1);
+        atomic_add(khud.ctrl + 16, 1);
+        lk.unlock();
+        futex_wake(khud.ctrl + 16, 1);
+        wapas bhai ShabdNatija(ok: sahi, val: _shabd_take_from_heap(p), err: i32(0));
+    }
+    lk.unlock();
+    wapas bhai ShabdNatija(ok: galat, val: "", err: i32(1));
+}
+
+kaam bhai ShabdSandesh.band() {
+    agar bhai (khud.ctrl != 0) {
+        bhai ye hai head = mem_get_i64(khud.ctrl, 3);
+        bhai ye hai length = mem_get_i64(khud.ctrl, 5);
+        bhai ye hai cap = mem_get_i64(khud.ctrl, 6);
+        bhai ye hai buf = mem_get_i64(khud.ctrl, 7);
+        bhai ye hai i = 0;
+        jab tak bhai (i < length) {
+            bhai ye hai idx = (head + i) % cap;
+            bhai ye hai p = mem_get_i64(buf, idx);
+            agar bhai (p != 0) {
+                mem_free(p);
+            }
+            i = i + 1;
+        }
+        agar bhai (buf != 0) {
+            mem_free(buf);
+        }
+        mem_free(khud.ctrl);
+        khud.ctrl = 0;
+    }
+}

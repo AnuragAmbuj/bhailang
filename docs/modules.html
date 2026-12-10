@@ -88,7 +88,13 @@
 <li class="toc-level-2"><a href="#samuh-module">samuh module</a></li>
 <li class="toc-level-2"><a href="#jaal-module">jaal module</a></li>
 <li class="toc-level-2"><a href="#tcp-module">tcp module</a></li>
-<li class="toc-level-2"><a href="#udp-module">udp module</a></li></ul>
+<li class="toc-level-2"><a href="#udp-module">udp module</a></li>
+<li class="toc-level-2"><a href="#prakriya-module">prakriya module</a></li>
+<li class="toc-level-2"><a href="#dns-module">dns module</a></li>
+<li class="toc-level-2"><a href="#tls-module">tls module</a></li>
+<li class="toc-level-2"><a href="#json-module">json module</a></li>
+<li class="toc-level-2"><a href="#krypto-module">krypto module</a></li>
+<li class="toc-level-2"><a href="#dhaga-module">dhaga module</a></li></ul>
 </nav>
         <h1 id="modules-and-standard-library-mangao-bhai">Modules and standard library (<code>mangao bhai</code>)</h1>
 <p>Bhailang supports explicit imports of embedded standard library modules via
@@ -133,9 +139,15 @@ dependencies at runtime.</li>
 <li><code>io.chhapo(data: shabd): io.LikhoNatija</code> — writes <code>data</code> to standard output.</li>
 </ul>
 <h2 id="paath-module"><code>paath</code> module</h2>
-<p>Result struct:</p>
+<p>Result structs:</p>
 <ul>
 <li><code>paath.KaatNatija</code>: <code>{ ok: sach; data: shabd; err: i32; }</code></li>
+<li><code>paath.AnkNatija</code>: <code>{ ok: sach; val: i64; err: i32; }</code> (<code>err = 1</code> on invalid syntax, <code>err = 2</code> on <code>i64</code> overflow)</li>
+</ul>
+<p>Builder struct (<code>paath.ShabdJod</code>):</p>
+<ul>
+<li>Constructors: <code>paath.shabd_jod(): paath.ShabdJod</code> (initial capacity 16), <code>paath.shabd_jod_cap(cap: i64): paath.ShabdJod</code></li>
+<li>Methods: <code>.naya()</code>, <code>.naya_cap(cap: i64)</code>, <code>.daalo(s: shabd)</code>, <code>.daalo_byte(b: i64)</code>, <code>.daalo_ank(n: i64)</code>, <code>.lambai(): i64</code>, <code>.saaf()</code>, <code>.banao(): shabd</code></li>
 </ul>
 <p>Functions:</p>
 <ul>
@@ -144,6 +156,16 @@ dependencies at runtime.</li>
 <li><code>paath.barabar(a: shabd, b: shabd): sach</code> — string equality.</li>
 <li><code>paath.kaato(s: shabd, shuru: i64, lambai: i64): paath.KaatNatija</code> —
 bounds-checked O(n) substring extraction.</li>
+<li><code>paath.khojo(s: shabd, sub: shabd): i64</code> — first index of <code>sub</code> in <code>s</code>, or <code>-1</code>.</li>
+<li><code>paath.khojo_se(s: shabd, sub: shabd, start: i64): i64</code> — first index of <code>sub</code> at or after <code>start</code>, or <code>-1</code>.</li>
+<li><code>paath.shamil(s: shabd, sub: shabd): sach</code> — returns <code>sahi</code> if <code>sub</code> occurs in <code>s</code>.</li>
+<li><code>paath.shuru_hota(s: shabd, pfx: shabd): sach</code> — prefix check.</li>
+<li><code>paath.khatam_hota(s: shabd, sfx: shabd): sach</code> — suffix check.</li>
+<li><code>paath.chhota(s: shabd): shabd</code> — ASCII lowercase copy.</li>
+<li><code>paath.bada(s: shabd): shabd</code> — ASCII uppercase copy.</li>
+<li><code>paath.kaato_kinare(s: shabd): shabd</code> — trims leading and trailing ASCII whitespace.</li>
+<li><code>paath.badlo(s: shabd, old: shabd, new: shabd): shabd</code> — replaces all occurrences of <code>old</code> with <code>new</code>.</li>
+<li><code>paath.ank_banao(s: shabd): paath.AnkNatija</code> — parses a signed 64-bit integer (trimming ASCII whitespace, supporting optional <code>+</code>/<code>-</code> and <code>i64</code> min <code>-9223372036854775808</code>).</li>
 </ul>
 <h2 id="soochi-module"><code>soochi</code> module</h2>
 <p>Dynamic arrays (<code>IntSoochi</code> and <code>ShabdSoochi</code>).</p>
@@ -196,6 +218,7 @@ bounds-checked O(n) substring extraction.</li>
 <p>Methods:</p>
 <ul>
 <li><code>.naya()</code>, <code>.naya_cap(cap)</code>, <code>.rakho(k, v)</code>, <code>.pao(k): *Natija</code>, <code>.hai(k): sach</code>, <code>.hatao(k): sach</code>, <code>.lambai(): i64</code>, <code>.saaf()</code>.</li>
+<li>Cursor iteration: <code>.shuru(): i64</code> (first occupied slot or <code>-1</code>), <code>.agla(slot: i64): i64</code> (next occupied slot or <code>-1</code>), <code>.kunji_at(slot: i64)</code> (key at slot, or <code>&quot;&quot;</code>/<code>0</code> if invalid), <code>.maan_at(slot: i64)</code> (value at slot, or <code>0</code>/<code>&quot;&quot;</code> if invalid).</li>
 </ul>
 <h2 id="samuh-module"><code>samuh</code> module</h2>
 <p>Open-addressing hash sets (<code>IntSamuh</code>, <code>ShabdSamuh</code>).</p>
@@ -207,12 +230,16 @@ bounds-checked O(n) substring extraction.</li>
 <p>Methods:</p>
 <ul>
 <li><code>.naya()</code>, <code>.naya_cap(cap)</code>, <code>.daalo(x): sach</code> (returns <code>sahi</code> if newly inserted), <code>.hai(x): sach</code>, <code>.hatao(x): sach</code>, <code>.lambai(): i64</code>, <code>.khali(): sach</code>, <code>.saaf()</code>.</li>
+<li>Cursor iteration: <code>.shuru(): i64</code> (first occupied slot or <code>-1</code>), <code>.agla(slot: i64): i64</code> (next occupied slot or <code>-1</code>), <code>.tattva_at(slot: i64)</code> (element at slot, or <code>0</code>/<code>&quot;&quot;</code> if invalid).</li>
 </ul>
 <h2 id="jaal-module"><code>jaal</code> module</h2>
 <p>Low-level socket helpers wrapping <code>setsockopt</code>, <code>fcntl</code>, <code>poll</code>, and <code>close</code>.</p>
 <p>Result struct:</p>
 <ul>
 <li><code>jaal.JaalNatija</code>: <code>{ ok: sach; val: i64; err: i32; }</code></li>
+<li><code>jaal.EpollGhatna</code>: <code>{ fd: i64; events: i64; }</code></li>
+<li><code>jaal.EpollGhatnaNatija</code>: <code>{ ok: sach; ready: sach; ghatna: EpollGhatna; err: i32; }</code></li>
+<li><code>jaal.EpollWaitNatija</code>: <code>{ ok: sach; count: i64; err: i32; }</code></li>
 </ul>
 <p>Functions:</p>
 <ul>
@@ -222,6 +249,13 @@ bounds-checked O(n) substring extraction.</li>
 <li><code>jaal.set_nodelay(fd: i64, on: sach): jaal.JaalNatija</code></li>
 <li><code>jaal.poll_read(fd: i64, timeout_ms: i64): jaal.JaalNatija</code> (<code>val = 1</code> if readable, <code>0</code> on timeout)</li>
 <li><code>jaal.close_fd(fd: i64): jaal.JaalNatija</code></li>
+<li><code>jaal.epoll_create(): jaal.JaalNatija</code></li>
+<li><code>jaal.epoll_add(epfd: i64, fd: i64, events: i64): jaal.JaalNatija</code></li>
+<li><code>jaal.epoll_mod(epfd: i64, fd: i64, events: i64): jaal.JaalNatija</code></li>
+<li><code>jaal.epoll_del(epfd: i64, fd: i64): jaal.JaalNatija</code></li>
+<li><code>jaal.epoll_wait_one(epfd: i64, timeout_ms: i64): jaal.EpollGhatnaNatija</code> (retries <code>EINTR</code>)</li>
+<li><code>jaal.epoll_events_alloc(max_events: i64): i64</code>, <code>jaal.epoll_wait_buf(epfd: i64, events_ptr: i64, max_events: i64, timeout_ms: i64): jaal.JaalNatija</code>, <code>jaal.epoll_wait(epfd: i64, events_ptr: i64, max_events: i64, timeout_ms: i64): jaal.EpollWaitNatija</code>, <code>jaal.epoll_event_fd(events_ptr: i64, idx: i64): i64</code>, <code>jaal.epoll_event_events(events_ptr: i64, idx: i64): i64</code></li>
+<li><code>jaal.pollfd_alloc(n: i64): i64</code>, <code>jaal.pollfd_set(ptr: i64, idx: i64, fd: i64, events: i64)</code>, <code>jaal.pollfd_revents(ptr: i64, idx: i64): i64</code>, <code>jaal.poll_many(fds_ptr: i64, nfds: i64, timeout_ms: i64): jaal.JaalNatija</code></li>
 </ul>
 <h2 id="tcp-module"><code>tcp</code> module</h2>
 <p>High-level IPv4 TCP server and client sockets.</p>
@@ -260,6 +294,122 @@ bounds-checked O(n) substring extraction.</li>
 <li><code>UdpSocket.bhejo_ko(ip: shabd, port: i64, data: shabd): udp.UdpSendNatija</code></li>
 <li><code>UdpSocket.lo_se(max_bytes: i64): udp.UdpRecvNatija</code></li>
 <li><code>UdpSocket.set_timeout(recv_ms: i64, send_ms: i64): i32</code>, <code>UdpSocket.set_broadcast(on: sach): i32</code>, <code>UdpSocket.band(): i32</code></li>
+</ul>
+<h2 id="prakriya-module"><code>prakriya</code> module</h2>
+<p>Multi-process and pipe concurrency primitives (<code>pipe2</code>, <code>fork</code>, <code>wait4</code>, <code>kill</code>, <code>dup2</code>, <code>execve</code>).</p>
+<p>Structs:</p>
+<ul>
+<li><code>prakriya.PrakriyaNatija</code>: <code>{ ok: sach; val: i64; err: i32; }</code></li>
+<li><code>prakriya.PipeNatija</code>: <code>{ ok: sach; read_fd: i64; write_fd: i64; err: i32; }</code></li>
+<li><code>prakriya.WaitNatija</code>: <code>{ ok: sach; pid: i64; code: i64; exited: sach; err: i32; }</code></li>
+<li><code>prakriya.ReadNatija</code>: <code>{ ok: sach; data: shabd; n: i64; eof: sach; err: i32; }</code></li>
+</ul>
+<p>Functions:</p>
+<ul>
+<li><code>prakriya.pipe_banao(): prakriya.PipeNatija</code></li>
+<li><code>prakriya.fork_karo(): prakriya.PrakriyaNatija</code> (<code>val = 0</code> in child, child PID in parent)</li>
+<li><code>prakriya.wait_pid(pid: i64, nohang: sach): prakriya.WaitNatija</code> (retries <code>EINTR</code>; extracts exit code when <code>exited</code> is <code>sahi</code>)</li>
+<li><code>prakriya.bhejo_signal(pid: i64, sig: i64): prakriya.PrakriyaNatija</code></li>
+<li><code>prakriya.dup2_fd(oldfd: i64, newfd: i64): prakriya.PrakriyaNatija</code></li>
+<li><code>prakriya.band_fd(fd: i64): prakriya.PrakriyaNatija</code></li>
+<li><code>prakriya.pipe_likho(fd: i64, data: shabd): prakriya.PrakriyaNatija</code></li>
+<li><code>prakriya.pipe_padho(fd: i64, max_bytes: i64): prakriya.ReadNatija</code></li>
+<li><code>prakriya.exec_argv(path: shabd, argv_ptr: i64)</code> (exits with status <code>127</code> if <code>execve</code> fails)</li>
+<li><code>prakriya.exec_cmd(path: shabd, arg1: shabd, arg2: shabd)</code> (builds <code>argv</code> via <code>str_ptr</code> and calls <code>exec_argv</code>)</li>
+</ul>
+<h2 id="dns-module"><code>dns</code> module</h2>
+<p>Pure-Bhailang IPv4 DNS resolution (<code>/etc/hosts</code>, <code>/etc/resolv.conf</code>, RFC 1035 UDP A-record queries with <code>0xC0</code> pointer compression and a 16-hop loop guard).</p>
+<p>Struct:</p>
+<ul>
+<li><code>dns.DnsNatija</code>: <code>{ ok: sach; ip: shabd; err: i32; }</code></li>
+</ul>
+<p>Functions:</p>
+<ul>
+<li><code>dns.is_ipv4(s: shabd): sach</code> — validates dotted-quad IPv4 addresses (rejects leading zeros, out-of-range octets, and malformed inputs)</li>
+<li><code>dns.resolve_hosts(host: shabd): dns.DnsNatija</code> — case-insensitive lookup in <code>/etc/hosts</code></li>
+<li><code>dns.resolv_nameserver(): shabd</code> — reads the first valid IPv4 <code>nameserver</code> from <code>/etc/resolv.conf</code> (falls back to <code>&quot;127.0.0.1&quot;</code>)</li>
+<li><code>dns.resolve_with_server(host: shabd, dns_ip: shabd, port: i64): dns.DnsNatija</code> — sends an RFC 1035 UDP <code>A</code> query to <code>dns_ip:port</code> with a 3s receive timeout</li>
+<li><code>dns.resolve(host: shabd): dns.DnsNatija</code> — checks <code>is_ipv4</code>, then <code>resolve_hosts</code>, then <code>resolve_with_server(host, resolv_nameserver(), 53)</code></li>
+</ul>
+<h2 id="tls-module"><code>tls</code> module</h2>
+<p>TLS client stream over <code>/usr/bin/openssl s_client -quiet -no_ign_eof -connect</code> via <code>pipe2</code> + <code>fork</code> + <code>dup2</code> + <code>execve</code>.</p>
+<p>Structs:</p>
+<ul>
+<li><code>tls.TlsConn</code>: <code>{ pid: i64; in_fd: i64; out_fd: i64; }</code></li>
+<li><code>tls.TlsConnNatija</code>: <code>{ ok: sach; conn: TlsConn; err: i32; }</code></li>
+<li><code>tls.TlsSendNatija</code>: <code>{ ok: sach; bheje: i64; err: i32; }</code></li>
+<li><code>tls.TlsRecvNatija</code>: <code>{ ok: sach; data: shabd; n: i64; eof: sach; err: i32; }</code></li>
+</ul>
+<p>Functions &amp; methods:</p>
+<ul>
+<li><code>tls.connect(host: shabd, port: i64): tls.TlsConnNatija</code></li>
+<li><code>TlsConn.bhejo(data: shabd): tls.TlsSendNatija</code></li>
+<li><code>TlsConn.lo(max_bytes: i64): tls.TlsRecvNatija</code></li>
+<li><code>TlsConn.band(): i32</code> (closes pipes and reaps the child <code>openssl</code> process)</li>
+</ul>
+<h2 id="json-module"><code>json</code> module</h2>
+<p>Pure-Bhailang RFC 8259 JSON validator, top-level key lookup helpers, string escaper, and builder.</p>
+<p>Structs:</p>
+<ul>
+<li><code>json.JsonNatija</code>: <code>{ ok: sach; val: shabd; err: i32; }</code></li>
+<li><code>json.JsonIntNatija</code>: <code>{ ok: sach; val: i64; err: i32; }</code></li>
+<li><code>json.JsonBoolNatija</code>: <code>{ ok: sach; val: sach; err: i32; }</code></li>
+<li><code>json.JsonBanao</code>: <code>{ ptr: i64; len: i64; cap: i64; count: i64; }</code></li>
+</ul>
+<p>Functions &amp; methods:</p>
+<ul>
+<li><code>json.validate(src: shabd): json.JsonNatija</code> — validates RFC 8259 JSON syntax (strings, escapes, <code>\uXXXX</code> hex escapes, numbers, arrays, objects, literals) with a nesting depth guard</li>
+<li><code>json.get_str(src: shabd, key: shabd): json.JsonNatija</code> — extracts a top-level string value by key</li>
+<li><code>json.get_int(src: shabd, key: shabd): json.JsonIntNatija</code> — extracts a top-level integer value by key</li>
+<li><code>json.get_bool(src: shabd, key: shabd): json.JsonBoolNatija</code> — extracts a top-level boolean value by key</li>
+<li><code>json.escape_str(s: shabd): shabd</code> — escapes a string for JSON output</li>
+<li><code>json.json_banao(): json.JsonBanao</code> — creates a new JSON object builder</li>
+<li><code>JsonBanao.add_str(k: shabd, v: shabd)</code> — appends a string field</li>
+<li><code>JsonBanao.add_int(k: shabd, v: i64)</code> — appends an integer field</li>
+<li><code>JsonBanao.add_bool(k: shabd, v: sach)</code> — appends a boolean field</li>
+<li><code>JsonBanao.banao(): shabd</code> — finalizes and returns the <code>{...}</code> JSON string</li>
+</ul>
+<h2 id="krypto-module"><code>krypto</code> module</h2>
+<p>Pure-Bhailang encoding and hashing primitives: hex, RFC 4648 Base64, IEEE 802.3 CRC-32, and FIPS 180-4 SHA-256.</p>
+<p>Struct:</p>
+<ul>
+<li><code>krypto.KryptoNatija</code>: <code>{ ok: sach; data: shabd; err: i32; }</code></li>
+</ul>
+<p>Functions:</p>
+<ul>
+<li><code>krypto.hex_encode(s: shabd): shabd</code> — lowercase hexadecimal encoding</li>
+<li><code>krypto.hex_decode(hex: shabd): krypto.KryptoNatija</code> — hexadecimal decoding (rejects odd length or invalid hex digits)</li>
+<li><code>krypto.b64_encode(s: shabd): shabd</code> — RFC 4648 Base64 encoding with <code>=</code> padding</li>
+<li><code>krypto.b64_decode(b64: shabd): krypto.KryptoNatija</code> — RFC 4648 Base64 decoding with padding validation</li>
+<li><code>krypto.crc32(s: shabd): i64</code> — IEEE 802.3 CRC-32 checksum (returned as unsigned 32-bit value in <code>i64</code>)</li>
+<li><code>krypto.sha256_hex(s: shabd): shabd</code> — FIPS 180-4 SHA-256 digest as a 64-character lowercase hex string</li>
+</ul>
+<h2 id="dhaga-module"><code>dhaga</code> module</h2>
+<p>1:1 OS threads (<code>SYS_CLONE</code> with thread-local arenas), futex-backed mutexes, 64-bit atomics, and bounded MPMC channels in shared heap.</p>
+<p>Structs:</p>
+<ul>
+<li><code>dhaga.Dhaga</code>: <code>{ handle: i64; }</code></li>
+<li><code>dhaga.Tala</code>: <code>{ ptr: i64; }</code></li>
+<li><code>dhaga.AtomicI64</code>: <code>{ ptr: i64; }</code></li>
+<li><code>dhaga.IntNatija</code>: <code>{ ok: sach; val: i64; err: i32; }</code></li>
+<li><code>dhaga.ShabdNatija</code>: <code>{ ok: sach; val: shabd; err: i32; }</code></li>
+<li><code>dhaga.IntSandesh</code>: <code>{ ctrl: i64; }</code></li>
+<li><code>dhaga.ShabdSandesh</code>: <code>{ ctrl: i64; }</code></li>
+</ul>
+<p>Functions &amp; methods:</p>
+<ul>
+<li><code>dhaga.dhaga_banao(handle: i64): dhaga.Dhaga</code> — wraps a thread handle returned by <code>dhaga_spawn(fn, arg)</code></li>
+<li><code>Dhaga.join(): i64</code> — blocks until the thread exits and returns its return value (<code>thread_join</code>)</li>
+<li><code>Dhaga.detach()</code> — detaches the thread so its stack and TCB are reaped automatically (<code>thread_detach</code>)</li>
+<li><code>Dhaga.tid(): i64</code> — returns the caller&#39;s OS thread ID (<code>thread_tid</code>)</li>
+<li><code>dhaga.tala_banao(): dhaga.Tala</code> — allocates and initializes a futex-backed mutex (<code>0</code>)</li>
+<li><code>Tala.lock()</code>, <code>Tala.unlock()</code>, <code>Tala.try_lock(): sach</code>, <code>Tala.band()</code></li>
+<li><code>dhaga.atomic_banao(v: i64): dhaga.AtomicI64</code> — allocates a 64-bit atomic integer initialized to <code>v</code></li>
+<li><code>AtomicI64.load(): i64</code>, <code>AtomicI64.store(v: i64)</code>, <code>AtomicI64.add(d: i64): i64</code>, <code>AtomicI64.cas(exp: i64, des: i64): sach</code>, <code>AtomicI64.band()</code></li>
+<li><code>dhaga.int_sandesh(cap: i64): dhaga.IntSandesh</code> — creates a bounded MPMC <code>i64</code> channel with capacity <code>cap</code></li>
+<li><code>IntSandesh.bhejo(v: i64)</code>, <code>IntSandesh.lo(): i64</code>, <code>IntSandesh.try_bhejo(v: i64): sach</code>, <code>IntSandesh.try_lo(): dhaga.IntNatija</code>, <code>IntSandesh.band()</code></li>
+<li><code>dhaga.shabd_sandesh(cap: i64): dhaga.ShabdSandesh</code> — creates a bounded MPMC <code>shabd</code> channel (copies string bytes through shared heap into receiver&#39;s thread-local arena)</li>
+<li><code>ShabdSandesh.bhejo(v: shabd)</code>, <code>ShabdSandesh.lo(): shabd</code>, <code>ShabdSandesh.try_bhejo(v: shabd): sach</code>, <code>ShabdSandesh.try_lo(): dhaga.ShabdNatija</code>, <code>ShabdSandesh.band()</code></li>
 </ul>
 
         <footer class="page-footer">

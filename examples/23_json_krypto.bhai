@@ -1,0 +1,56 @@
+hi bhai
+    mangao bhai "json";
+    mangao bhai "krypto";
+
+    // --- JSON tests ---
+    bhai ye hai sample = "{\"name\":\"Bhailang\",\"ver\":12,\"active\":true,\"tags\":[\"x64\",\"native\"],\"nested\":{\"ok\":false}}";
+    bhai ye hai v1 = json.validate(sample);
+    bhai ye hai v2 = json.validate("{\"bad\": [1, 2,]}");
+    bhai ye hai v3 = json.validate("[1, -0.5e+2, true, false, null]");
+    bol bhai "json validate valid:", v1.ok;
+    bol bhai "json validate invalid:", v2.ok;
+    bol bhai "json validate array:", v3.ok;
+
+    bhai ye hai gs = json.get_str(sample, "name");
+    bhai ye hai gi = json.get_int(sample, "ver");
+    bhai ye hai gb = json.get_bool(sample, "active");
+    bhai ye hai gmiss = json.get_str(sample, "missing");
+    bol bhai "json get_str:", gs.ok, gs.val;
+    bol bhai "json get_int:", gi.ok, gi.val;
+    bol bhai "json get_bool:", gb.ok, gb.val;
+    bol bhai "json get_missing:", gmiss.ok;
+
+    bhai ye hai jb = json.json_banao();
+    jb.add_str("lang", "bhai\"lang");
+    jb.add_int("pr", 12);
+    jb.add_bool("fast", sahi);
+    bhai ye hai built = jb.banao();
+    bol bhai "json built:", built;
+    bol bhai "json built valid:", json.validate(built).ok;
+
+    // --- Krypto tests ---
+    bhai ye hai hx = krypto.hex_encode("abc");
+    bhai ye hai hd = krypto.hex_decode(hx);
+    bhai ye hai hbad = krypto.hex_decode("abc");
+    bol bhai "hex encode abc:", hx;
+    bol bhai "hex decode ok:", hd.ok, hd.data;
+    bol bhai "hex decode bad:", hbad.ok;
+
+    // RFC 4648 Base64 vectors
+    bhai ye hai b1 = krypto.b64_encode("foobar");
+    bhai ye hai b2 = krypto.b64_encode("foo");
+    bhai ye hai b3 = krypto.b64_encode("f");
+    bhai ye hai d1 = krypto.b64_decode(b1);
+    bhai ye hai d3 = krypto.b64_decode(b3);
+    bol bhai "b64 foobar:", b1, "->", d1.ok, d1.data;
+    bol bhai "b64 foo:", b2;
+    bol bhai "b64 f:", b3, "->", d3.ok, d3.data;
+
+    // IEEE 802.3 CRC-32 ("123456789" -> 3421780262 / 0xCBF43926)
+    bol bhai "crc32 123456789:", krypto.crc32("123456789");
+
+    // FIPS 180-4 SHA-256 vectors
+    bol bhai "sha256 empty:", krypto.sha256_hex("");
+    bol bhai "sha256 abc:", krypto.sha256_hex("abc");
+    bol bhai "sha256 multi:", krypto.sha256_hex("abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq");
+bye bhai

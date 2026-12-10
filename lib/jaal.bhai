@@ -118,3 +118,172 @@ kaam bhai close_fd(fd: i64): JaalNatija {
     }
     wapas bhai JaalNatija(ok: sahi, val: 0, err: 0);
 }
+
+dhancha bhai EpollGhatna {
+    fd: i64;
+    events: i64;
+}
+
+dhancha bhai EpollGhatnaNatija {
+    ok: sach;
+    ready: sach;
+    ghatna: EpollGhatna;
+    err: i32;
+}
+
+dhancha bhai EpollWaitNatija {
+    ok: sach;
+    count: i64;
+    err: i32;
+}
+
+kaam bhai _read_u32_buf(b, off: i64): i64 {
+    bhai ye hai b0 = b[off] & 255;
+    bhai ye hai b1 = b[off + 1] & 255;
+    bhai ye hai b2 = b[off + 2] & 255;
+    bhai ye hai b3 = b[off + 3] & 255;
+    wapas bhai b0 | (b1 << 8) | (b2 << 16) | (b3 << 24);
+}
+
+kaam bhai _read_i64_buf(b, off: i64): i64 {
+    bhai ye hai lo = _read_u32_buf(b, off);
+    bhai ye hai hi = _read_u32_buf(b, off + 4);
+    wapas bhai lo | (hi << 32);
+}
+
+kaam bhai _mem_write_u16(ptr: i64, off: i64, v: i64) {
+    mem_set_u8(ptr, off, v & 255);
+    mem_set_u8(ptr, off + 1, (v >> 8) & 255);
+}
+
+kaam bhai _mem_write_i32(ptr: i64, off: i64, v: i64) {
+    mem_set_u8(ptr, off, v & 255);
+    mem_set_u8(ptr, off + 1, (v >> 8) & 255);
+    mem_set_u8(ptr, off + 2, (v >> 16) & 255);
+    mem_set_u8(ptr, off + 3, (v >> 24) & 255);
+}
+
+kaam bhai _mem_read_u16(ptr: i64, off: i64): i64 {
+    bhai ye hai b0 = mem_get_u8(ptr, off) & 255;
+    bhai ye hai b1 = mem_get_u8(ptr, off + 1) & 255;
+    wapas bhai b0 | (b1 << 8);
+}
+
+kaam bhai _mem_read_u32(ptr: i64, off: i64): i64 {
+    bhai ye hai b0 = mem_get_u8(ptr, off) & 255;
+    bhai ye hai b1 = mem_get_u8(ptr, off + 1) & 255;
+    bhai ye hai b2 = mem_get_u8(ptr, off + 2) & 255;
+    bhai ye hai b3 = mem_get_u8(ptr, off + 3) & 255;
+    wapas bhai b0 | (b1 << 8) | (b2 << 16) | (b3 << 24);
+}
+
+kaam bhai _mem_read_i64(ptr: i64, off: i64): i64 {
+    bhai ye hai lo = _mem_read_u32(ptr, off);
+    bhai ye hai hi = _mem_read_u32(ptr, off + 4);
+    wapas bhai lo | (hi << 32);
+}
+
+kaam bhai epoll_create(): JaalNatija {
+    bhai ye hai r = syscall(291, 524288);
+    agar bhai (r < 0) {
+        wapas bhai JaalNatija(ok: galat, val: 0, err: -r);
+    }
+    wapas bhai JaalNatija(ok: sahi, val: r, err: 0);
+}
+
+kaam bhai _epoll_ctl(epfd: i64, op: i64, fd: i64, events: i64): JaalNatija {
+    bhai ye hai ev = buf_new(12);
+    _write_i32(ev, 0, events);
+    _write_i64(ev, 4, fd);
+    bhai ye hai r = syscall(233, epfd, op, fd, ev);
+    agar bhai (r < 0) {
+        wapas bhai JaalNatija(ok: galat, val: 0, err: -r);
+    }
+    wapas bhai JaalNatija(ok: sahi, val: 0, err: 0);
+}
+
+kaam bhai epoll_add(epfd: i64, fd: i64, events: i64): JaalNatija {
+    wapas bhai _epoll_ctl(epfd, 1, fd, events);
+}
+
+kaam bhai epoll_del(epfd: i64, fd: i64): JaalNatija {
+    wapas bhai _epoll_ctl(epfd, 2, fd, 0);
+}
+
+kaam bhai epoll_mod(epfd: i64, fd: i64, events: i64): JaalNatija {
+    wapas bhai _epoll_ctl(epfd, 3, fd, events);
+}
+
+kaam bhai epoll_wait_one(epfd: i64, timeout_ms: i64): EpollGhatnaNatija {
+    bhai ye hai ev = buf_new(12);
+    bhai ye hai r = syscall(232, epfd, ev, 1, timeout_ms);
+    jab tak bhai (r == -4) {
+        r = syscall(232, epfd, ev, 1, timeout_ms);
+    }
+    agar bhai (r < 0) {
+        wapas bhai EpollGhatnaNatija(ok: galat, ready: galat, ghatna: EpollGhatna(fd: 0, events: 0), err: -r);
+    }
+    agar bhai (r == 0) {
+        wapas bhai EpollGhatnaNatija(ok: sahi, ready: galat, ghatna: EpollGhatna(fd: 0, events: 0), err: 0);
+    }
+    bhai ye hai ev_bits = _read_u32_buf(ev, 0);
+    bhai ye hai ev_fd = _read_i64_buf(ev, 4);
+    wapas bhai EpollGhatnaNatija(ok: sahi, ready: sahi, ghatna: EpollGhatna(fd: ev_fd, events: ev_bits), err: 0);
+}
+
+kaam bhai epoll_events_alloc(max_events: i64): i64 {
+    wapas bhai mem_alloc(max_events * 12);
+}
+
+kaam bhai epoll_wait_buf(epfd: i64, events_ptr: i64, max_events: i64, timeout_ms: i64): JaalNatija {
+    bhai ye hai r = syscall(232, epfd, events_ptr, max_events, timeout_ms);
+    jab tak bhai (r == -4) {
+        r = syscall(232, epfd, events_ptr, max_events, timeout_ms);
+    }
+    agar bhai (r < 0) {
+        wapas bhai JaalNatija(ok: galat, val: 0, err: -r);
+    }
+    wapas bhai JaalNatija(ok: sahi, val: r, err: 0);
+}
+
+kaam bhai epoll_wait(epfd: i64, events_ptr: i64, max_events: i64, timeout_ms: i64): EpollWaitNatija {
+    bhai ye hai res = epoll_wait_buf(epfd, events_ptr, max_events, timeout_ms);
+    agar bhai (!res.ok) {
+        wapas bhai EpollWaitNatija(ok: galat, count: 0, err: res.err);
+    }
+    wapas bhai EpollWaitNatija(ok: sahi, count: res.val, err: 0);
+}
+
+kaam bhai epoll_event_events(events_ptr: i64, idx: i64): i64 {
+    wapas bhai _mem_read_u32(events_ptr, idx * 12);
+}
+
+kaam bhai epoll_event_fd(events_ptr: i64, idx: i64): i64 {
+    wapas bhai _mem_read_i64(events_ptr, idx * 12 + 4);
+}
+
+kaam bhai pollfd_alloc(n: i64): i64 {
+    wapas bhai mem_alloc(n * 8);
+}
+
+kaam bhai pollfd_set(ptr: i64, idx: i64, fd: i64, events: i64) {
+    bhai ye hai base = idx * 8;
+    _mem_write_i32(ptr, base, fd);
+    _mem_write_u16(ptr, base + 4, events);
+    _mem_write_u16(ptr, base + 6, 0);
+}
+
+kaam bhai pollfd_revents(ptr: i64, idx: i64): i64 {
+    wapas bhai _mem_read_u16(ptr, idx * 8 + 6);
+}
+
+kaam bhai poll_many(fds_ptr: i64, nfds: i64, timeout_ms: i64): JaalNatija {
+    bhai ye hai r = syscall(7, fds_ptr, nfds, timeout_ms);
+    jab tak bhai (r == -4) {
+        r = syscall(7, fds_ptr, nfds, timeout_ms);
+    }
+    agar bhai (r < 0) {
+        wapas bhai JaalNatija(ok: galat, val: 0, err: -r);
+    }
+    wapas bhai JaalNatija(ok: sahi, val: r, err: 0);
+}

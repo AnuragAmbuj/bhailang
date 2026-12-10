@@ -88,33 +88,41 @@ NAME
        cutable
 
 SYNOPSIS
-       bhaic input.bhai [-o output] [-S]
+       bhaic input.bhai [-o output]  [-S]  [-L  dir]  [-l  lib]  [object.o|ar‐
+       chive.a]...
 
 DESCRIPTION
        bhaic is a self-contained compiler for Serious Bhailang, a small stati‐
        cally typed language with Hinglish syntax.  It tokenizes and parses the
-       source, emits Intel-syntax x86-64 assembly, appends a  runtime  support
-       layer,  and  then  invokes the system assembler and linker to produce a
+       source,  emits  Intel-syntax x86-64 assembly, appends a runtime support
+       layer, and then invokes the system assembler and linker  to  produce  a
        standalone native executable.
 
        The compiler itself is written in pure x86-64 assembly and has no C li‐
-       brary  dependency.   Generated  programs are statically linked, talk to
+       brary dependency.  Generated programs are statically  linked,  talk  to
        the Linux kernel through raw syscalls, and do not require a runtime in‐
        terpreter.
 
-       The  source language is delimited by hi bhai and bye bhai.  It supports
-       dynamically tagged values, sized integers,  IEEE-754  binary64  floats,
-       strings,  byte  buffers, arenas, file I/O, CLI arguments, raw syscalls,
+       The source language is delimited by hi bhai and bye bhai.  It  supports
+       dynamically  tagged  values,  sized integers, IEEE-754 binary64 floats,
+       strings, byte buffers, arenas, file I/O, CLI arguments,  raw  syscalls,
        and TCP or UNIX-domain sockets.
 
 OPTIONS
        -o output
-              Write the compiled executable (or the assembly listing with  -S)
-              to  output.   Without -o, the default is a.out for an executable
+              Write  the compiled executable (or the assembly listing with -S)
+              to output.  Without -o, the default is a.out for  an  executable
               and out.s for assembly.
 
-       -S     Emit x86-64 assembly only.  The compiler writes the text to  the
+       -S     Emit  x86-64 assembly only.  The compiler writes the text to the
               output path and does not run the assembler or linker.
+
+       -L dir Add dir to the linker library  search  path  (also  accepted  as
+              -Ldir).
+
+       -l lib Link  against  static  library  lib  (also  accepted  as -llib).
+              Static archives (.a) and object files (.o) may  also  be  passed
+              directly on the command line (up to 32 linker arguments).
 
        --     End  option processing.  The next argument is treated as the in‐
               put path.
@@ -213,67 +221,87 @@ LANGUAGE OVERVIEW
    Functions
        Functions  are  declared with kaam bhai name(params) { ... } and return
        with wapas bhai expression; or wapas bhai;.  Parameters are  passed  by
-       value, there are at most 16 of them, and functions may recurse.  Nested
-       function declarations are not allowed.  Functions do not capture  vari‐
-       ables from the caller.
+       value,  there are at most 16 of them, and functions may recurse or call
+       each other mutually (forward calls are resolved in a two-pass  parser).
+       Nested function declarations are not allowed.  Functions do not capture
+       variables from the caller.
 
    Structs
-       A  struct  is a fixed-size value type declared with dhancha bhai Name {
-       field: type;... }.  Fields may be sized integers, f64, sach, shabd,  or
-       another  already-declared  struct.   A  struct  must  have at least one
-       field, at most 32 fields, and at most 256 bytes.  It  may  not  contain
+       A struct is a fixed-size value type declared with dhancha bhai  Name  {
+       field:  type;... }.  Fields may be sized integers, f64, sach, shabd, or
+       another already-declared struct.  A  struct  must  have  at  least  one
+       field,  at  most  32 fields, and at most 256 bytes.  It may not contain
        itself.
 
-       Values  are  built with a named-field literal such as Point(x: 1, y: 2)
-       and read or written with a dot: p.x.  A struct variable  must  be  ini‐
-       tialised.   Assignment,  parameter  passing,  and return copy the whole
+       Values are built with a named-field literal such as Point(x: 1,  y:  2)
+       and  read  or  written with a dot: p.x.  A struct variable must be ini‐
+       tialised.  Assignment, parameter passing, and  return  copy  the  whole
        value; the struct itself is stored inline and is never allocated on the
        heap.
 
-       Methods  are declared with a dotted name and receive the value as khud:
+       Methods are declared with a dotted name and receive the value as  khud:
        kaam bhai Type.method(params) { ... }.  A direct method call may mutate
        the receiver through khud.  Struct values may not be printed, used in a
        condition or arithmetic, or passed where a scalar is required.
 
    Protocols
-       A protocol is an explicit, nominal contract declared  with  niyam  bhai
+       A  protocol  is  an explicit, nominal contract declared with niyam bhai
        Name { kaam bhai method(params): type; ... }.  A protocol has between 1
-       and 16 methods; the declaration order is the  dispatch  order.   Method
-       signatures  may  use  scalar types or already-declared structs, but not
+       and  16  methods;  the declaration order is the dispatch order.  Method
+       signatures may use scalar types or already-declared  structs,  but  not
        protocol types.
 
-       A struct implements one or more protocols by  listing  them  after  its
-       name:  dhancha  bhai  Name  niyam  bhai P1, P2 { ... } (or by repeating
-       niyam bhai).  The struct must define every claimed method with  an  ex‐
-       actly  matching  signature before the protocol is first used as a type.
-       A protocol must have at least one implementor at that point, and  later
-       implementors  are  rejected,  because the first use freezes the maximum
-       payload size.  Implementation is explicit:  having  a  matching  method
+       A  struct  implements  one  or more protocols by listing them after its
+       name: dhancha bhai Name niyam bhai P1, P2 {  ...  }  (or  by  repeating
+       niyam  bhai).   The struct must define every claimed method with an ex‐
+       actly matching signature before the protocol is first used as  a  type.
+       A  protocol must have at least one implementor at that point, and later
+       implementors are rejected, because the first use  freezes  the  maximum
+       payload  size.   Implementation  is  explicit: having a matching method
        without the clause does not implement the protocol.
 
-       A  protocol value is stored inline as a dispatch-table pointer followed
-       by a byte-for-byte copy of the concrete struct.   It  is  at  most  264
-       bytes  (8 plus a 256-byte payload), never heap-allocated, and copied on
-       assignment, parameter passing, and return.  A  protocol-typed  variable
-       must  be initialised; nalla may not be assigned to it.  Protocol values
+       A protocol value is stored inline as a dispatch-table pointer  followed
+       by  a  byte-for-byte  copy  of  the concrete struct.  It is at most 264
+       bytes (8 plus a 256-byte payload), never heap-allocated, and copied  on
+       assignment,  parameter  passing, and return.  A protocol-typed variable
+       must be initialised; nalla may not be assigned to it.  Protocol  values
        may not be printed, compared, used in arithmetic, indexed, cast, stored
-       as  a  struct  field,  or  converted  back to their concrete struct.  A
+       as a struct field, or converted  back  to  their  concrete  struct.   A
        method call on a protocol value is one indirect call through the table.
 
    Modules and standard library
-       Embedded standard library modules are  imported  immediately  after  hi
-       bhai  with  mangao  bhai &quot;name&quot;;.  Only imported modules are parsed and
-       emitted into the output binary.  The embedded modules  are  io  (padho,
-       likho,  chhapo,  returning PadhoNatija and LikhoNatija), paath (lambai,
-       jodo, barabar, kaato, returning KaatNatija), soochi (IntSoochi,  Shabd‐
-       Soochi),  katara  (IntDeque,  ShabdDeque, IntDher, ShabdDher, IntKatar,
-       ShabdKatar), naksha (ShabdIntNaksha, ShabdNaksha, IntIntNaksha),  samuh
-       (IntSamuh, ShabdSamuh), jaal (set_reuseaddr, set_timeout, set_nonblock‐
-       ing, set_nodelay, poll_read, close_fd), tcp (TcpServer,  TcpConn,  lis‐
-       ten, connect), and udp (UdpSocket, bind, client).
+       Embedded  standard  library  modules  are imported immediately after hi
+       bhai with mangao bhai &quot;name&quot;;.  Only imported modules  are  parsed  and
+       emitted  into  the  output binary.  The embedded modules are io (padho,
+       likho, chhapo, returning PadhoNatija and LikhoNatija), paath (ShabdJod,
+       lambai,  jodo,  barabar,  kaato,  khojo,  khojo_se, shamil, shuru_hota,
+       khatam_hota, chhota, bada, kaato_kinare,  badlo,  ank_banao,  returning
+       KaatNatija  and  AnkNatija),  soochi  (IntSoochi,  ShabdSoochi), katara
+       (IntDeque,  ShabdDeque,  IntDher,  ShabdDher,  IntKatar,   ShabdKatar),
+       naksha     (ShabdIntNaksha,     ShabdNaksha,     IntIntNaksha,     with
+       shuru/agla/kunji_at/maan_at cursor iteration), samuh (IntSamuh,  Shabd‐
+       Samuh,  with  shuru/agla/tattva_at  cursor iteration), jaal (set_reuse‐
+       addr, set_timeout, set_nonblocking, set_nodelay,  poll_read,  close_fd,
+       epoll_create,    epoll_add,   epoll_mod,   epoll_del,   epoll_wait_one,
+       epoll_wait, poll_many), tcp (TcpServer, TcpConn, listen, connect),  udp
+       (UdpSocket,   bind,   client),  and  prakriya  (pipe_banao,  fork_karo,
+       wait_pid,  bhejo_signal,  dup2_fd,  band_fd,  pipe_likho,   pipe_padho,
+       exec_argv,  exec_cmd),  dns  (DnsNatija,  is_ipv4,  resolve_hosts,  re‐
+       solv_nameserver, resolve_with_server, resolve), and tls (TlsConn,  con‐
+       nect,  bhejo,  lo,  band),  json  (JsonNatija, JsonIntNatija, JsonBool‐
+       Natija, JsonBanao, validate, get_str,  get_int,  get_bool,  escape_str,
+       json_banao),  krypto (KryptoNatija, hex_encode, hex_decode, b64_encode,
+       b64_decode, crc32, sha256_hex), and dhaga  (Dhaga,  dhaga_banao,  Tala,
+       tala_banao,  AtomicI64,  atomic_banao,  IntSandesh, int_sandesh, Shabd‐
+       Sandesh, shabd_sandesh).
+
+   External C functions
+       External C-ABI functions may be declared at the top  level  with  bahar
+       kaam  bhai name(params) [: type]; and linked statically via -L, -l, .a,
+       or .o arguments.
 
    Built-in functions
-       The  following  built-ins are available.  Hinglish aliases are shown in
+       The following built-ins are available.  Hinglish aliases are  shown  in
        parentheses.
 
        len(value)
@@ -287,7 +315,7 @@ LANGUAGE OVERVIEW
               range.
 
        buf_new(capacity)
-              (dabba_banao) Create a byte buffer.  The capacity is rounded  up
+              (dabba_banao)  Create a byte buffer.  The capacity is rounded up
               to at least 16 bytes.
 
        buf_push(buffer, byte)
@@ -297,16 +325,16 @@ LANGUAGE OVERVIEW
               (dabba_se_shabd) Copy a buffer into a new string.
 
        file_open(path, flags, mode)
-              (panna_kholo)  Open  a file and return a file descriptor.  Flags
-              and mode are the raw Linux values, for  example  O_RDONLY=0  and
+              (panna_kholo) Open a file and return a file  descriptor.   Flags
+              and  mode  are  the raw Linux values, for example O_RDONLY=0 and
               O_CREAT|O_TRUNC=576.
 
        file_read(fd, buffer, count)
-              (panna_padho)  Read at most count bytes into a buffer and return
+              (panna_padho) Read at most count bytes into a buffer and  return
               the byte count.
 
        file_write(fd, data, count)
-              (panna_likho) Write count bytes from a string or buffer and  re‐
+              (panna_likho)  Write count bytes from a string or buffer and re‐
               turn the byte count.
 
        file_close(fd)
@@ -316,7 +344,7 @@ LANGUAGE OVERVIEW
               (pura_padho) Read an entire file into a string.
 
        file_write_all(path, data)
-              (pura_likho)  Create  or truncate a file, write a string or buf‐
+              (pura_likho) Create or truncate a file, write a string  or  buf‐
               fer, and return the byte count.
 
        net_socket(domain, type, protocol)
@@ -357,12 +385,30 @@ LANGUAGE OVERVIEW
               Copy a byte slice of a buffer into a new string.
 
        mem_alloc(bytes)
-              Allocate  raw  bytes  in  the  current  arena  and return an i64
+              Allocate raw bytes in  the  current  arena  and  return  an  i64
               pointer.
 
        mem_realloc(ptr, old_bytes, new_bytes)
               Allocate a larger block, copy old_bytes from ptr, and return the
               new pointer.
+
+       mem_free(ptr)
+              Free a block previously allocated with mem_alloc or mem_realloc.
+
+       dhaga_spawn(fn, arg)
+              Spawn a 1:1 OS thread running fn(arg) with its own  thread-local
+              arena and return a thread handle.
+
+       thread_join(handle), thread_detach(handle), thread_tid()
+              Join  a  thread and return its result, detach a thread for auto‐
+              matic reaping, or return the caller's OS thread ID.
+
+       atomic_load(ptr),  atomic_store(ptr,  val),   atomic_add(ptr,   delta),
+       atomic_cas(ptr, exp, des)
+              64-bit atomic memory operations.
+
+       futex_wait(ptr, expected), futex_wake(ptr, count)
+              Linux futex sleep/wake primitives on a 32-bit word at ptr.
 
        mem_get_i64(ptr, idx), mem_set_i64(ptr, idx, val)
               Read or write an i64 at element index idx.
@@ -373,23 +419,27 @@ LANGUAGE OVERVIEW
        mem_get_str(ptr, idx), mem_set_str(ptr, idx, s)
               Read or write a shabd reference at element index idx.
 
+       str_ptr(s)
+              Return  the  raw  i64  pointer to the null-terminated bytes of a
+              shabd value (for building C argv / envp arrays).
+
        mem_copy(dst, src, nbytes)
               Copy nbytes from src to dst.
 
        arena_new(bytes)
-              (jagah_banao)  Create  an  arena.   The size is rounded up to at
+              (jagah_banao) Create an arena.  The size is  rounded  up  to  at
               least 4096 bytes.
 
        arena_use(arena)
-              (jagah_chun) Make an arena current and return the previous  cur‐
+              (jagah_chun)  Make an arena current and return the previous cur‐
               rent arena.
 
        arena_alloc(arena, bytes)
-              (jagah_me_banao)  Allocate  a  zeroed  buffer of bytes inside an
+              (jagah_me_banao) Allocate a zeroed buffer  of  bytes  inside  an
               arena, temporarily switching the current arena.
 
        arena_used(arena)
-              (jagah_kitni) Number of bytes allocated in an  arena,  including
+              (jagah_kitni)  Number  of bytes allocated in an arena, including
               chained chunks.
 
        arena_reset(arena)
@@ -399,7 +449,7 @@ LANGUAGE OVERVIEW
               (jagah_chhodo) Unmap an arena and all of its chained chunks.
 
        syscall(number, ...)
-              (hukum)  Invoke  a raw Linux x86-64 syscall with up to six argu‐
+              (hukum) Invoke a raw Linux x86-64 syscall with up to  six  argu‐
               ments.
 
        exit_bhai(status)
@@ -471,12 +521,12 @@ EXAMPLES
 EXIT STATUS
        0      Compilation succeeded, or the program exited successfully.
 
-       1      Usage error, unreadable input, unwritable output, syntax  error,
+       1      Usage  error, unreadable input, unwritable output, syntax error,
               compile-time memory-safety error, or failure of the assembler or
               linker.
 
-       A compiled program's exit status is controlled  by  exit_bhai;  falling
-       off  the  end  of  main exits with status 0.  An uncaught runtime error
+       A  compiled  program's  exit status is controlled by exit_bhai; falling
+       off the end of main exits with status 0.   An  uncaught  runtime  error
        prints a message on standard error and exits with status 1.
 
 FILES
@@ -486,10 +536,10 @@ FILES
        /usr/bin/ld
               System linker used to produce the final executable.
 
-       .__bhaic_tmp.s
+       .__bhaic_tmp_&lt;pid&gt;.s
               Temporary assembly file created in the current directory.
 
-       .__bhaic_tmp.o
+       .__bhaic_tmp_&lt;pid&gt;.o
               Temporary object file created in the current directory.
 
        a.out  Default executable output name.
@@ -497,24 +547,22 @@ FILES
        out.s  Default assembly output name when -S is used.
 
 NOTES
-       The compiler targets Linux x86-64 only.  It expects  the  GNU  binutils
-       assembler and linker at the paths listed above.
+       The  compiler  targets  Linux x86-64 only.  It expects the GNU binutils
+       assembler and linker at the paths listed above.   Temporary  files  are
+       scoped  by  process  ID, so multiple bhaic compilations may run concur‐
+       rently in the same working directory.
 
-       Because  the  temporary file names are fixed, do not run multiple bhaic
-       compilations in the same working directory at the  same  time.   Use  a
-       separate output directory or serialize the builds.
-
-       The  source  buffer  is limited to 1 MiB, the token stream to 65536 to‐
-       kens, the generated assembly to 4 MiB, and the read-only  data  to  512
-       KiB.   Programs  are limited to 1024 local variables, 256 functions and
-       methods, 16 parameters per function, 64 structs, 32 fields per  struct,
-       256  bytes  per struct, 32 protocols, 16 methods per protocol, 8 imple‐
-       mentors per protocol, 64 nested scopes, 64 nested jagah  bhai  regions,
+       The source buffer is limited to 1 MiB, the token stream  to  65536  to‐
+       kens,  the  generated  assembly to 4 MiB, and the read-only data to 512
+       KiB.  Programs are limited to 1024 local variables, 256  functions  and
+       methods,  16 parameters per function, 64 structs, 32 fields per struct,
+       256 bytes per struct, 32 protocols, 16 methods per protocol,  8  imple‐
+       mentors  per  protocol, 64 nested scopes, 64 nested jagah bhai regions,
        64 nested loops, and 9 embedded modules.
 
 BUGS
-       Strings  are  byte  strings;  UTF-8  text is stored and indexed byte by
-       byte.  There is no garbage collector: strings and buffers live in  are‐
+       Strings are byte strings; UTF-8 text is  stored  and  indexed  byte  by
+       byte.   There is no garbage collector: strings and buffers live in are‐
        nas and are reclaimed only when the arena is reset or freed.
 
        Report bugs at ⟨https://github.com/AnuragAmbuj/bhailang/issues⟩.
